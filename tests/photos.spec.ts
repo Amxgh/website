@@ -143,7 +143,7 @@ test.describe('photographs', () => {
     const photo = page.locator('[data-viewer] .photo');
     await expect.poll(async () => (await photo.boundingBox())!.height).toBeGreaterThan(900 * 0.85);
     await expect(photo).toHaveAttribute('alt', (await tile.locator('img').getAttribute('alt'))!);
-    await expect(page).toHaveTitle(/— Photos/);
+    await expect(page).toHaveTitle(/· Photos/);
 
     await page.keyboard.press('Escape');
     await expect(viewer(page)).not.toHaveAttribute('open', '', { timeout: 3000 });
