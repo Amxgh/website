@@ -127,7 +127,7 @@
   }
 }
 
-/* Tables — wrapped at build time in .table-wrap so wide tables scroll instead of squeezing. */
+/* Tables: wrapped at build time in .table-wrap so wide tables scroll instead of squeezing. */
 .prose .table-wrap {
   margin-block: var(--s-5);
   overflow-x: auto;
@@ -156,7 +156,7 @@
   vertical-align: top;
 }
 
-/* Mathematics — native MathML */
+/* Mathematics: native MathML */
 .prose :where(math) {
   color: var(--fg-1);
   font-size: 1.05em;
