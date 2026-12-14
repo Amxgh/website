@@ -2,7 +2,7 @@
 /**
  * Builds and serves the site *with* development fixtures, for automated tests.
  * Output goes to .fixture-dist/ (never dist/), every page carries noindex, and robots.txt
- * disallows everything — so a fixture build can never be mistaken for the real site.
+ * disallows everything, so a fixture build can never be mistaken for the real site.
  *
  * Usage: node scripts/fixture-site.mjs [build|serve|both] [--port 4323]
  */
