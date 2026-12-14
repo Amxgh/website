@@ -4,7 +4,7 @@ import { formatDate, joinMeta } from './format';
 
 /**
  * Widths generated for every photograph. The browser picks one using `sizes`, so a phone
- * downloads a ~720px image and a 4K display a 2560px one — never the original.
+ * downloads a ~720px image and a 4K display a 2560px one, never the original.
  */
 const WIDTHS = [360, 540, 720, 960, 1280, 1600, 2048, 2560];
 
