@@ -3,7 +3,7 @@
 # Dates: the private notes say 2020-06-18; the repository and the author’s GitHub account were both
 # created on 2021-06-18 and the first commit is from that day, so 2021 is used. See docs/VERIFICATION.md.
 title: Miscellaneous Guild Bot
-summary: The asynchronous Python bot that runs the Discord server of Miscellaneous, a Hypixel guild — linking Minecraft accounts to members and automating roles, analytics, tickets, giveaways and moderation in one place.
+summary: The asynchronous Python bot that runs the Discord server of Miscellaneous, a Hypixel guild. It links Minecraft accounts to members and automates roles, analytics, tickets, giveaways and moderation in one place.
 problem: Connect a Discord community to Minecraft identities and guild membership, and automate the recurring staff work, while staying asynchronous, configurable and dependable.
 group: tools
 start: 2021
