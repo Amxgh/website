@@ -3,7 +3,7 @@
 # The private notes describe frames resized to 128×128; the repository README still describes 200×201
 # inputs. The notes are treated as current. See docs/VERIFICATION.md.
 title: Thermal weld defect classification
-summary: A convolutional network that looks at thermal frames of a weld and calls each one healthy or defective — the whole way from raw temperature matrices to predictions on frames it has never seen.
+summary: A convolutional network that looks at thermal frames of a weld and calls each one healthy or defective. It covers the whole way from raw temperature matrices to predictions on frames it has never seen.
 problem: Thermal sensors watch a weld as it forms, but their raw frames are noisy temperature grids, the dataset is small, and a useful model has to generalise to new frames.
 group: learning
 start: 2024
