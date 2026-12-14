@@ -3,7 +3,7 @@
 # The private notes date this October–November 2026, after the repository’s last push (April 2026);
 # the repository was created in October 2025, so 2025 is used. See docs/VERIFICATION.md.
 title: Red-Blue Nim
-summary: "A computer opponent for Red-Blue Nim, in the standard and misère variants, that chooses its moves with minimax search and alpha–beta pruning — exhaustive when it can be, heuristic when it cannot."
+summary: "A computer opponent for Red-Blue Nim, in the standard and misère variants, that chooses its moves with minimax search and alpha–beta pruning: exhaustive when it can be, heuristic when it cannot."
 problem: Red-Blue Nim is a zero-sum game of perfect information with two opposite win conditions. A good opponent has to balance how well it plays against how long it thinks.
 group: search
 start: 2025
