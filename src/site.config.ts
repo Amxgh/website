@@ -19,7 +19,7 @@ export const site = {
   /** Production origin, from the repository's original CNAME. */
   url: 'https://amxgh.com',
   description:
-    'Amogh Modgekar Desai — computer science graduate student at Northeastern with a background in physics. Projects, research, photographs.',
+    'Amogh Modgekar Desai, a computer science graduate student at Northeastern with a background in physics. Projects, research, photographs.',
   location: 'Boston, MA',
   timeZone: 'America/New_York',
   /** Professional address on the owner's own domain. Shown as a copy control, never as a bare mailto in the HTML. */
