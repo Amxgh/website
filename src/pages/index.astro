@@ -13,7 +13,7 @@ const home = await getPage('home');
 const { lead = '', rooms = {} } = home.data;
 const [first, ...rest] = site.name.split(' ');
 const surname = rest.join(' ');
-// The name arrives word by word — first name, then each word of the surname — each letter
+// The name arrives word by word (first name, then each word of the surname), each letter
 // rising out of a bright blur a beat after the one before, the next word starting while the
 // last is still settling.
 const WORD_GAP = 430; // ms between the starts of consecutive words
@@ -193,7 +193,7 @@ const [firstWord, ...surnameWords] = words.map(word);
   }
 
   .room-name::after {
-    content: ' —';
+    content: ':';
     color: var(--fg-3);
     font-weight: 400;
   }
