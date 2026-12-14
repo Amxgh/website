@@ -1,0 +1,81 @@
+---
+/**
+ * Copies a value and confirms in place: the label is replaced by "Copied" for a moment,
+ * in the same space, so nothing around it moves. Success is only shown once the
+ * clipboard write has actually succeeded; failures say so and are announced.
+ *
+ * feedback="swap"   — the label itself changes (default; for text labels).
+ * feedback="beside" — the confirmation appears just after the control without taking
+ *                     space (for icon-sized controls such as heading permalinks).
+ * feedback="roll"   — the label is the value itself (an email address): on success its
+ *                     letters tip away and "Copied" bounces in, with a small burst. Needs
+ *                     `label`; the letters are drawn separately but read as one word.
+ */
+interface Props {
+  value: string;
+  /** Visible label when idle. Slot content overrides it. */
+  label?: string;
+  /** Appended to the accessible name, e.g. "copy email address". */
+  action?: string;
+  feedback?: 'swap' | 'beside' | 'roll';
+  class?: string;
+}
+
+const { value, label, action = 'copy to clipboard', feedback = 'swap', class: className } = Astro.props;
+// Letters for the roll, each with its place in the word (for the stagger) and a small tilt.
+const letters = (text: string) => [...text].map((ch, i) => ({ ch, style: `--i:${i};--t:${i % 2 ? 1 : -1}` }));
+---
+
+<button type="button" class:list={['copy', `copy-${feedback}`, className]} data-copy={value} data-state="idle">
+  {
+    feedback === 'roll' ? (
+      <span class="copy-stack">
+        <span class="copy-idle">
+          <span class="sr-only">
+            {label}, {action}
+          </span>
+          <span class="roll" aria-hidden="true">
+            {letters(label ?? value).map((l) => (
+              <span style={l.style}>{l.ch}</span>
+            ))}
+          </span>
+        </span>
+        <span class="copy-done roll" aria-hidden="true">
+          {letters('Copied').map((l) => (
+            <span style={l.style}>{l.ch}</span>
+          ))}
+        </span>
+        <span class="copy-fail" aria-hidden="true">
+          Couldn’t copy
+        </span>
+        <span class="burst" aria-hidden="true">
+          <i style="--a:-90deg" />
+          <i style="--a:-30deg" />
+          <i style="--a:30deg" />
+          <i style="--a:90deg" />
+          <i style="--a:150deg" />
+          <i style="--a:210deg" />
+        </span>
+      </span>
+    ) : (
+      <span class="copy-stack">
+        <span class="copy-idle">
+          <slot>{label}</slot>
+          <span class="sr-only">, {action}</span>
+        </span>
+        <span class="copy-done" aria-hidden="true">
+          Copied
+        </span>
+        <span class="copy-fail" aria-hidden="true">
+          Couldn’t copy
+        </span>
+      </span>
+    )
+  }
+</button>
+
+<script>
+  import { initCopy } from '~/scripts/copy';
+  initCopy();
+</script>
+
