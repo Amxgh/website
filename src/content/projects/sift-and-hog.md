@@ -1,7 +1,7 @@
 ---
 # Source: github.com/Amxgh/sift-hog-computer-vision (README, including its reported results).
 title: SIFT and HOG features
-summary: Two hand-designed ways of describing an image put to the same test — HOG and a SIFT bag of visual words, each feeding a linear SVM on CIFAR-10 — plus keypoint matching between images, filtered with RANSAC.
+summary: "Two hand-designed ways of describing an image put to the same test: HOG and a SIFT bag of visual words, each feeding a linear SVM on CIFAR-10. It also matches keypoints between images and filters the matches with RANSAC."
 problem: "How well do two classic image descriptors classify small natural images, and can their keypoints reliably match one image to another?"
 group: learning
 start: 2025
