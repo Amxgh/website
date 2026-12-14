@@ -2,7 +2,7 @@
 # Source: the owner's private notes. The repository is private (GitHub 404).
 title: "Truth-constrained résumé tailoring"
 summary: "A local FastAPI app that tailors a résumé to a job description without inventing anything: it ranks real evidence, rewrites bullets from their sources and checks every claim before it renders the result."
-problem: "Tailoring a résumé for each job is slow, and language models tend to embellish — inventing technologies, numbers or seniority. The aim is tailoring that stays strictly true to the source."
+problem: "Tailoring a résumé for each job is slow, and language models tend to embellish, inventing technologies, numbers or seniority. The aim is tailoring that stays strictly true to the source."
 group: tools
 start: 2026
 kind: personal
@@ -20,11 +20,11 @@ metrics:
 deeper:
   - title: The pipeline
     steps:
-      - Parse — read the job description into structured requirements.
-      - Rank — score the candidate’s real evidence against them.
-      - Write — rewrite the strongest bullets, each tied to its source.
-      - Validate — find and repair anything the sources do not support.
-      - "Render — produce the résumé in four formats, including a one-page PDF."
+      - "Parse: read the job description into structured requirements."
+      - "Rank: score the candidate’s real evidence against them."
+      - "Write: rewrite the strongest bullets, each tied to its source."
+      - "Validate: find and repair anything the sources do not support."
+      - "Render: produce the résumé in four formats, including a one-page PDF."
 note: The repository is private.
 order: 2
 ---
