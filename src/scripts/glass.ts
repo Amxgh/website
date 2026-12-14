@@ -1,12 +1,12 @@
 /*! @license
  * Liquid glass for the island, adapted from two open-source recreations of Apple's Liquid Glass:
  *
- * - liquid-glass by Shu Ding — https://github.com/shuding/liquid-glass
+ * - liquid-glass by Shu Ding: https://github.com/shuding/liquid-glass
  *   The displacement map is drawn from a signed distance field with smoothstep falloff, after
  *   its fragment shader (roundedRectSDF, smoothStep).
  *   Copyright (c) 2025 Shu Ding
  *
- * - liquid-glass-react by Max Rovensky — https://github.com/rdev/liquid-glass-react
+ * - liquid-glass-react by Max Rovensky: https://github.com/rdev/liquid-glass-react
  *   Chromatic aberration as three displacement passes, one per colour channel, recombined with
  *   screen blends (used for the drop); refraction through SVG filters in backdrop-filter; a
  *   specular edge that follows the pointer.
@@ -31,8 +31,8 @@
  *   DEALINGS IN THE SOFTWARE.
  *
  * Changes here: the field is a capsule measured in pixels (so the rim is the same thickness
- * all round, however wide the bar is), and the light is bent along the rim's normal — strongest
- * at the edge, nothing in the flat middle — like the bevel of a thick pane.
+ * all round, however wide the bar is), and the light is bent along the rim's normal (strongest
+ * at the edge, nothing in the flat middle), like the bevel of a thick pane.
  */
 
 /** From liquid-glass (Shu Ding). */
@@ -59,7 +59,7 @@ export interface GlassMap {
 
 /**
  * A displacement map for a capsule `width` × `height` pixels. Within `band` pixels of the rim
- * each point looks a little further in — up to `depth` pixels at the very edge — which is what
+ * each point looks a little further in (up to `depth` pixels at the very edge), which is what
  * a convex edge does to what is behind it: the middle stays true and the rim magnifies.
  */
 export function capsuleMap(width: number, height: number, band: number, depth: number): GlassMap {
