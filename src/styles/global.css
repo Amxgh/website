@@ -196,8 +196,8 @@ pre {
 
 /* ── Develop: things come into focus like a print in the tray ── */
 /*
- * .develop — soft, over-exposed blur resolving to sharp. For display type and images.
- * .rise    — a short fade and lift, for supporting text arriving after a title.
+ * .develop: soft, over-exposed blur resolving to sharp. For display type and images.
+ * .rise:    a short fade and lift, for supporting text arriving after a title.
  * --d sets the delay. Everything is visible immediately when motion is reduced.
  */
 @keyframes develop {
