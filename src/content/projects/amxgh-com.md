@@ -1,7 +1,7 @@
 ---
 # Source: this repository.
 title: amxgh.com
-summary: "This website: five rooms with a glass navigation island you can swipe between, a photo wall whose columns drift independently, and research told as you scroll — all on plain, fast static pages."
+summary: "This website: five rooms with a glass navigation island you can swipe between, a photo wall whose columns drift independently, and research told as you scroll, all on plain, fast static pages."
 problem: A personal site that is quiet to look at and rewarding to use, and fast, accessible and honest underneath.
 group: tools
 start: 2024
