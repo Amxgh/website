@@ -1,6 +1,6 @@
 ---
 /**
- * About: a statement, a short narrative, and a chronology — study, work, research and
+ * About: a statement, a short narrative, and a chronology of study, work, research and
  * community on one time axis. Selecting a span develops its details below. On narrow
  * screens the axis becomes a list whose entries expand.
  */
@@ -151,7 +151,7 @@ const split = (start: string, end: string) => {
                 {t.data.place && ` · ${t.data.place}`}
               </p>
               <h3 class="display entry-title">
-                {t.data.title} <em>— {t.data.org}</em>
+                {t.data.title} <em>{t.data.org}</em>
               </h3>
               <p class="entry-summary">{t.data.summary}</p>
               {t.data.metrics.length > 0 && (
@@ -499,6 +499,11 @@ const split = (start: string, end: string) => {
   .entry-title {
     font-size: var(--display-s);
     line-height: 1.12;
+  }
+
+  /* The organisation: the role's second voice, in italic on a line of its own. */
+  .entry-title em {
+    display: block;
   }
 
   .entry-summary {
