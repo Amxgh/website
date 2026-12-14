@@ -169,10 +169,10 @@ review is needed.
 | Neural networks from scratch | March–April 2026 | Repository created February 2025 | 2025 |
 | Red-Blue Nim | October–November 2026 (after the repository's last push) | Repository created October 2025; last push April 2026 | 2025 |
 | Thermal weld classification input size | 128 × 128 | README describes 200 × 201 | 128 × 128 (the notes are newer) |
-| UTA research end | Ongoing | — | Ended May 2026, with a paper under review (the owner's correction, 14 Dec 2026). Shown as "Publication under review · Jan 2025 – May 2026". No publication entry is listed until its details are known. |
-| Research role title | "Undergraduate Researcher — LLM Systems & NLP" | — | Shown on Research and About as written. The story itself stays at a high level. **Please confirm the title may be public.** |
-| Contact email | — | Chosen by the owner | `website@amxgh.com`, on About only |
-| Photo descriptions | — | — | The 59 alt texts were drafted from the photographs (landmarks named only where unmistakable or written in the picture). **Please review them** in `src/content/photos/photos.yaml`. |
+| UTA research end | Ongoing | None | Ended May 2026, with a paper under review (the owner's correction, 14 Dec 2026). Shown as "Publication under review · Jan 2025 – May 2026". No publication entry is listed until its details are known. |
+| Research role title | "Undergraduate Researcher, LLM Systems & NLP" | None | Shown on Research and About as written. The story itself stays at a high level. **Please confirm the title may be public.** |
+| Contact email | None | Chosen by the owner | `website@amxgh.com`, on About only |
+| Photo descriptions | None | None | The 59 alt texts were drafted from the photographs (landmarks named only where unmistakable or written in the picture). **Please review them** in `src/content/photos/photos.yaml`. |
 
 ## 7. Requirements (the third round)
 
