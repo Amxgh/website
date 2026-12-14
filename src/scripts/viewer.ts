@@ -140,7 +140,7 @@ export function initViewer(wall: Wall): Viewer | undefined {
     prev.disabled = i === 0;
     next.disabled = i === tiles.length - 1;
     if (copy) copy.dataset.copy = new URL(`/photos/#${d.id}`, location.origin).href;
-    document.title = `${d.title || 'Photograph'} — ${pageTitle}`;
+    document.title = `${d.title || 'Photograph'} · ${pageTitle}`;
   };
 
   const address = (id: string | null) => `${location.pathname}${location.search}${id ? `#${id}` : ''}`;
