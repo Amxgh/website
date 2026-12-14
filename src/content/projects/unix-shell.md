@@ -2,7 +2,7 @@
 # Source: the owner's private notes. No public repository.
 title: A Unix shell in C
 summary: An interactive command shell written directly on the POSIX process and file-descriptor calls, with input and output redirection, background jobs, two-process pipes and Ctrl-C that stops the command rather than the shell.
-problem: "Build a shell from the system calls up: print a prompt, parse the line, fork, exec and wait — then add redirection, background execution, a pipe and signal handling."
+problem: "Build a shell from the system calls up: print a prompt, parse the line, fork, exec and wait. Then add redirection, background execution, a pipe and signal handling."
 group: systems
 start: 2026
 kind: coursework
