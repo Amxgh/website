@@ -52,16 +52,16 @@ darkroom. Contrast ratios are against `#000` unless stated.
 
 | Token | Value | Use | Contrast |
 | --- | --- | --- | --- |
-| `--bg` | `#000000` | Page | — |
-| `--surface-1` | `#0c0b0a` | Project sheet | — |
-| `--surface-2` | `#151311` | Hover wash | — |
-| `--surface-3` | `#1e1b18` | Pressed and selected states | — |
+| `--bg` | `#000000` | Page | n/a |
+| `--surface-1` | `#0c0b0a` | Project sheet | n/a |
+| `--surface-2` | `#151311` | Hover wash | n/a |
+| `--surface-3` | `#1e1b18` | Pressed and selected states | n/a |
 | `--line` / `--line-2` | `#1f1d1a` / `#2e2a26` | Hairlines / rules that must be seen | decorative |
 | `--ink` | `#e6e0d6` | Display type only (always thin and large) | 16.0 : 1 |
 | `--fg-1` | `#d2ccc2` | Headings, emphasised text, current state | 13.2 : 1 |
 | `--fg-2` | `#a9a49b` | Body text | 8.5 : 1 |
 | `--fg-3` | `#858078` | Metadata and labels (never on `--surface-3`, where it would fall to 4.4 : 1) | 5.4 : 1 (5.0 on surface-1, 4.7 on surface-2) |
-| `--fg-4` | `#4a4642` | Decoration only (crop marks, inactive markers), never essential text | — |
+| `--fg-4` | `#4a4642` | Decoration only (crop marks, inactive markers), never essential text | n/a |
 | `--accent` | `#8369ff` | State only (see §2) | 5.4 : 1 (5.1 on surface-1, 4.8 on surface-2) |
 | selection | `#2c2566` / `#f1eeff` | Text selection: a deep violet, not browser blue | 11.8 : 1 |
 
@@ -89,7 +89,7 @@ Rules:
 The sizes are tokens: `--display-xl` (the name), `--display-l` (room titles), `--display-m`
 (statements, focused titles), `--display-s` (secondary display, area headings),
 `--text-lg`/`--text-base`/`--text-sm`, `--text-mono` and `--text-readout`. Display type is set
-light (300) with negative tracking. Italic marks a second voice: the surname, "— flydubai", the
+light (300) with negative tracking. Italic marks a second voice: the surname, the organisation under a role ("flydubai"), the
 interests.
 
 All three faces are self-hosted through Astro's Fonts API, with metric-matched fallbacks,
