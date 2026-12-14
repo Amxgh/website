@@ -1,4 +1,4 @@
-/** The five rooms — the whole public site. Shared by the specs. */
+/** The five rooms: the whole public site. Shared by the specs. */
 export const ROOMS = [
   { path: '/', key: 'home', label: 'Amogh' },
   { path: '/projects/', key: 'projects', label: 'Projects' },
