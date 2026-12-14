@@ -1,0 +1,655 @@
+# Photographs, in the order they appear. Add images with `npm run photos` (it strips GPS and
+# other embedded metadata and appends entries here), then fill in `alt` for each one.
+# Field reference: docs/CONTENT.md → "Photographs".
+#
+# - id: charles-river-dusk            # URL: /photos/charles-river-dusk/
+#   image: ./images/charles-river-dusk.jpg
+#   alt: Describe what is in the photograph.
+#   title: Charles River, dusk          # optional
+#   caption: A sentence or two.         # optional
+#   date: 2026-11-02                    # optional
+#   location: Boston, MA                # optional — a place name, never coordinates
+#   series: Boston                      # optional grouping
+#   camera: …                           # optional, filled in from EXIF by `npm run photos`
+#   lens: …
+#   focalLength: 35 mm
+#   aperture: ƒ/2.8
+#   shutter: 1/250 s
+#   iso: 200
+- id: img-2906
+  image: ./images/img-2906.jpg
+  alt: "Rolling orange sand dunes scattered with low green shrubs under a pale blue sky, a few vehicles small on a distant ridge."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/3257 s
+  iso: 64
+  date: 2024-12-14
+  color: "#987848"
+- id: img-3028
+  image: ./images/img-3028.jpg
+  alt: "The Brooklyn Bridge and the lit skyline of Lower Manhattan at night, One World Trade Center rising above the dark river."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/30 s
+  iso: 640
+  date: 2026-10-12
+  color: "#080808"
+- id: img-3859
+  image: ./images/img-3859.jpg
+  alt: "A vast arched hall with a ribbed glass ceiling, rings of light hanging from it and a gilded clock above travellers crossing a polished floor."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/100 s
+  iso: 100
+  date: 2025-03-10
+  color: "#383828"
+- id: img-3971
+  image: ./images/img-3971.jpg
+  alt: "Looking up the steep, ribbed edge of a dark tower against a blue sky with white clouds."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/11628 s
+  iso: 100
+  date: 2025-03-12
+  color: "#283848"
+- id: img-3987
+  image: ./images/img-3987.jpg
+  alt: "A curved steel-and-glass canopy with a hanging geometric lantern, a glass tower behind it under a blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/2604 s
+  iso: 80
+  date: 2025-03-12
+  color: "#080808"
+- id: img-4044
+  image: ./images/img-4044.jpg
+  alt: "Looking up an ornate stone facade with striped awnings, carved figures and a turret against a blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/454 s
+  iso: 80
+  date: 2025-03-12
+  color: "#080808"
+- id: img-4275
+  image: ./images/img-4275.jpg
+  alt: "A bronze statue of an athlete in front of a red-brick facade decorated with tile murals beneath a glass roof."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/121 s
+  iso: 80
+  date: 2025-03-14
+  color: "#78a8d8"
+- id: img-5651
+  image: ./images/img-5651.jpg
+  alt: "A hazy grey view over treetops to a calm sea and the outlines of distant hilly islands."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 9mm f/2.8
+  focalLength: 9 mm
+  aperture: ƒ/2.8
+  shutter: 1/561 s
+  iso: 25
+  date: 2025-07-19
+  color: "#98a8a8"
+- id: img-5723
+  image: ./images/img-5723.jpg
+  alt: "Looking up at a Carnarvon Road street sign in English and Chinese, among lit shop signs and tall buildings at dusk."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/100 s
+  iso: 125
+  date: 2025-07-20
+  color: "#080808"
+- id: img-5760
+  image: ./images/img-5760.jpg
+  alt: "The Petronas Twin Towers seen from below, behind a tree with copper-red leaves, under a pale sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/6024 s
+  iso: 100
+  date: 2025-07-21
+  color: "#a8b8c8"
+- id: img-5917
+  image: ./images/img-5917.jpg
+  alt: "A cable car line running down over a forested mountainside into low cloud."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/750 s
+  iso: 100
+  date: 2025-07-22
+  color: "#c8d8e8"
+- id: img-6187
+  image: ./images/img-6187.jpg
+  alt: "Looking straight down from a height onto a multi-lane highway curving beside a waterfront park and a building with a patterned roof."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/2336 s
+  iso: 100
+  date: 2025-07-24
+  color: "#587868"
+- id: img-6229
+  image: ./images/img-6229.jpg
+  alt: "A large metal dragonfly sculpture perched above a pond with a small fountain, trees behind, under a deep blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/7937 s
+  iso: 80
+  date: 2025-07-24
+  color: "#385888"
+- id: img-6284
+  image: ./images/img-6284.jpg
+  alt: "A towering wall of tropical plants and a waterfall inside a glass-domed conservatory, dinosaur sculptures in the foreground."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/773 s
+  iso: 100
+  date: 2025-07-24
+  color: "#588898"
+- id: img-7977
+  image: ./images/img-7977.jpg
+  alt: "A night sky full of stars above the dark silhouette of a car."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 7.5 s
+  iso: 2500
+  date: 2025-12-23
+  color: "#080808"
+- id: img-8077
+  image: ./images/img-8077.jpg
+  alt: "The Burj Khalifa rising into a blue sky with white clouds, seen from below."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/9009 s
+  iso: 64
+  date: 2025-12-31
+  color: "#082848"
+- id: img-8080
+  image: ./images/img-8080.jpg
+  alt: "The Burj Khalifa behind the flag of the United Arab Emirates, under a cloudy sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/6849 s
+  iso: 100
+  date: 2025-12-31
+  color: "#888898"
+- id: img-8487
+  image: ./images/img-8487.jpg
+  alt: "A rocky gorge of layered pink and grey stone, seen past a boulder in the foreground."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/2 s
+  iso: 2500
+  date: 2026-01-04
+  color: "#383848"
+- id: img-8502
+  image: ./images/img-8502.jpg
+  alt: "Looking up a slope of broken, layered brown rock against a pale sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back triple camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/94 s
+  iso: 125
+  date: 2026-01-04
+  color: "#b8c8d8"
+- id: img-9702
+  image: ./images/img-9702.jpg
+  alt: "A narrow brick-paved alley between a brick wall and a dark wooden fence, a bare tree in sunlight at the far end."
+  camera: NORITSU KOKI EZ Controller
+  color: "#181808"
+- id: img-9712
+  image: ./images/img-9712.jpg
+  alt: "A straight red-brick road lined with parked cars and terraced houses, under a sky of white clouds."
+  camera: NORITSU KOKI EZ Controller
+  color: "#d8d8d8"
+- id: no-fusion-0309-040
+  image: ./images/no-fusion-0309-040.jpg
+  alt: "A narrow paved alley in low sun between a brick wall and dark wooden cladding, a bare tree against the sky at its end."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/6849 s
+  iso: 100
+  date: 2026-03-09
+  color: "#181818"
+- id: no-fusion-0309-041
+  image: ./images/no-fusion-0309-041.jpg
+  alt: "A yellow and white camper van parked on a residential street of brick houses."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/7937 s
+  iso: 100
+  date: 2026-03-09
+  color: "#080808"
+- id: no-fusion-0309-043
+  image: ./images/no-fusion-0309-043.jpg
+  alt: "Pink and white magnolia blossoms on bare branches against a deep blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/15385 s
+  iso: 100
+  date: 2026-03-09
+  color: "#284878"
+- id: no-fusion-0309-044
+  image: ./images/no-fusion-0309-044.jpg
+  alt: "A straight red-brick road with parked cars and terraced houses on either side, white clouds in a blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/9434 s
+  iso: 100
+  date: 2026-03-09
+  color: "#282828"
+- id: no-fusion-0311-003
+  image: ./images/no-fusion-0311-003.jpg
+  alt: "Rows of green glass bottles stacked on their sides, catching the light."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/30 s
+  iso: 1000
+  date: 2026-03-10
+  color: "#081808"
+- id: no-fusion-0311-005
+  image: ./images/no-fusion-0311-005.jpg
+  alt: "A close-up of a mass of small dried white flowers with golden centres."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/50 s
+  iso: 64
+  date: 2026-03-10
+  color: "#887868"
+- id: no-fusion-0528-023
+  image: ./images/no-fusion-0528-023.jpg
+  alt: "St. Louis Cathedral in New Orleans behind the gardens and statue of Jackson Square, under a grey sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/4049 s
+  iso: 64
+  date: 2026-05-28
+  color: "#98a8a8"
+- id: no-fusion-0528-025
+  image: ./images/no-fusion-0528-025.jpg
+  alt: "A wet street lined with iron balconies, a red car in front and people on the pavement under a cloudy sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/1869 s
+  iso: 64
+  date: 2026-05-28
+  color: "#98b8c8"
+- id: no-fusion-0528-030
+  image: ./images/no-fusion-0528-030.jpg
+  alt: "The equestrian statue of Andrew Jackson in front of the three spires of St. Louis Cathedral, under grey clouds."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/7092 s
+  iso: 64
+  date: 2026-05-28
+  color: "#8898a8"
+- id: no-fusion-0528-035
+  image: ./images/no-fusion-0528-035.jpg
+  alt: "A bronze rider on a rearing horse, on a granite pedestal inscribed to Major General Andrew Jackson, under a cloudy sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/9009 s
+  iso: 80
+  date: 2026-05-28
+  color: "#98a8b8"
+- id: no-fusion-0528-056
+  image: ./images/no-fusion-0528-056.jpg
+  alt: "A gilded statue of Joan of Arc on horseback holding a banner, on a pedestal inscribed 'Maid of Orleans', flags behind her."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/28571 s
+  iso: 80
+  date: 2026-05-28
+  color: "#b8c8d8"
+- id: no-fusion-0528-134
+  image: ./images/no-fusion-0528-134.jpg
+  alt: "A raccoon among palmettos at the foot of a tree hung with Spanish moss."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 9mm f/2.8
+  focalLength: 9 mm
+  aperture: ƒ/2.8
+  shutter: 1/121 s
+  iso: 100
+  date: 2026-05-28
+  color: "#282818"
+- id: no-fusion-0625-011
+  image: ./images/no-fusion-0625-011.jpg
+  alt: "A long white marble colonnade of arches and gilded, palm-shaped columns, a lone figure seated far down it."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/1721 s
+  iso: 80
+  date: 2026-06-25
+  color: "#584838"
+- id: no-fusion-0625-037
+  image: ./images/no-fusion-0625-037.jpg
+  alt: "A white minaret and marble domes against a clear blue evening sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/7937 s
+  iso: 100
+  date: 2026-06-25
+  color: "#385878"
+- id: no-fusion-0626-003
+  image: ./images/no-fusion-0626-003.jpg
+  alt: "The sail-shaped Burj Al Arab lit green at night, beside a lantern-lit waterfront and palm trees."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/25 s
+  iso: 500
+  date: 2026-06-26
+  color: "#080808"
+- id: no-fusion-0712-002
+  image: ./images/no-fusion-0712-002.jpg
+  alt: "A glass-roofed atrium lit magenta and blue, a tall red floral sculpture standing beneath it."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/98 s
+  iso: 125
+  date: 2026-07-12
+  color: "#280818"
+- id: no-fusion-0902-004
+  image: ./images/no-fusion-0902-004.jpg
+  alt: "A bicycle lying on a green running track at sunset, a few cyclists and a row of lamp posts in the distance."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 2.22mm f/2.2
+  focalLength: 2 mm
+  aperture: ƒ/2.2
+  shutter: 1/60 s
+  iso: 500
+  date: 2026-09-02
+  color: "#487868"
+- id: no-fusion-0909-004
+  image: ./images/no-fusion-0909-004.jpg
+  alt: "A glass tower at dusk above a lit city square, people walking past a row of bicycles."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/60 s
+  iso: 500
+  date: 2026-09-09
+  color: "#58b8d8"
+- id: no-fusion-1012-017
+  image: ./images/no-fusion-1012-017.jpg
+  alt: "Distant skyscrapers framed by dark trees and reflected in a still pond."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/4950 s
+  iso: 80
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1012-018
+  image: ./images/no-fusion-1012-018.jpg
+  alt: "Very tall, slender skyscrapers rising behind trees over a busy street corner."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 9mm f/2.8
+  focalLength: 9 mm
+  aperture: ƒ/2.8
+  shutter: 1/4587 s
+  iso: 25
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1012-025
+  image: ./images/no-fusion-1012-025.jpg
+  alt: "Looking up through sweeping concrete curves to round skylights."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/451 s
+  iso: 80
+  date: 2026-10-12
+  color: "#281818"
+- id: no-fusion-1012-027
+  image: ./images/no-fusion-1012-027.jpg
+  alt: "A stone arch over a path through a leafy park, an old lamp post beside it."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/265 s
+  iso: 64
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1012-030
+  image: ./images/no-fusion-1012-030.jpg
+  alt: "A guitarist playing in an arcade with an ornate tiled ceiling, people walking past toward a sunlit staircase."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/111 s
+  iso: 100
+  date: 2026-10-12
+  color: "#281818"
+- id: no-fusion-1012-038
+  image: ./images/no-fusion-1012-038.jpg
+  alt: "Vintage blue-and-white police cars parked on a city street among tall buildings."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/1311 s
+  iso: 80
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1012-046
+  image: ./images/no-fusion-1012-046.jpg
+  alt: "A gilded equestrian statue led by a winged figure, among tall buildings under a blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/2252 s
+  iso: 80
+  date: 2026-10-12
+  color: "#4888b8"
+- id: no-fusion-1012-060
+  image: ./images/no-fusion-1012-060.jpg
+  alt: "A building wrapped to look like a giant monogrammed travel trunk, among tall towers under a cloudy sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/5814 s
+  iso: 80
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1012-065
+  image: ./images/no-fusion-1012-065.jpg
+  alt: "A bronze statue of Atlas holding up a ring-shaped sphere, in front of a tall stone tower."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/2041 s
+  iso: 80
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1012-067
+  image: ./images/no-fusion-1012-067.jpg
+  alt: "Rockefeller Center's tower above the ice rink and the gilded Prometheus statue, under a blue sky with clouds."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 2.22mm f/2.2
+  focalLength: 2 mm
+  aperture: ƒ/2.2
+  shutter: 1/1637 s
+  iso: 50
+  date: 2026-10-12
+  color: "#c8d8d8"
+- id: no-fusion-1012-069
+  image: ./images/no-fusion-1012-069.jpg
+  alt: "A stone Beaux-Arts building and a green glass tower above a street with a red bus lane."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/3247 s
+  iso: 80
+  date: 2026-10-12
+  color: "#4888b8"
+- id: no-fusion-1012-072
+  image: ./images/no-fusion-1012-072.jpg
+  alt: "Looking up the pale stone underside of a modern building toward a glass skyscraper and blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/12346 s
+  iso: 64
+  date: 2026-10-12
+  color: "#d8d8d8"
+- id: no-fusion-1012-082
+  image: ./images/no-fusion-1012-082.jpg
+  alt: "Looking straight up in Times Square at billboards and towers against a blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 2.22mm f/2.2
+  focalLength: 2 mm
+  aperture: ƒ/2.2
+  shutter: 1/1078 s
+  iso: 50
+  date: 2026-10-12
+  color: "#4888b8"
+- id: no-fusion-1012-090
+  image: ./images/no-fusion-1012-090.jpg
+  alt: "The white ribbed interior of the Oculus, an American flag hanging below its long skylight over the crowd."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/900 s
+  iso: 80
+  date: 2026-10-12
+  color: "#888888"
+- id: no-fusion-1012-094
+  image: ./images/no-fusion-1012-094.jpg
+  alt: "Glass towers rising above trees and a battered bronze sphere sculpture."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/4950 s
+  iso: 80
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1012-098
+  image: ./images/no-fusion-1012-098.jpg
+  alt: "Looking up between old brick buildings and a glass tower on a city street."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/1980 s
+  iso: 80
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1012-108
+  image: ./images/no-fusion-1012-108.jpg
+  alt: "A slender glass tower rising above a street and a low building, under a blue sky."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/4310 s
+  iso: 80
+  date: 2026-10-12
+  color: "#181818"
+- id: no-fusion-1018-004
+  image: ./images/no-fusion-1018-004.jpg
+  alt: "A rowing shell crossing a river in autumn, red and orange trees and brick buildings on the far bank."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 9mm f/2.8
+  focalLength: 9 mm
+  aperture: ƒ/2.8
+  shutter: 1/528 s
+  iso: 25
+  date: 2026-10-18
+  color: "#98c8d8"
+- id: no-fusion-1018-011
+  image: ./images/no-fusion-1018-011.jpg
+  alt: "A neoclassical building with tall columns in late sun, cars passing on the street in front."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/1637 s
+  iso: 80
+  date: 2026-10-18
+  color: "#78a8c8"
+- id: no-fusion-live-0311-008
+  image: ./images/no-fusion-live-0311-008.jpg
+  alt: "Seagulls wheeling over a tree-lined canal with houseboats and a distant spire."
+  camera: Apple iPhone 15 Pro
+  lens: iPhone 15 Pro back camera 6.765mm f/1.78
+  focalLength: 7 mm
+  aperture: ƒ/1.8
+  shutter: 1/995 s
+  iso: 64
+  date: 2026-03-10
+  color: "#b8c8d8"
