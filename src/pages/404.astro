@@ -1,0 +1,94 @@
+---
+/**
+ * Not found. Says what happened, shows the address, suggests the nearest real page, and
+ * leaves the island to take you anywhere else.
+ */
+import Base from '~/layouts/Base.astro';
+import { rooms } from '~/lib/content';
+
+const known = rooms.map((r) => ({ path: r.href, title: r.label }));
+---
+
+<Base title="Not found" room={null} noindex>
+  <span slot="corner">404</span>
+  <section class="page lost">
+    <h1 class="display title develop">Not found</h1>
+    <p class="lede rise" style="--d: 260ms">Nothing lives at <code data-requested>this address</code>.</p>
+    <p class="suggestion rise" style="--d: 360ms" data-suggestion hidden>
+      Perhaps <a class="link" data-suggestion-link href="/">Home</a>?
+    </p>
+    <p class="label hint rise" style="--d: 460ms">Every room is in the island below.</p>
+  </section>
+  <script type="application/json" id="known-paths" set:html={JSON.stringify(known)} />
+</Base>
+
+<script>
+  /** Suggest the closest real room by edit distance; quietly does nothing if none is close. */
+  function distance(a: string, b: string) {
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = i - 1;
+      row[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const temp = row[j]!;
+        row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = temp;
+      }
+    }
+    return row[b.length]!;
+  }
+  const requested = decodeURIComponent(location.pathname);
+  const label = document.querySelector('[data-requested]');
+  if (label) label.textContent = requested;
+  const data = document.getElementById('known-paths')?.textContent;
+  if (data) {
+    const known = JSON.parse(data) as Array<{ path: string; title: string }>;
+    const norm = (p: string) => p.toLowerCase().replace(/\/+$/, '') || '/';
+    const target = norm(requested);
+    let best: { path: string; title: string } | undefined;
+    let bestScore = Infinity;
+    for (const k of known) {
+      const score = distance(target, norm(k.path));
+      if (score < bestScore) [best, bestScore] = [k, score];
+    }
+    if (best && best.path !== '/' && bestScore <= Math.max(2, Math.floor(target.length / 4))) {
+      const link = document.querySelector<HTMLAnchorElement>('[data-suggestion-link]');
+      const wrap = document.querySelector<HTMLElement>('[data-suggestion]');
+      if (link && wrap) {
+        link.href = best.path;
+        link.textContent = best.title;
+        wrap.hidden = false;
+      }
+    }
+  }
+</script>
+
+<style>
+  .lost {
+    display: grid;
+    align-content: center;
+    gap: var(--s-4);
+  }
+
+  .title {
+    font-size: var(--display-xl);
+  }
+
+  .lede {
+    font-size: var(--text-lg);
+    max-width: 40ch;
+  }
+
+  code {
+    color: var(--fg-1);
+    word-break: break-all;
+  }
+
+  .suggestion {
+    font-size: var(--text-lg);
+  }
+
+  .hint {
+    margin-top: var(--s-5);
+  }
+</style>
