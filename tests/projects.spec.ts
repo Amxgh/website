@@ -37,7 +37,7 @@ test.describe('projects', () => {
     const sheet = page.locator('.sheet#unix-shell');
     await expect(sheet).toBeVisible();
     await expect(page).toHaveURL(/\/projects\/#unix-shell$/);
-    await expect(page).toHaveTitle(/^A Unix shell in C — Projects/);
+    await expect(page).toHaveTitle(/^A Unix shell in C · Projects/);
     await expect(sheet).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
