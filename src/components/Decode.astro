@@ -1,0 +1,44 @@
+---
+/** Include once on pages whose [data-decode] text should play the reveal. */
+---
+
+<script>
+  import { decode } from '~/scripts/decode';
+  decode();
+</script>
+
+<style is:global>
+  [data-decode] {
+    position: relative;
+  }
+
+  .decode-pending [data-decode],
+  [data-decode].decoding {
+    color: transparent;
+  }
+
+  .decode-pending [data-decode] *,
+  [data-decode].decoding > :not(.decode-fx) {
+    color: transparent;
+  }
+
+  .decode-fx {
+    position: absolute;
+    inset: 0;
+    color: var(--ink);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Unresolved characters: mono glyphs in the accent (at full strength, 5.4 : 1 on black),
+     resolving into the real type. */
+  .decode-fx .s {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+
+  .decode-fx .p {
+    opacity: 0;
+  }
+</style>
