@@ -1,0 +1,294 @@
+---
+/**
+ * The photograph viewer, opened from the wall (scripts/viewer.ts). A native modal <dialog>:
+ * focus stays inside while it is open, Escape closes it, and focus returns to the photograph's
+ * place on the wall. The dialog itself is transparent: the dark comes in as the wall is
+ * pushed away, and the photograph is placed and animated by the script.
+ */
+import Icon from '~/components/Icon.astro';
+import CopyButton from '~/components/CopyButton.astro';
+---
+
+<dialog class="viewer" data-viewer aria-label="Photograph">
+  <div class="dim" data-v-dim></div>
+  <div class="stage" data-v-stage>
+    <span class="marks" data-v-marks aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </div>
+  <div class="bar" data-v-bar>
+    <div class="info">
+      <h2 class="title" data-v-title hidden></h2>
+      <p class="caption" data-v-caption hidden></p>
+      <p class="place" data-v-place hidden></p>
+      <p class="exposure" data-v-exposure hidden></p>
+    </div>
+    <div class="actions">
+      <p class="cue" aria-hidden="true">Scroll, drag or <kbd>Esc</kbd> to return</p>
+      <div class="buttons">
+        <button type="button" class="nav" data-v-step="-1" aria-label="Previous photograph">
+          <Icon name="chevron-left" size="1.05em" />
+        </button>
+        <button type="button" class="nav" data-v-step="1" aria-label="Next photograph">
+          <Icon name="chevron-right" size="1.05em" />
+        </button>
+        <span class="sep" aria-hidden="true"></span>
+        <CopyButton value="" label="Copy link" action="copy link to this photograph" class="action" />
+        <button type="button" class="action" data-v-close>
+          <Icon name="close" size="0.95em" /> Close
+        </button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg-2);
+    overflow: hidden;
+  }
+
+  .viewer:not([open]) {
+    display: none;
+  }
+
+  .viewer::backdrop {
+    background: transparent;
+  }
+
+  .viewer:focus {
+    outline: none;
+  }
+
+  /* The dark the wall is pushed into. A click on it puts the photograph back. */
+  .dim {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    cursor: zoom-out;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Placed by the script (left, top, width, height), always in the photograph's proportions. */
+  .stage :global(.photo) {
+    position: absolute;
+    display: block;
+    object-fit: cover;
+    border-radius: 3px;
+    background: var(--c, var(--surface-2));
+    transform-origin: 0 0;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: pinch-zoom;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .stage :global(.photo:active) {
+    cursor: grabbing;
+  }
+
+  /* Crop marks: the viewfinder settles on the photograph once it has landed. */
+  .marks {
+    position: absolute;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+  }
+
+  .marks i {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 0 solid var(--fg-3);
+  }
+
+  .marks i:nth-child(1) {
+    left: -11px;
+    top: -11px;
+    border-width: 1px 0 0 1px;
+  }
+
+  .marks i:nth-child(2) {
+    right: -11px;
+    top: -11px;
+    border-width: 1px 1px 0 0;
+  }
+
+  .marks i:nth-child(3) {
+    right: -11px;
+    bottom: -11px;
+    border-width: 0 1px 1px 0;
+  }
+
+  .marks i:nth-child(4) {
+    left: -11px;
+    bottom: -11px;
+    border-width: 0 0 1px 1px;
+  }
+
+  .bar {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-4) var(--s-6);
+    padding: var(--s-4) clamp(0.75rem, 2.5vw, 2.25rem) max(var(--s-4), env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+
+  .bar > * {
+    pointer-events: auto;
+  }
+
+  .info {
+    display: grid;
+    gap: var(--s-1);
+    min-width: 0;
+    max-width: min(26rem, 100%);
+  }
+
+  .title {
+    font-size: var(--text-base);
+    font-weight: var(--weight-title);
+    line-height: var(--leading-snug);
+    color: var(--ink);
+  }
+
+  .caption {
+    font-size: var(--text-md);
+    color: var(--fg-1);
+  }
+
+  .place {
+    font-size: var(--text-md);
+    color: var(--fg-1);
+  }
+
+  .exposure {
+    font-family: var(--font-mono);
+    font-size: var(--text-readout);
+    letter-spacing: 0.02em;
+    color: var(--fg-3);
+  }
+
+  .actions {
+    display: grid;
+    justify-items: end;
+    gap: var(--s-2);
+  }
+
+  .cue {
+    font-size: var(--text-readout);
+    color: var(--fg-3);
+  }
+
+  .cue kbd {
+    font-family: var(--font-mono);
+    padding: 0.05em 0.35em;
+    border: 1px solid var(--line-2);
+    border-radius: 4px;
+    color: var(--fg-2);
+  }
+
+  .buttons {
+    display: flex;
+    align-items: center;
+    gap: var(--s-1);
+  }
+
+  .nav {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    color: var(--fg-2);
+    transition:
+      color var(--dur-1) ease-out,
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .nav:hover:not(:disabled) {
+    color: var(--fg-1);
+    background: var(--surface-2);
+  }
+
+  .nav:disabled {
+    color: var(--fg-4);
+    cursor: default;
+  }
+
+  .sep {
+    width: 1px;
+    height: 1.25rem;
+    margin-inline: var(--s-2);
+    background: var(--line-2);
+  }
+
+  /* :global so the class also reaches the CopyButton component's root element. */
+  .buttons :global(.action) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-height: 2.5rem;
+    padding: 0 var(--s-3);
+    border-radius: 6px;
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+    transition:
+      color var(--dur-1) ease-out,
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .buttons :global(.action:hover) {
+    color: var(--fg-1);
+    background: var(--surface-2);
+  }
+
+  @media (max-width: 40rem) {
+    .bar {
+      gap: var(--s-2);
+    }
+
+    .actions {
+      width: 100%;
+      justify-items: stretch;
+    }
+
+    .buttons {
+      justify-content: space-between;
+    }
+
+    .cue,
+    .sep {
+      display: none;
+    }
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .cue {
+      display: none;
+    }
+  }
+
+  /* While a photograph is open the page behind it holds still. */
+  :global(html.viewing) {
+    overflow: hidden;
+  }
+</style>

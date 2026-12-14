@@ -1,0 +1,85 @@
+/*
+ * Design tokens for "darkroom". Warm neutrals on black, one violet accent for state.
+ * Reasoning: docs/DESIGN.md. Contrast ratios are against #000.
+ */
+:root {
+  color-scheme: dark;
+
+  /* ── Colour ─────────────────────────────────────────────── */
+  --bg: #000;
+  --surface-1: #0c0b0a; /* island, panels */
+  --surface-2: #151311; /* hover wash */
+  --surface-3: #1e1b18; /* active pill, selected rows */
+  --line: #1f1d1a; /* hairlines */
+  --line-2: #2e2a26; /* rules that need to be seen */
+
+  --ink: #e6e0d6; /* display type: always thin and large; 16 : 1 */
+  --fg-1: #d2ccc2; /* headings, active labels; 13.2 : 1 */
+  --fg-2: #a9a49b; /* body; 8.5 : 1 */
+  --fg-3: #858078; /* metadata; 5.4 : 1 (5.0 on surface-1, 4.7 on surface-2) */
+  --fg-4: #4a4642; /* decoration only */
+
+  --accent: #8369ff; /* state only: copied, the pulse, "now", decoding glyphs; 5.4 : 1 (5.1 on surface-1) */
+  --accent-soft: color-mix(in srgb, var(--accent) 22%, transparent);
+  --selection-bg: #2c2566;
+  --selection-fg: #f1eeff;
+  --focus: color-mix(in srgb, var(--ink) 80%, transparent);
+
+  /* ── Type ───────────────────────────────────────────────── */
+  /* --font-display (Newsreader), --font-sans (Hanken Grotesk) and --font-mono (IBM Plex Mono)
+     come from Astro's Fonts API with metric-matched fallbacks. */
+  --display-xl: clamp(3.4rem, 9.2vw, 9.25rem); /* the name on the home page */
+  --display-l: clamp(2.9rem, 7vw, 6.75rem); /* page titles */
+  --display-m: clamp(1.9rem, 3.4vw, 3rem); /* statements, focused titles */
+  --display-s: clamp(1.4rem, 2.1vw, 1.85rem);
+  --text-lg: 1.1875rem;
+  --text-base: 1rem;
+  --text-md: 0.9375rem;
+  --text-sm: 0.875rem;
+  --text-mono: 0.71875rem; /* 11.5px uppercase labels */
+  --text-readout: 0.8125rem; /* 13px: the corner readouts and the home page's links */
+
+  --leading: 1.6;
+  --track-display: -0.032em;
+  --track-mono: 0.06em;
+
+  /* ── Space ──────────────────────────────────────────────── */
+  --edge: clamp(1.25rem, 4vw, 3.5rem); /* page margin */
+  --island-clear: 7.5rem; /* room kept free above the island */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --measure: 38rem;
+  --content: 46rem; /* long-form columns that hold code, tables and maths */
+
+  /* Shared by prose, copy controls and the viewer. */
+  --text-xs: 0.75rem;
+  --leading-snug: 1.4;
+  --weight-title: 520;
+  --weight-heading: 500;
+
+  /* ── Motion ─────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* A spring with a 6% overshoot, for things that arrive (the island, panels). */
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.051 22%, 1.06 24.5%, 1.056 27%, 1.017 34.4%, 1.001 40.4%, 0.996 48%, 1);
+  --dur-1: 140ms; /* feedback */
+  --dur-2: 240ms; /* state */
+  --dur-3: 420ms; /* spatial */
+  --dur-4: 640ms; /* perspective changes */
+  --dur-develop: 1100ms; /* a title coming into focus */
+  --motion: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0;
+  }
+}

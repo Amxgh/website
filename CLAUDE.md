@@ -1,0 +1,66 @@
+# Notes for AI coding agents
+
+This is a personal website with a deliberate, *expressive* design, called **Darkroom**. Five
+rooms share one language: develop reveals, the floating island of liquid glass (labelled like a
+path), rack-focus transitions, one violet accent for state, and viewfinder corners with crop
+marks. Before changing anything visual or
+interactive, read `docs/DESIGN.md`, especially §2 "The signature language" and §13 "Things
+not to add".
+
+The two failure modes to avoid:
+
+- **The generic portfolio:** cards, pills, skill lists, a hero.
+- **The plain text page:** a centred column of Markdown on black, which is where the first
+  version ended up.
+
+Minimal presentation is intended; minimal craftsmanship is not.
+
+## Rules
+
+- **Exactly five rooms**: `/`, `/projects/`, `/research/`, `/photos/`, `/about/` (plus the 404
+  page). New content becomes a section or a state of a room (a fragment address such as
+  `/projects/#id`), never a new page.
+- **Never invent content.** No biographical details, employers, degrees, dates, results,
+  metrics, publications, photographs or links that the owner has not provided or that cannot be
+  verified from a public source they control. Leave optional fields out instead.
+- **Private source material never enters this repository.** The owner's details file lives
+  outside it. Never copy it in, quote it, or publish the phone number, certificate links or
+  internal research detail. See `docs/CONTENT.md` → "Private source material".
+- **Keep the design system closed.** Use the tokens in `src/styles/tokens.css`; do not add
+  one-off colours, sizes, shadows, gradients or radii. The accent is for state only.
+- **Motion:**
+  - It explains a change the user caused, or a room arriving.
+  - Arrivals play once per visit.
+  - Input is never blocked or lost (`scripts/vt-input.ts`).
+  - It respects `prefers-reduced-motion` (multiply distances by `var(--motion)`).
+  - Nothing animates while idle; a test checks this.
+- **Preserve normal web behaviour**: real URLs, Back and Forward, modified clicks, links to
+  other sites opening in a new tab (rooms stay in the tab), no scroll-jacking, and every room
+  usable without JavaScript.
+- **Research is confidential beyond a high-level overview.** Never add model names, methods,
+  datasets or results to the research story.
+- **Credits stay in the code and docs, never on the site's pages.** Keep the MIT notices in
+  `src/scripts/glass.ts` and `public/third-party-notices.txt` (the island's glass is adapted
+  from liquid-glass and liquid-glass-react).
+- **Photographs**: add them only through `npm run photos` (it strips GPS and other metadata).
+  Never place photographs in `public/`. Development fixtures (`fixtures/`, `SITE_FIXTURES=1`)
+  must never reach `dist/`.
+
+## Before finishing a change
+
+```powershell
+npm run check
+```
+
+```powershell
+npm run build
+```
+
+```powershell
+npm test
+```
+
+A passing suite does not mean a visual change is right. Render it and look, on desktop and a
+phone, and compare it with the captures in `design-review/final/` (local only, git-ignored).
+
+The content guide is `docs/CONTENT.md`; the verification results are in `docs/VERIFICATION.md`.

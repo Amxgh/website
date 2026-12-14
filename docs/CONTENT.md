@@ -1,0 +1,310 @@
+# Content
+
+Everything the site says lives in plain files. You never need to touch components to change
+the words, add a project or publish photographs.
+
+| What | Where | Shown in |
+| --- | --- | --- |
+| Name, location, email, profiles | `src/site.config.ts` | Corners, island, Home, About, metadata |
+| The greeting and the room hints | `src/content/pages/home.md` | Home |
+| Statement, narrative, "Drawn to" | `src/content/pages/about.md` | About |
+| Study, work, research and community | `src/content/timeline.yaml` | About → chronology |
+| Projects | `src/content/projects/<id>.md` | Projects (index, loupe, sheet) |
+| Project areas | `src/lib/taxonomy.ts` | Projects → headings |
+| Research | `src/content/research/<id>.md` | Research |
+| Publications | `src/content/publications.yaml` | Research (only when there are entries) |
+| Photographs | `src/content/photos/photos.yaml` + `src/content/photos/images/` | Photos |
+| Favicon, touch icon, CNAME | `public/` | Not shown in a room |
+
+Every collection is validated when the site builds (`src/content.config.ts`). A missing or
+misspelled field fails the build, naming the file and the field.
+
+**Only publish what is true and public.** If you are unsure about a fact, leave the field out;
+optional fields disappear when empty. There are exactly five rooms. New kinds of content
+become states or sections of a room, never a new page (see `docs/DESIGN.md` §13).
+
+---
+
+## Private source material
+
+The facts on this site were curated from the owner's private details file. It is a
+résumé-style JSON kept **outside this repository**, in the Job Application Agent project. It
+was used as a source of facts, never as a source of layout:
+
+- **Used:** name, public profiles, education, the three experiences, the projects worth
+  showing, research at the level of design, and verified figures.
+- **Omitted on purpose:**
+  - the phone number;
+  - certificate and "proof" links (OneDrive);
+  - internal IDs, notes and keyword lists;
+  - résumé bullets copied verbatim;
+  - model and endpoint names, prompt rules and material rules from the research;
+  - projects that did not earn a place: small exercises, configuration repositories.
+
+Rules for future edits:
+
+1. **Never copy the file, or any part of it, into this repository.** `.gitignore` refuses
+   `candidate_details*.json` as a guard.
+2. Rewrite facts for the web in plain sentences. Never paste bullets or internal notes.
+3. Where the notes and a public repository disagree, check, choose and record the decision.
+   The current decisions are listed in `docs/VERIFICATION.md` → "Data decisions".
+4. Each content file starts with a comment naming its sources in neutral terms, for example
+   "the owner's private notes; github.com/…".
+
+## Drafts
+
+Add `draft: true` to a project, research entry, publication or photograph to keep it out of
+the site.
+
+## Identity and contact (`src/site.config.ts`)
+
+```ts
+name: 'Amogh Modgekar Desai',
+shortName: 'Amogh',             // the island's home item: "./Amogh"
+location: 'Boston, MA',         // About's corner, and the city for Home's clock
+timeZone: 'America/New_York',   // the clock in Home's corner
+email: 'website@amxgh.com',     // or null: removes the email from About
+profiles: [
+  { label: 'GitHub', handle: 'amxgh', href: 'https://github.com/amxgh' },
+  { label: 'LinkedIn', handle: 'amxgh', href: 'https://www.linkedin.com/in/amxgh/' },
+],
+```
+
+The email address appears only on About, where the address itself is a copy control: a click
+copies it and "Copied" rolls in for a moment. Without JavaScript, About shows the address as
+text. Profiles always open the profile, in a new tab.
+
+## Home (`src/content/pages/home.md`)
+
+```yaml
+lead: One or two lines under the name. Who you are and what you do, plainly.
+rooms:              # what each room holds, shown when its island link is pointed at
+  projects: …
+  research: …
+  photos: …
+  about: …
+```
+
+Keep Home short. It is a greeting; everything else has a room.
+
+## About (`src/content/pages/about.md` and `src/content/timeline.yaml`)
+
+`about.md`:
+
+- **`lead`** is the opening statement, set in display type. Keep it to two or three lines.
+- **The Markdown body** is the narrative. Two short paragraphs is the intended length.
+- **`interests`** is the "Drawn to" list.
+
+`timeline.yaml` draws the chronology. Each entry is one span:
+
+```yaml
+- id: northeastern               # unique
+  track: study                   # study | work | research | community
+  title: MS Computer Science
+  org: Northeastern University   # shown on the span
+  place: Boston, MA              # optional
+  start: 2026-09                 # YYYY-MM
+  end: 2028-05                   # YYYY-MM, or present
+  summary: One sentence.
+  details:                       # optional: the expanded story
+    - …
+  metrics:                       # optional, verified numbers only
+    - { value: '2,200', label: repositories tracked }
+  project: miscellaneous-guild-bot   # optional link into Projects
+```
+
+The axis spans whole years around the entries. "now" follows the visitor's clock. The part of
+a span after today (a degree that ends in the future) is drawn fainter, and an ongoing span
+fades towards "now". The entry selected first is the ongoing research entry.
+
+## Projects (`src/content/projects/<id>.md`)
+
+The file name is the project's address: `unix-shell.md` → `/projects/#unix-shell`.
+
+```markdown
+---
+# Sources: …
+title: A Unix shell in C
+summary: Two or three plain sentences (max 320 characters). The loupe and the sheet lead with it.
+problem: optional. The problem it answers, shown when the project is opened.
+group: systems                   # systems | learning | tools | search (src/lib/taxonomy.ts)
+start: 2026                      # year
+end: present                     # a year or "present"; omit for single-year work
+kind: coursework                 # personal (default) | coursework | research
+context: Northeastern University # optional: where it was made
+role: Most active contributor    # optional: for shared work
+team: Individual project         # optional: who else was involved
+stack: [C, POSIX]
+highlights:                      # two to four concrete points, shown in the sheet
+  - …
+metrics:                         # optional, verified numbers only (the first three appear in the loupe)
+  - { value: '298', label: lines of C }
+links:
+  source: https://github.com/…   # also: demo, paper, slides, poster, video, doi, arxiv, pdf
+note: Optional line, e.g. why there is no source link.
+deeper:                          # optional: "Look closer" sections, each opened on request
+  - title: How it works
+    intro: One sentence.          # optional
+    steps: [Parse, Expand, Fork and exec]          # a sequence, drawn as a chain
+  - title: Data model
+    tables:                       # a data model: what each table holds; keys one click further
+      - { name: users, holds: One row per member., keys: [user id] }
+  - title: Design choices
+    rows:                         # two columns: a term and what it means
+      - { term: Pipes, text: One sentence. }
+order: 2                         # lower sorts first within its area
+draft: false
+---
+```
+
+Projects are numbered in display order, across areas. A project has no body: the sheet is built
+from these fields, so every sheet keeps the same rhythm. Keep the sheet itself to the story
+(summary, problem, highlights, figures); put anything more in `deeper`, which readers open only if
+they want it. A data model describes what is stored, never the implementation. Areas are defined
+in `src/lib/taxonomy.ts`; add a key there to create one, and it gets its own focused view at
+`/projects/?area=<key>`. Empty areas are not shown.
+
+## Research (`src/content/research/<id>.md`)
+
+```markdown
+---
+title: Defect-aware decision support for …
+summary: The lede at the top of the room (max 320 characters).
+status: under-review             # ongoing | under-review (finished; its paper is under review) | completed
+start: 2025-01                   # YYYY-MM
+end: 2026-05                     # optional
+role: Undergraduate researcher, LLM systems and NLP
+affiliation: The University of Texas at Arlington
+place: Arlington, TX             # optional
+story: waam                      # optional: a hand-built scroll story (see below)
+confidential: true               # the story ends by saying the details cannot be shared
+problem:                         # the first page: the problem and the context a reader needs
+  title: Every layer is a weld
+  body: [A paragraph., Another.]
+stages:                          # the system, stage by stage, at the level you may share
+  - { id: detect, name: Detect, title: A defect is seen, body: Two or three sentences. }
+closing:                         # the last page: what can be shared, and where to go next
+  title: The rest stays in the lab
+  body: One paragraph.
+related: [thermal-weld-classification]   # project ids, linked from the last page
+order: 1
+---
+```
+
+The room lists every entry as a **thread** (by `order`), and each thread is a chapter of the
+page. Threads are meant to be composed one by one: a thread with `story` is told by its own
+component in `src/components/research/` (the WAAM thread is `WaamStory.astro`, a scroll story:
+the problem, one page per stage, then the closing page, each with its own drawing). To give a
+new thread a story, write a component for it, add its key to the `story` enum in
+`src/content.config.ts`, and render it in `src/pages/research/index.astro`. A thread without a
+story uses the standard chapter layout. With no entries, the room stays in the navigation and
+says plainly that nothing is listed yet.
+
+**Describe research at the level you are permitted to share.** Leave out model names, internal
+endpoints, datasets and unpublished results unless they are public. A research project is not a
+publication.
+
+## Publications (`src/content/publications.yaml`)
+
+Empty today (`[]`). Entries appear in a section of the Research room:
+
+```yaml
+- id: short-slug
+  title: Paper title
+  authors: [Amogh Modgekar Desai, Co-Author]
+  venue: Conference or journal
+  year: 2027
+  status: published              # published | accepted | preprint | under-review
+  links:
+    doi: https://doi.org/…
+```
+
+## Photographs
+
+### Adding photographs
+
+1. Put the original files (JPEG, PNG, TIFF, WebP or AVIF) in `photos-inbox/`, which is
+   git-ignored.
+2. Run `npm run photos`.
+3. Open `src/content/photos/photos.yaml`. Each new photograph has been appended as a draft.
+   - Write its `alt` text (the current descriptions were drafted from the photographs and are
+     worth a read).
+   - Optionally add a `title`, `caption`, `location` or `series`.
+   - Remove `draft: true` when it is ready.
+4. Delete the originals from `photos-inbox/` when you no longer need them.
+
+What `npm run photos` does:
+
+- Applies the camera's orientation, converts to sRGB and limits the long edge to 3000 px.
+- **Removes all embedded metadata: EXIF, GPS, XMP, IPTC and maker notes.** It reads each copy
+  back and stops if anything survived.
+- Copies the camera, lens, exposure and date into the YAML, for you to keep or delete.
+
+**Location is never filled in automatically.** Write a place name at whatever precision you are
+comfortable publishing, or leave it out. A photograph cannot be published with placeholder alt
+text: the build fails until the text is written, or the photograph stays a draft.
+
+### Fields
+
+```yaml
+- id: charles-river-dusk         # address: /photos/#charles-river-dusk
+  image: ./images/charles-river-dusk.jpg
+  alt: What is in the photograph, for people who cannot see it.   # required
+  title: Charles River, dusk     # optional
+  caption: A sentence or two.    # optional
+  date: 2026-11-02               # optional
+  location: Boston, MA           # optional: a place name, never coordinates
+  series: Boston                 # optional
+  camera: …                      # optional (filled in from EXIF): lens, focalLength, aperture, shutter, iso
+  color: '#587898'               # the colour a frame shows while it loads (filled in for you)
+  draft: false
+```
+
+**Order.** The wall is shuffled on every visit, and the close-up it opens on is whichever
+photograph lands near the middle, so the order of `photos.yaml` does not matter. Every
+photograph keeps its proportions; portrait, landscape and square all work.
+
+**Removing.** Delete the entry and its file in `src/content/photos/images/`.
+
+### Until there are photographs
+
+Production shows a truthful empty state: an empty 3:2 frame and "No photographs here yet".
+The room stays in the navigation.
+
+### Development fixtures
+
+To design and test the wall without real photographs, `npm run dev` shows 18 generated
+placeholders, labelled "FIXTURE" and "not a photograph", but only while there are no real
+photographs. They can never be published:
+
+- they live in the git-ignored `fixtures/` folder;
+- they load only when `SITE_FIXTURES=1`, the default for `npm run dev`;
+- `npm run build` never loads them;
+- fixture builds go to `.fixture-dist/`, with `noindex` on every page and a `robots.txt` that
+  disallows everything.
+
+To see exactly what production will show, turn them off:
+
+```powershell
+$env:SITE_FIXTURES='0'; npm run dev
+```
+
+Never put photographs in `public/`: files there are copied unprocessed, metadata included.
+
+## Checking your changes
+
+```powershell
+npm run dev       # http://localhost:4321; edits appear immediately
+```
+
+```powershell
+npm run check     # type and content validation
+```
+
+```powershell
+npm run build     # the production site, in dist/
+```
+
+```powershell
+npm test          # end-to-end, interaction and accessibility tests
+```

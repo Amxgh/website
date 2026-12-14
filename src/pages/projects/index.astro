@@ -1,0 +1,1299 @@
+---
+/**
+ * Projects: an index organised by area, a loupe that previews the project under the pointer,
+ * and a sheet for the whole story.
+ *
+ * - Opening a project (a row, a tile, or the loupe itself) grows the loupe into a large sheet.
+ *   The sheet tells the story at one level; "Look closer" sections hold more for those who
+ *   want it (a data model, a pipeline) one or two more clicks in, never on first open.
+ * - Selecting an area focuses on it: its rows rearrange into a grid of tiles and the other
+ *   areas step aside. "All areas" (or Escape, or Back) returns.
+ * - Addresses: /projects/#<id> opens a project, /projects/?area=<key> focuses an area.
+ *
+ * Without JavaScript the sheets open through :target; the area buttons stay disabled.
+ */
+import Base from '~/layouts/Base.astro';
+import Decode from '~/components/Decode.astro';
+import Icon from '~/components/Icon.astro';
+import { getProjectGroups, getProjects } from '~/lib/content';
+import { formatYears, pad2 } from '~/lib/format';
+import { kindLabel } from '~/lib/taxonomy';
+
+const [groups, projects] = await Promise.all([getProjectGroups(), getProjects()]);
+// Number projects in display order, across groups.
+const ordered = groups.flatMap((g) => g.projects);
+const number = new Map(ordered.map((p, i) => [p.id, pad2(i + 1)]));
+const label = (key: keyof typeof kindLabel) => kindLabel[key];
+const groupOf = new Map(groups.flatMap((g) => g.projects.map((p) => [p.id, g.key] as const)));
+const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on GitHub' : 'Source');
+---
+
+<Base title="Projects" room="projects" description="Systems in C, models written from scratch, and tools a community relies on.">
+  <span slot="corner">{projects.length} projects · {groups.length} areas</span>
+
+  <div class="page projects" data-projects>
+    <header class="head">
+      <h1 class="display title develop">Projects</h1>
+      <p class="lede rise" style="--d: 260ms">
+        Things I have built: close to the machine, close to the data, and for other people.
+      </p>
+      <p class="cue label rise" style="--d: 420ms" data-cue>
+        Select a project to open it<span class="cue-areas"> · select an area to see it on its own</span>
+      </p>
+    </header>
+
+    <div class="layout" data-index>
+      <nav class="index" aria-label="Projects">
+        {
+          groups.map((group, gi) => (
+            <section class="group rise" style={`--d: ${320 + gi * 70}ms`} aria-labelledby={`g-${group.key}`} data-group={group.key}>
+              <h2 class="group-head" id={`g-${group.key}`}>
+                <button type="button" class="area" data-area={group.key} disabled>
+                  <span class="area-name" data-area-name>
+                    {group.label}
+                  </span>
+                  <span class="area-go label" aria-hidden="true">
+                    Focus <Icon name="arrow-right" size="1em" />
+                  </span>
+                </button>
+                <span class="count label">{pad2(group.projects.length)}</span>
+              </h2>
+              <ol role="list">
+                {group.projects.map((p) => (
+                  <li>
+                    <a class="row" href={`#${p.id}`} data-project={p.id}>
+                      <span class="n label">{number.get(p.id)}</span>
+                      <span class="t" data-decode>
+                        {p.data.title}
+                      </span>
+                      <span class="y label">{formatYears(p.data.start, p.data.end)}</span>
+                      <span class="k label">{label(p.data.kind)}</span>
+                      <span class="go" aria-hidden="true">
+                        <Icon name="arrow-right" size="1em" />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))
+        }
+      </nav>
+
+      {/* Pointer-only mirror of the row under the pointer: clicking it opens that project. */}
+      <aside class="loupe rise" style="--d: 420ms" aria-hidden="true" data-loupe>
+        {
+          ordered.map((p, i) => (
+            <div class="preview" data-preview={p.id} hidden={i !== 0}>
+              <p class="label">
+                {number.get(p.id)} · {formatYears(p.data.start, p.data.end)} · {label(p.data.kind)}
+              </p>
+              <p class="p-title">{p.data.title}</p>
+              <p class="p-summary">{p.data.summary}</p>
+              {p.data.metrics.length > 0 && (
+                <dl class="figures">
+                  {p.data.metrics.slice(0, 3).map((m) => (
+                    <div>
+                      <dt class="label">{m.label}</dt>
+                      <dd>{m.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <p class="label p-stack">{p.data.stack.join(' · ')}</p>
+              <p class="p-open">
+                <span>Open project</span>
+                <Icon name="arrow-right" size="1em" />
+              </p>
+            </div>
+          ))
+        }
+      </aside>
+    </div>
+
+    {/* One focused view per area: the same projects as tiles. Shown by scripts/projects.ts. */}
+    {
+      groups.map((group) => (
+        <section class="area-view" data-area-view={group.key} aria-labelledby={`av-${group.key}`} hidden>
+          <header class="av-head">
+            <button type="button" class="back label" data-area-back>
+              <Icon name="arrow-left" size="1em" /> All areas
+            </button>
+            <h2 class="display av-title" id={`av-${group.key}`} data-area-title>
+              {group.label}
+            </h2>
+            <p class="av-blurb">{group.blurb}</p>
+          </header>
+          <ol role="list" class="tiles">
+            {group.projects.map((p) => (
+              <li>
+                <a class="tile" href={`#${p.id}`} data-project={p.id} data-tile={p.id}>
+                  <span class="tile-meta label">
+                    {number.get(p.id)} · {formatYears(p.data.start, p.data.end)} · {label(p.data.kind)}
+                  </span>
+                  <span class="tile-title" data-tile-title>
+                    {p.data.title}
+                  </span>
+                  <span class="tile-summary">{p.data.summary}</span>
+                  {p.data.metrics.length > 0 && (
+                    <span class="tile-figures">
+                      {p.data.metrics.slice(0, 2).map((m) => (
+                        <span>
+                          <span class="v">{m.value}</span>
+                          <span class="label">{m.label}</span>
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  <span class="tile-foot label">
+                    <span>{p.data.stack.slice(0, 3).join(' · ')}</span>
+                    <span class="tile-open">
+                      Open <Icon name="arrow-right" size="1em" />
+                    </span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+
+  {/* Sheets: one per project, opened by #<id>. */}
+  <div class="sheets" data-sheets>
+    <a class="scrim" href="#" tabindex="-1" aria-hidden="true" data-close></a>
+    {
+      ordered.map((p) => (
+        <div class="sheet" id={p.id} role="dialog" aria-labelledby={`${p.id}-title`} data-sheet={p.id} data-group={groupOf.get(p.id)} tabindex="-1">
+          <div class="sheet-inner">
+            <header class="sheet-head">
+              <p class="label meta">
+                {number.get(p.id)} · {formatYears(p.data.start, p.data.end)} · {label(p.data.kind)}
+                {p.data.context && ` · ${p.data.context}`}
+              </p>
+              <div class="sheet-close">
+                <span class="label close-hint" aria-hidden="true">
+                  <kbd>Esc</kbd> or click outside
+                </span>
+                <a class="close" href="#" data-close aria-label="Close project">
+                  <Icon name="close" size="1em" />
+                </a>
+              </div>
+            </header>
+
+            <h2 class="display sheet-title" id={`${p.id}-title`}>
+              {p.data.title}
+            </h2>
+            <p class="sheet-summary">{p.data.summary}</p>
+
+            <div class="sheet-grid">
+              <div class="sheet-main">
+                {p.data.problem && (
+                  <section class="part">
+                    <h3 class="label">The problem</h3>
+                    <p class="problem">{p.data.problem}</p>
+                  </section>
+                )}
+                {p.data.highlights.length > 0 && (
+                  <section class="part">
+                    <h3 class="label">What it does</h3>
+                    <ol class="highlights" role="list">
+                      {p.data.highlights.map((h, k) => (
+                        <li>
+                          <span class="label">{pad2(k + 1)}</span>
+                          <p>{h}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
+              </div>
+
+              <div class="sheet-side">
+                {p.data.metrics.length > 0 && (
+                  <dl class="figures big">
+                    {p.data.metrics.map((m) => (
+                      <div>
+                        <dt class="label">{m.label}</dt>
+                        <dd>{m.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <dl class="facts">
+                  {p.data.role && (
+                    <div>
+                      <dt class="label">Role</dt>
+                      <dd>{p.data.role}</dd>
+                    </div>
+                  )}
+                  {p.data.team && (
+                    <div>
+                      <dt class="label">Team</dt>
+                      <dd>{p.data.team}</dd>
+                    </div>
+                  )}
+                  {p.data.stack.length > 0 && (
+                    <div>
+                      <dt class="label">Built with</dt>
+                      <dd>{p.data.stack.join(', ')}</dd>
+                    </div>
+                  )}
+                </dl>
+                <div class="sheet-foot">
+                  {p.data.links.source && (
+                    <a class="link-out" href={p.data.links.source} target="_blank" rel="noopener noreferrer">
+                      {sourceLabel(p.data.links.source)} <Icon name="arrow-up-right" size="0.9em" />
+                      <span class="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  )}
+                  {p.data.note && <p class="note">{p.data.note}</p>}
+                </div>
+              </div>
+            </div>
+
+            {p.data.deeper.length > 0 && (
+              <section class="closer" aria-label="Look closer">
+                <h3 class="label">Look closer</h3>
+                {p.data.deeper.map((d) => (
+                  <details class="more">
+                    <summary>
+                      <span class="more-title">{d.title}</span>
+                      <span class="more-icon" aria-hidden="true">
+                        <Icon name="chevron-down" size="1em" />
+                      </span>
+                    </summary>
+                    <div class="more-body">
+                      {d.intro && <p class="more-intro">{d.intro}</p>}
+                      {d.steps && (
+                        <ol class="flow" role="list">
+                          {d.steps.map((step, k) => (
+                            <li style={`--k: ${k}`}>
+                              <span class="label">{pad2(k + 1)}</span>
+                              <p>{step}</p>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                      {d.rows && (
+                        <dl class="rows">
+                          {d.rows.map((r) => (
+                            <div>
+                              <dt>{r.term}</dt>
+                              <dd>{r.text}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                      {d.tables && (
+                        <ul class="tables" role="list">
+                          {d.tables.map((t) => (
+                            <li>
+                              <details class="table">
+                                <summary>
+                                  <code>{t.name}</code>
+                                  <span>{t.holds}</span>
+                                  {t.keys && (
+                                    <span class="table-icon" aria-hidden="true">
+                                      <Icon name="chevron-down" size="0.9em" />
+                                    </span>
+                                  )}
+                                </summary>
+                                {t.keys && (
+                                  <ul class="keys" role="list">
+                                    {t.keys.map((k) => (
+                                      <li>{k}</li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </details>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </details>
+                ))}
+              </section>
+            )}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <Decode />
+</Base>
+
+<script>
+  import { initProjects } from '~/scripts/projects';
+  initProjects();
+</script>
+
+<style>
+  .head {
+    margin-bottom: clamp(2.5rem, 7vh, 5rem);
+  }
+
+  .title {
+    font-size: var(--display-l);
+  }
+
+  .lede {
+    margin-top: var(--s-4);
+    max-width: 44ch;
+    font-size: var(--text-lg);
+  }
+
+  .cue {
+    margin-top: var(--s-4);
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-size: var(--text-readout);
+  }
+
+  /* The area half of the cue only makes sense once the area buttons work. */
+  :global(html:not(.js)) .cue-areas {
+    display: none;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-8);
+  }
+
+  @media (min-width: 64rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: clamp(2rem, 6vw, 7rem);
+    }
+  }
+
+  .projects[data-area] .layout {
+    display: none;
+  }
+
+  /* ── The index ─────────────────────────── */
+  .group + .group {
+    margin-top: var(--s-7);
+  }
+
+  /* Area headings outrank the entries beneath them: a serif italic name, with the count in
+     mono. With scripts they are buttons that focus the area. */
+  .group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--s-3);
+    margin-bottom: var(--s-1);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .area {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--s-4);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 300;
+    font-size: var(--display-s);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    text-align: left;
+  }
+
+  .area:disabled {
+    cursor: default;
+  }
+
+  .area-name {
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .area-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-style: normal;
+    opacity: 0;
+    transform: translateX(calc(-6px * var(--motion)));
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+  }
+
+  .area:not(:disabled):hover .area-go,
+  .area:not(:disabled):focus-visible .area-go {
+    opacity: 1;
+    transform: none;
+  }
+
+  .area:not(:disabled):hover .area-name {
+    color: var(--fg-1);
+  }
+
+  .count {
+    color: var(--fg-3);
+  }
+
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.4rem minmax(0, 1fr) auto 6.5rem 1.25rem;
+    align-items: baseline;
+    gap: var(--s-4);
+    padding: 0.7rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: 10px;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .row .t {
+    font-size: 1.0625rem;
+    color: var(--fg-1);
+    letter-spacing: -0.005em;
+    transition: color var(--dur-1) ease-out, transform var(--dur-3) var(--ease-out);
+  }
+
+  .row .n,
+  .row .y,
+  .row .k {
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .row .k {
+    text-align: right;
+  }
+
+  /* The cue that a row does something: an arrow slides in at its end. */
+  .go {
+    align-self: center;
+    display: inline-flex;
+    color: var(--fg-1);
+    opacity: 0;
+    transform: translateX(calc(-6px * var(--motion)));
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+  }
+
+  .row:hover,
+  .row[data-active] {
+    background: var(--surface-2);
+  }
+
+  .row:hover .t,
+  .row[data-active] .t {
+    color: var(--ink);
+    transform: translateX(calc(4px * var(--motion)));
+  }
+
+  .row:hover .n,
+  .row[data-active] .n {
+    color: var(--accent);
+  }
+
+  .row:hover .go,
+  .row:focus-visible .go {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ── The loupe ─────────────────────────── */
+  .loupe {
+    display: none;
+  }
+
+  /* The loupe is framed by crop marks, like a loupe laid on a contact sheet. It is a mirror of
+     the row under the pointer (clicking it opens that project), so the marks reach out when
+     it is pointed at. */
+  @media (min-width: 64rem) {
+    .loupe {
+      --mark: 14px;
+      --mark-c: var(--fg-4);
+      display: block;
+      position: sticky;
+      top: var(--s-8);
+      align-self: start;
+      padding: var(--s-6);
+      cursor: pointer;
+      background:
+        linear-gradient(var(--mark-c), var(--mark-c)) top left / var(--mark) 1px no-repeat,
+        linear-gradient(var(--mark-c), var(--mark-c)) top left / 1px var(--mark) no-repeat,
+        linear-gradient(var(--mark-c), var(--mark-c)) top right / var(--mark) 1px no-repeat,
+        linear-gradient(var(--mark-c), var(--mark-c)) top right / 1px var(--mark) no-repeat,
+        linear-gradient(var(--mark-c), var(--mark-c)) bottom left / var(--mark) 1px no-repeat,
+        linear-gradient(var(--mark-c), var(--mark-c)) bottom left / 1px var(--mark) no-repeat,
+        linear-gradient(var(--mark-c), var(--mark-c)) bottom right / var(--mark) 1px no-repeat,
+        linear-gradient(var(--mark-c), var(--mark-c)) bottom right / 1px var(--mark) no-repeat;
+      transition: --mark 360ms var(--ease-spring), --mark-c var(--dur-2) var(--ease-out);
+    }
+
+    .loupe:hover {
+      --mark: 26px;
+      --mark-c: var(--fg-2);
+    }
+  }
+
+  @property --mark {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 14px;
+  }
+
+  @property --mark-c {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #4a4642;
+  }
+
+  .preview {
+    display: grid;
+    gap: var(--s-4);
+    animation: develop 520ms var(--ease-out) both;
+  }
+
+  .preview[hidden] {
+    display: none;
+  }
+
+  .p-title {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--display-s);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .p-summary {
+    font-size: var(--text-md);
+    line-height: 1.6;
+  }
+
+  .figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-4) var(--s-6);
+    padding-block: var(--s-3);
+    border-block: 1px solid var(--line);
+  }
+
+  .figures div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--s-1);
+  }
+
+  .figures dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 300;
+    line-height: 1;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  .p-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    width: fit-content;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    font-size: var(--text-sm);
+    color: var(--fg-1);
+    transition:
+      background-color var(--dur-2) var(--ease-out),
+      border-color var(--dur-2) var(--ease-out);
+  }
+
+  .p-open :global(svg) {
+    transition: transform var(--dur-3) var(--ease-spring);
+  }
+
+  .loupe:hover .p-open {
+    background: var(--surface-2);
+    border-color: var(--fg-4);
+  }
+
+  .loupe:hover .p-open :global(svg) {
+    transform: translateX(calc(3px * var(--motion)));
+  }
+
+  /* ── An area on its own ─────────────────── */
+  .area-view[hidden] {
+    display: none;
+  }
+
+  .av-head {
+    display: grid;
+    gap: var(--s-3);
+    margin-bottom: var(--s-7);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    width: fit-content;
+    padding-block: var(--s-2);
+    font-size: var(--text-readout);
+    color: var(--fg-2);
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .back:hover {
+    color: var(--ink);
+  }
+
+  .av-title {
+    font-style: italic;
+    font-size: var(--display-m);
+  }
+
+  .av-blurb {
+    max-width: 52ch;
+    color: var(--fg-2);
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: var(--s-5);
+  }
+
+  /* Tiles carry the loupe's crop marks: frames on a contact sheet, not cards. */
+  .tile {
+    --mark: 12px;
+    --mark-c: var(--fg-4);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    height: 100%;
+    padding: var(--s-5);
+    background:
+      linear-gradient(var(--mark-c), var(--mark-c)) top left / var(--mark) 1px no-repeat,
+      linear-gradient(var(--mark-c), var(--mark-c)) top left / 1px var(--mark) no-repeat,
+      linear-gradient(var(--mark-c), var(--mark-c)) top right / var(--mark) 1px no-repeat,
+      linear-gradient(var(--mark-c), var(--mark-c)) top right / 1px var(--mark) no-repeat,
+      linear-gradient(var(--mark-c), var(--mark-c)) bottom left / var(--mark) 1px no-repeat,
+      linear-gradient(var(--mark-c), var(--mark-c)) bottom left / 1px var(--mark) no-repeat,
+      linear-gradient(var(--mark-c), var(--mark-c)) bottom right / var(--mark) 1px no-repeat,
+      linear-gradient(var(--mark-c), var(--mark-c)) bottom right / 1px var(--mark) no-repeat,
+      transparent;
+    transition:
+      --mark 360ms var(--ease-spring),
+      --mark-c var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .tile:hover,
+  .tile:focus-visible {
+    --mark: 22px;
+    --mark-c: var(--fg-2);
+    background-color: color-mix(in srgb, var(--surface-1) 60%, transparent);
+  }
+
+  .tile-title {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--display-s);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .tile-summary {
+    font-size: var(--text-md);
+    line-height: 1.55;
+    color: var(--fg-2);
+  }
+
+  .tile-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+  }
+
+  .tile-figures > span {
+    display: grid;
+  }
+
+  .tile-figures .v {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 1.5rem;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .tile-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-top: auto;
+    padding-top: var(--s-3);
+  }
+
+  .tile-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--fg-1);
+    opacity: 0.6;
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+
+  .tile:hover .tile-open,
+  .tile:focus-visible .tile-open {
+    opacity: 1;
+  }
+
+  /* ── Sheets ────────────────────────────── */
+  .sheets {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+  }
+
+  /* The scrim says "this closes": the pointer becomes a zoom-out and the sheet shrinks a
+     touch in anticipation, before anything is clicked. */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    opacity: 0;
+    cursor: zoom-out;
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+
+  .sheet {
+    display: none;
+    position: absolute;
+    top: var(--s-5);
+    left: 50%;
+    translate: -50% 0;
+    bottom: calc(var(--island-clear) - var(--s-4));
+    width: min(78rem, calc(100vw - 2 * var(--s-6)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 22px;
+    background: var(--surface-1);
+    border: 1px solid var(--line-2);
+    box-shadow: 0 40px 80px -30px #000;
+    pointer-events: auto;
+    scrollbar-width: thin;
+    transition: scale 380ms var(--ease-spring);
+  }
+
+  .sheets:has(.scrim:hover) .sheet {
+    scale: 0.988;
+  }
+
+  .sheet:focus {
+    outline: none;
+  }
+
+  /* Without JavaScript the fragment opens a sheet (:target). With it, the script owns the
+     state (data-open), because :target cannot be cleared by history.replaceState. */
+  :global(html:not(.js)) .sheet:target,
+  .sheet[data-open] {
+    display: block;
+  }
+
+  :global(html:not(.js)) .sheets:has(.sheet:target),
+  .sheets:has(.sheet[data-open]) {
+    pointer-events: auto;
+  }
+
+  /* While a project is open (scripts/projects.ts sets .sheet-open for exactly as long), the
+     page behind recedes: it dims, softens and steps back a little. */
+  :global(html:not(.js)) .sheets:has(.sheet:target) .scrim,
+  :global(html.sheet-open) .scrim {
+    opacity: 1;
+  }
+
+  :global(html:not(.js):has(.sheet:target)) .projects,
+  :global(html.sheet-open) .projects {
+    filter: blur(5px) brightness(0.6);
+    scale: 0.975;
+  }
+
+  .projects {
+    transition:
+      filter 520ms var(--ease-out),
+      scale 760ms var(--ease-spring);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.sheet-open) .projects {
+      scale: none;
+    }
+  }
+
+  .sheet-inner {
+    display: grid;
+    gap: var(--s-5);
+    padding: clamp(1.5rem, 4vw, 3.25rem);
+  }
+
+  .sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--s-4);
+  }
+
+  .sheet-close {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin: -0.5rem -0.5rem 0 0;
+  }
+
+  .close-hint {
+    text-transform: none;
+    letter-spacing: 0.02em;
+    transition: color var(--dur-2) var(--ease-out);
+  }
+
+  .sheets:has(.scrim:hover) .close-hint {
+    color: var(--fg-1);
+  }
+
+  kbd {
+    padding: 0.1em 0.45em;
+    border: 1px solid var(--line-2);
+    border-radius: 5px;
+    font-size: 0.95em;
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    color: var(--fg-2);
+    transition:
+      color var(--dur-1) ease-out,
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .close:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+
+  .sheet-title {
+    font-size: var(--display-m);
+    line-height: 1.02;
+    max-width: 22ch;
+  }
+
+  .sheet-summary {
+    font-size: var(--text-lg);
+    max-width: 60ch;
+  }
+
+  .sheet-grid {
+    display: grid;
+    gap: var(--s-6);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+
+  @media (min-width: 56rem) {
+    .sheet-grid {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: clamp(2rem, 5vw, 5rem);
+    }
+  }
+
+  .sheet-main,
+  .sheet-side {
+    display: grid;
+    gap: var(--s-6);
+    align-content: start;
+  }
+
+  .part {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .problem {
+    font-size: var(--text-lg);
+    line-height: 1.6;
+    color: var(--fg-1);
+    max-width: 58ch;
+  }
+
+  .figures.big dd {
+    font-size: clamp(2rem, 3.4vw, 2.75rem);
+  }
+
+  .highlights {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .highlights li {
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    gap: var(--s-2);
+  }
+
+  .highlights .label {
+    padding-top: 0.25rem;
+  }
+
+  .facts {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .facts div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: var(--s-3);
+    align-items: baseline;
+  }
+
+  .facts dd {
+    margin: 0;
+    color: var(--fg-1);
+  }
+
+  .sheet-foot {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .link-out {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    width: fit-content;
+    color: var(--ink);
+    padding-block: var(--s-1);
+    border-bottom: 1px solid var(--fg-4);
+    transition: border-color var(--dur-1) ease-out;
+  }
+
+  .link-out:hover {
+    border-color: var(--fg-2);
+  }
+
+  .note {
+    font-size: var(--text-sm);
+    color: var(--fg-3);
+  }
+
+  /* ── Look closer: detail reached by choice ── */
+  .closer {
+    display: grid;
+    gap: var(--s-2);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+
+  .closer > .label {
+    margin-bottom: var(--s-2);
+  }
+
+  .more {
+    border-bottom: 1px solid var(--line);
+    interpolate-size: allow-keywords;
+  }
+
+  .more summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-3) 0;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .more-title {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--display-s);
+    color: var(--fg-1);
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .more summary:hover .more-title {
+    color: var(--ink);
+  }
+
+  .more-icon,
+  .table-icon {
+    display: inline-flex;
+    color: var(--fg-3);
+    transition: transform var(--dur-3) var(--ease-spring);
+  }
+
+  .more[open] > summary .more-icon,
+  .table[open] > summary .table-icon {
+    transform: rotate(180deg);
+  }
+
+  /* Opening and closing slide where the browser can animate to auto height. */
+  .more::details-content,
+  .table::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 420ms var(--ease-out),
+      content-visibility 420ms allow-discrete;
+  }
+
+  .more[open]::details-content,
+  .table[open]::details-content {
+    block-size: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .more::details-content,
+    .table::details-content {
+      transition: none;
+    }
+  }
+
+  .more-body {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-1) 0 var(--s-5);
+  }
+
+  .more-intro {
+    max-width: 62ch;
+    color: var(--fg-2);
+  }
+
+  .flow {
+    display: grid;
+    gap: var(--s-3);
+    counter-reset: flow;
+  }
+
+  .flow li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    gap: var(--s-2);
+    padding-left: var(--s-1);
+  }
+
+  /* A thin line joins the steps of a sequence. */
+  .flow li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--s-1) + 0.45rem);
+    top: 1.6rem;
+    bottom: calc(-1 * var(--s-3) + 0.3rem);
+    width: 1px;
+    background: var(--line-2);
+  }
+
+  .flow .label {
+    padding-top: 0.25rem;
+    color: var(--accent);
+  }
+
+  .rows {
+    display: grid;
+  }
+
+  .rows div {
+    display: grid;
+    grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+    gap: var(--s-4);
+    padding: var(--s-3) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .rows dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--fg-1);
+  }
+
+  .rows dd {
+    margin: 0;
+  }
+
+  .tables {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .table {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--bg) 50%, transparent);
+    interpolate-size: allow-keywords;
+  }
+
+  .table summary {
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--s-4);
+    padding: var(--s-3) var(--s-4);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .table summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .table code {
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+
+  .table summary:hover code {
+    color: var(--accent);
+  }
+
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    padding: 0 var(--s-4) var(--s-4) calc(var(--s-4) + min(12rem, 30%) + var(--s-4));
+  }
+
+  .keys li {
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-1);
+  }
+
+  @media (max-width: 40rem) {
+    .row {
+      grid-template-columns: 2rem minmax(0, 1fr) auto 1rem;
+    }
+
+    .row .k {
+      display: none;
+    }
+
+    .go {
+      opacity: 0.5;
+      transform: none;
+    }
+
+    .sheet {
+      top: var(--s-2);
+      left: var(--s-2);
+      right: var(--s-2);
+      translate: none;
+      width: auto;
+      bottom: calc(var(--island-clear) - var(--s-5));
+      border-radius: 18px;
+    }
+
+    .close-hint {
+      display: none;
+    }
+
+    .table summary {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .table summary > span:not(.table-icon) {
+      grid-column: 1;
+    }
+
+    .keys {
+      padding-left: var(--s-4);
+    }
+
+    .rows div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-1);
+    }
+  }
+</style>
+
+<style is:global>
+  /* Focusing an area: each of its projects travels from its row to its tile (staggered by
+     the script), the heading grows into the area's title, and everything else cross-fades.
+     Class selectors live in rules of their own, so a browser without them keeps the rest. */
+  /* In flight, a project is just its row: a title travelling to its tile; the tile develops
+     around it as it lands. */
+  html.vt-area::view-transition-old(*.proj) {
+    animation: sheet-fade-out 240ms linear 360ms both;
+  }
+
+  html.vt-area::view-transition-new(*.proj) {
+    animation: sheet-fade-in 320ms var(--ease-out) 380ms both;
+  }
+
+  html.vt-area::view-transition-group(*.proj) {
+    animation-duration: 680ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  /* A row and a tile have very different shapes. Rather than stretching either snapshot,
+     each keeps its real size, pinned to the top left, and the frame reveals it as it grows. */
+  html.vt-area::view-transition-old(*.proj),
+  html.vt-area::view-transition-new(*.proj) {
+    height: 100%;
+    object-fit: none;
+    object-position: left top;
+  }
+
+  html.vt-area::view-transition-group(area-title) {
+    animation-duration: 680ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  html.vt-area::view-transition-old(area-title) {
+    animation: sheet-fade-out 240ms linear both;
+  }
+
+  html.vt-area::view-transition-new(area-title) {
+    animation: sheet-fade-in 240ms linear both;
+  }
+
+  html.vt-area::view-transition-old(root) {
+    animation: sheet-fade-out 260ms var(--ease-out) both;
+  }
+
+  html.vt-area::view-transition-new(root) {
+    animation: sheet-fade-in 380ms var(--ease-out) 180ms both;
+  }
+
+  @keyframes sheet-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes sheet-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

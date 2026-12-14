@@ -1,0 +1,380 @@
+@import './tokens.css';
+@import './prose.css';
+@import './copy.css';
+
+/* ── Reset ─────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  /* Sideways swipes move between rooms (scripts/swipe.ts), not back through history. */
+  overscroll-behavior-x: none;
+  background: var(--bg);
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: 100%;
+  line-height: var(--leading);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+  scrollbar-color: var(--line-2) var(--bg);
+  scrollbar-gutter: stable;
+}
+
+body {
+  min-height: 100dvh;
+  font-size: var(--text-base);
+}
+
+img,
+picture,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--fg-1);
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  padding: 0;
+}
+
+strong {
+  color: var(--fg-1);
+  font-weight: 560;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-fg);
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ── Roles ──────────────────────────────────────────────────── */
+.display {
+  font-family: var(--font-display);
+  font-weight: 300;
+  color: var(--ink);
+  letter-spacing: var(--track-display);
+  line-height: 0.95;
+}
+
+.display em,
+.display i {
+  font-style: italic;
+  font-weight: 260;
+  color: color-mix(in srgb, var(--ink) 78%, var(--bg));
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.4;
+  letter-spacing: var(--track-mono);
+  text-transform: uppercase;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.link {
+  color: var(--fg-1);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+  text-decoration-color: var(--fg-4);
+  transition: text-decoration-color var(--dur-1) ease-out, color var(--dur-1) ease-out;
+}
+
+.link:hover {
+  text-decoration-color: var(--fg-2);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  left: var(--edge);
+  top: var(--s-3);
+  z-index: 100;
+  padding: var(--s-2) var(--s-3);
+  background: var(--surface-1);
+  color: var(--fg-1);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  font-size: var(--text-sm);
+  transform: translateY(-200%);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* ── The page frame ─────────────────────────────────────────── */
+.page {
+  min-height: 100dvh;
+  padding: calc(var(--s-9) + var(--s-4)) var(--edge) calc(var(--island-clear) + var(--s-6));
+}
+
+/* ── Develop: things come into focus like a print in the tray ── */
+/*
+ * .develop: soft, over-exposed blur resolving to sharp. For display type and images.
+ * .rise:    a short fade and lift, for supporting text arriving after a title.
+ * --d sets the delay. Everything is visible immediately when motion is reduced.
+ */
+@keyframes develop {
+  from {
+    opacity: 0;
+    filter: blur(14px) brightness(1.9);
+    transform: translateY(calc(6px * var(--motion))) scale(1.012);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(2px) brightness(1.2);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(10px * var(--motion)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.develop {
+  animation: develop var(--dur-develop) var(--ease-out) var(--d, 0ms) both;
+}
+
+.rise {
+  animation: rise var(--dur-4) var(--ease-out) var(--d, 120ms) both;
+}
+
+/* Returning visits within a session get a shorter, quieter version. */
+html.returning .develop {
+  animation-duration: 620ms;
+}
+
+html.returning .rise {
+  animation-duration: 420ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .develop,
+  .rise {
+    animation: none;
+  }
+}
+
+/* ── Page transitions: rack focus ───────────────────────────── */
+/*
+ * Navigation stays an ordinary page load. In supporting browsers the outgoing page defocuses
+ * and dims while the island holds still and its pill glides to the new room; the incoming
+ * page's own titles develop. Elsewhere, navigation is simply instant.
+ */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: defocus 300ms var(--ease-in) both;
+}
+
+::view-transition-new(root) {
+  animation: arrive 420ms var(--ease-out) 110ms both;
+}
+
+/* Moving along the island's order, the pages also slide the way it reads. (Each in its own
+   rule: a browser that does not know the selector drops only that rule.) */
+html:active-view-transition-type(forward)::view-transition-old(root) {
+  animation-name: defocus-forward;
+}
+
+html:active-view-transition-type(forward)::view-transition-new(root) {
+  animation-name: arrive-forward;
+}
+
+html:active-view-transition-type(backward)::view-transition-old(root) {
+  animation-name: defocus-backward;
+}
+
+html:active-view-transition-type(backward)::view-transition-new(root) {
+  animation-name: arrive-backward;
+}
+
+/* The island never fades: the new page's own island is shown live from the first frame,
+   and its lens glides there (Base.astro). Labels stay visible throughout. */
+::view-transition-group(island) {
+  animation: none;
+}
+
+::view-transition-old(island) {
+  display: none;
+}
+
+::view-transition-new(island) {
+  animation: none;
+}
+
+/* The path in the corner rewrites itself rather than sliding. */
+::view-transition-group(corner-tl) {
+  animation: none;
+}
+
+::view-transition-old(corner-tl) {
+  animation: path-out 160ms var(--ease-out) both;
+}
+
+::view-transition-new(corner-tl) {
+  animation: path-in 420ms var(--ease-out) 80ms both;
+}
+
+@keyframes defocus {
+  to {
+    opacity: 0;
+    filter: blur(10px) brightness(0.55);
+    transform: scale(0.985);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes defocus-forward {
+  to {
+    opacity: 0;
+    filter: blur(10px) brightness(0.55);
+    transform: translateX(calc(-64px * var(--motion))) scale(0.985);
+  }
+}
+
+@keyframes arrive-forward {
+  from {
+    opacity: 0;
+    transform: translateX(calc(64px * var(--motion)));
+  }
+}
+
+@keyframes defocus-backward {
+  to {
+    opacity: 0;
+    filter: blur(10px) brightness(0.55);
+    transform: translateX(calc(64px * var(--motion))) scale(0.985);
+  }
+}
+
+@keyframes arrive-backward {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-64px * var(--motion)));
+  }
+}
+
+@keyframes path-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes path-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateX(calc(-6px * var(--motion)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

@@ -1,0 +1,182 @@
+---
+import { Font } from 'astro:assets';
+import Corners from '~/components/Corners.astro';
+import Island from '~/components/Island.astro';
+import type { RoomKey } from '~/lib/content';
+import { site } from '~/site.config';
+import '~/styles/global.css';
+
+interface Props {
+  /** Page title; the site name is appended. Omit on the home page. */
+  title?: string;
+  description?: string;
+  /** Which room this page is, for the island. */
+  room: RoomKey | null;
+  noindex?: boolean;
+  ogType?: 'website' | 'article';
+}
+
+const { title, description = site.description, room, noindex = false, ogType = 'website' } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : site.name;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const fixtureBuild = process.env.SITE_FIXTURES === '1';
+---
+
+<!doctype html>
+<html lang="en" data-room={room ?? 'none'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {(noindex || fixtureBuild) && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title ?? site.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+
+    <Font cssVariable="--font-display" preload={[{ style: 'normal' }]} />
+    <Font cssVariable="--font-sans" preload />
+    <Font cssVariable="--font-mono" />
+
+    {/* Hold the first paint until the island exists, so the lens can start gliding before it. */}
+    <link rel="expect" href="#island" blocking="render" />
+
+    {/*
+      Before first paint:
+      - `js` marks that enhancements will run;
+      - `returning` shortens arrival choreography after the first page of a visit;
+      - `decode-pending` lets [data-decode] text play its reveal: once per page per visit,
+        never on back/forward, never with reduced motion. A failsafe clears it.
+      Between rooms:
+      - the transition is typed `forward` or `backward` by the rooms' order, so the pages slide
+        the way the island reads;
+      - in the new page, the island's drop carries on from where it was in the page you left
+        (scripts/island.ts moves it; this only places it before first paint).
+    */}
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        // Glass that bends what is behind it needs SVG filters in backdrop-filter (Chromium).
+        const brands = navigator.userAgentData && navigator.userAgentData.brands;
+        if (brands && brands.some((b) => /Chromium/.test(b.brand))) root.classList.add('refract');
+        const ROOMS = ['/', '/projects/', '/research/', '/photos/', '/about/'];
+        const roomOf = (url) => {
+          try {
+            const path = new URL(url, location.href).pathname;
+            return ROOMS.indexOf(path.endsWith('/') ? path : path + '/');
+          } catch {
+            return -1;
+          }
+        };
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        try {
+          if (sessionStorage.getItem('visited')) root.classList.add('returning');
+          sessionStorage.setItem('visited', '1');
+          const nav = performance.getEntriesByType('navigation')[0];
+          const key = 'decoded:' + location.pathname;
+          if (!reduce && (!nav || nav.type === 'navigate') && !sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            root.classList.add('decode-pending');
+            setTimeout(() => root.classList.remove('decode-pending'), 3200);
+          }
+        } catch {}
+
+        addEventListener('pageswap', (event) => {
+          const vt = event.viewTransition;
+          const from = roomOf(location.href);
+          const to = event.activation && event.activation.entry ? roomOf(event.activation.entry.url) : -1;
+          if (vt && vt.types && from >= 0 && to >= 0 && from !== to) vt.types.add(to > from ? 'forward' : 'backward');
+          try {
+            sessionStorage.setItem('lens-from', String(from));
+          } catch {}
+          if (!vt || scrollY < 64) return;
+          for (const el of document.querySelectorAll('[data-vt-pinned]')) el.style.viewTransitionName = 'none';
+        });
+
+        addEventListener('pagereveal', (event) => {
+          let from = -1;
+          try {
+            from = Number(sessionStorage.getItem('lens-from') ?? -1);
+            sessionStorage.removeItem('lens-from');
+            if (sessionStorage.getItem('island-held') === '1') document.getElementById('island')?.classList.add('held');
+          } catch {}
+          try {
+            const previous = navigation.activation && navigation.activation.from;
+            if (previous) from = roomOf(previous.url);
+          } catch {}
+          const here = roomOf(location.href);
+          const vt = event.viewTransition;
+          if (vt && vt.types && from >= 0 && here >= 0 && from !== here) vt.types.add(here > from ? 'forward' : 'backward');
+          // Put the drop where it was in the page just left (mid-flight, if it was moving)
+          // before first paint; scripts/island.ts carries it on to this room with the speed it
+          // had (or, with nothing carried, it glides from the room the visitor came from).
+          const island = document.getElementById('island');
+          const lens = island && island.querySelector('[data-lens]');
+          const cur = island && island.querySelector('a[aria-current]');
+          const rooms = island && island.querySelector('[data-rooms]');
+          if (!lens || !cur || !rooms) return;
+          const edges = (a) => [a.offsetLeft, a.offsetLeft + a.offsetWidth];
+          const [l1, r1] = edges(cur);
+          let start = null;
+          if (!reduce && from >= 0 && here >= 0 && from !== here) {
+            try {
+              const carried = JSON.parse(sessionStorage.getItem('lens-state') || 'null');
+              if (carried && Date.now() - carried.t < 4000) start = carried;
+            } catch {}
+            const old = island.querySelector('a[data-index="' + from + '"]');
+            if (!start && old) {
+              const [l0, r0] = edges(old);
+              start = { l: l0, r: r0 };
+            }
+          }
+          try {
+            sessionStorage.removeItem('lens-state');
+          } catch {}
+          const at = start || { l: l1, r: r1 };
+          lens.style.setProperty('--ll', at.l + 'px');
+          lens.style.setProperty('--lr', at.r + 'px');
+          if (at.lift) lens.style.setProperty('--lift', String(at.lift));
+          rooms.style.setProperty('--cl', at.l - 1 + 'px');
+          rooms.style.setProperty('--cr', at.r + 1 + 'px');
+          lens.setAttribute('data-ready', '');
+          if (start) {
+            lens.dataset.resume = JSON.stringify(start);
+            dispatchEvent(new Event('island:resume'));
+          }
+        });
+      })();
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Corners room={room}><slot name="corner" /></Corners>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Island current={room}>
+      {Astro.slots.has('island') && <slot name="island" slot="context" />}
+    </Island>
+  </body>
+</html>
+
+<script>
+  import { initSwipe } from '~/scripts/swipe';
+  initSwipe();
+</script>
+
+<style>
+  main:focus {
+    outline: none;
+  }
+</style>

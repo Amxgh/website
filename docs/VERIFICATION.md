@@ -1,0 +1,232 @@
+# Verification
+
+The results of verifying the site after its third and fourth rounds of changes, 14 December 2026
+(the fourth: the island rebuilt as liquid glass after Apple's, the Photos title behind the wall, the
+new colophon).
+Everything here was measured on this machine; nothing is estimated unless it says so.
+
+- **Machine:** Windows 11, Google Chrome 158 (headless, driven by Playwright), Node 24.13.
+- **Site and tools:** Astro 7.5.1, Playwright 1.66, Lighthouse 13.8, axe-core 4.14.
+
+## 1. Build and code
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Types and content schemas | `npm run check` | 0 errors, 0 warnings (55 files) |
+| Production build | `npm run build` | The five rooms, plus `404.html`, `robots.txt` and the sitemap. The 59 photographs become 384 WebP files (eight widths each, up to the original's size). The first build with new photographs takes about 50 s; later builds about 4 s. |
+| End-to-end tests | `npm test` | **97 passed** on the final code; the suite also passed in full twice in a row just before the last small fixes (decode contrast, the drop's filter while lifted, the notices file) |
+
+## 2. Automated tests
+
+The tests run against a production build. `tests/` has 97: 88 on a 1440 × 900 desktop and 9
+on Chrome's Pixel 7 emulation.
+
+| Spec | Tests | What it proves |
+| --- | --- | --- |
+| `site.spec.ts` | 24 | **The island.** It has no border, inset ring or outer ring; the glint on its drop turns to the pointer (left of the drop: left rim; right: right rim); pressed, the drop lifts above 1.12 × and settles back to 1 when let go, without changing page.<br>**Architecture.** <ul><li>The island lists exactly the five rooms, marks the current one with the lens, and holds no email.</li><li>Home is one step away (`./Amogh`, and `~` in the corner); the corner is a path to the room and never repeats the name.</li><li>Every room loads directly and survives a refresh; removed routes return 404; the sitemap lists exactly the five rooms.</li><li>Back and Forward work; a mistyped address gets a suggestion; the skip link works.</li><li>External links go only to verified hosts **and open in a new tab** with `noopener`.</li><li>A firm sideways touchpad swipe moves to the next room (and Back returns); at the last room it goes nowhere; gentle or diagonal scrolling never changes room; on a phone a finger swipe moves between rooms.</li></ul>**Layout.** No horizontal overflow at 320, 375, 390, 768, 1024, 1440 or 1920 px, on the five rooms plus an open project, an area in focus and an open photograph. Headings outrank entries. The custom selection colour applies.<br>**Motion.** Nothing runs once arrivals finish. Reduced motion: no reveals, no close-up and no drift. |
+| `home.spec.ts` | 6 | <ul><li>Home is a greeting: fewer than 45 visible words and no section headings.</li><li>Pointing at or focusing an island room rewrites the line.</li><li>The Boston clock.</li><li>The name arrives in order: every letter of "Amogh" before "Modgekar", every letter of "Modgekar" before "Desai".</li><li>No email on Home or in the island.</li></ul> |
+| `projects.spec.ts` | 17 | <ul><li>Areas and numbering; the decode plays once per visit while the real text stays in the DOM.</li><li>The loupe previews, and clicking it opens that project.</li><li>Rows show an arrow and a pointer.</li><li>A project opens in place at `#id` and closes with Escape, Back, the scrim or the close button, returning focus; Forward reopens it; deep links work.</li><li>The sheet has no pager and says "Esc or click outside".</li><li>An area heading opens the area as tiles at `?area=key`; a project opens from it and closes back into it; Escape leaves; the address opens it directly.</li><li>"Look closer" takes two clicks to reach a data model's keys.</li><li>Modified clicks open a new tab; rapid use stays consistent; without JavaScript `:target` sheets work; on phones, projects open as full sheets.</li></ul> |
+| `research.spec.ts` | 8 | <ul><li>The threads index links to each chapter.</li><li>The story turns its pages with the scroll; the stage bar marks the current stage and lights those passed; the corner path names the page.</li><li>A stage on the bar scrolls to its page.</li><li>The last page links to the related project in Projects.</li><li>The story never mentions model names, methods or tooling (YOLO, RAG, LLM, GPT, Llama, embeddings, fine-tuning, vector stores).</li><li>Without JavaScript every page is listed; with reduced motion the pages still turn; on a phone the story reads page by page.</li></ul> |
+| `photos.spec.ts` | 17 | <ul><li>The title stays behind the wall as it scrolls (not faded: covered), drifting up more slowly.</li><li>The arrival close-up is more than 1.4 × its photograph's place on the wall, and the first wheel steps back without scrolling the page.</li><li>The order differs on every visit.</li><li>No numbers on the wall or in the viewer.</li><li>Columns come to rest at different offsets, and at the bottom every column's last photograph lands level, above the island.</li><li>Opening: the address follows (`#id`), the rest of the wall animates away, the photograph fills the screen's height uncropped, its description is its alt text; Escape returns focus to its place on the wall.</li><li>Back closes and Forward reopens; arrows step without stacking history; a scroll or a click in the dark closes; a shared address opens the photograph.</li><li>Rapid open and close stays consistent; modified clicks open a new tab.</li><li>Keyboard: arrows move across the wall and the focused photograph stays in view.</li><li>Without JavaScript the photographs are a plain masonry, every one with real alt text.</li><li>On a phone: a swipe steps back, two columns, a tap opens a photograph across the screen with its caption below it, and dragging it down puts it back.</li></ul> |
+| `about.spec.ts` | 5 | <ul><li>The chronology shows one entry at a time, with ←/→; "now" sits at today's date.</li><li>List mode without JavaScript and on phones.</li><li>The colophon credits the owner's idea and design, Claude Code and ChatGPT, says "No cookies, no tracking" and links the source in a new tab; no font, framework or third-party credits on the page.</li></ul> |
+| `copy.spec.ts` | 5 | <ul><li>About shows `website@amxgh.com` itself; a click copies exactly that, "Copied" springs in without moving anything, it is announced, then resets.</li><li>Repeated clicks keep a single timer.</li><li>A failed copy never claims success.</li><li>The viewer copies `/photos/#id`.</li><li>Profile links are links that open in a new tab, never copy-only.</li></ul> |
+| `a11y.spec.ts` | 15 | axe (WCAG 2.0/2.1/2.2 A and AA plus best practice) finds no violations on any of the following.<ul><li>The five rooms and the 404 page.</li><li>States: a project open, an area in focus, the research story half-way, the photo wall, the photograph viewer.</li><li>Phone: Research, About, Photos.</li></ul>Focus is visible on every tab stop. |
+
+### Problems found in this round, now fixed
+
+| Problem | Cause | Fix |
+| --- | --- | --- |
+| At some window sizes the Photos "pull back" zoomed in | The photographs are all tall portraits, so three wide columns made each tile taller than the close-up | Column count follows the photographs' shape (about two per column on screen); the close-up takes the full height beside the title; it is chosen from the narrower columns |
+| On phones the half-faded title was drawn over the photographs | The header sat above the wall | The header sits behind the wall (in front only during the close-up) and fades sooner |
+| On phones the viewer's caption covered the bottom of the photograph | The photograph's size was measured before the dialog, and so its caption, was laid out | It is measured after the dialog opens, in the same frame |
+| Arrow-key focus on the wall could leave the photograph off screen (one run in three) | After focus, the browser scrolls the element "into view" as if it moved with the page; and a column still easing was judged by where it was drawn, not where it would settle | Arrow keys focus without the browser's scroll; visibility and left/right neighbours use each column's settled position; the wall puts the page back before the next frame. The test then passed 10 times in a row. |
+| axe: `aria-allowed-role` on the project sheet | `role="dialog"` is not allowed on `<article>` | The sheet is a `div` with the dialog role |
+| axe: `target-size` on `~` in the corner (on Photos) | A one-character link, close to the wall's links | `~` has a 24 px target, drawn in the same place |
+| The email button's name ended in "copy" | The hover cue is CSS generated content, which counts towards the name | `content: 'copy' / ''` (empty alternative text) |
+| Photos on a phone: LCP up to 3.0 s | The close-up image could only start loading after the page's script had run | An inline script shuffles while the page is parsed and starts the close-up's smallest file at once; the sharp file follows once decoded, under the develop blur |
+| "tracking ·source" in the colophon | Astro's whitespace compression dropped the space before the link | An explicit space |
+| **Round 4:** the drop's colour split turned its label into coloured noise when lifted | A bend of up to 14 px at the rim of a 36 px drop pulls the label's own glyphs into the rim, three times over | A thin rim (8 px), a slight bend (2.5 px, 4 px lifted) and a smaller split |
+| The drop's glint read as a white ring | The highlight covered most of the rim | A smaller highlight, so only the arc facing the pointer is lit (and a faint one opposite) |
+| Coloured blotches on large text behind the bar (phones) | The bar's rim band was a third of its height, with a colour split | A narrower rim, one pass for the bar (no split), a little more blur |
+| Home on mobile: blocking time up to 740–910 ms in some Lighthouse runs | The glass maps were computed on the main thread during start-up, and refraction re-rendered while the island rose into place | The maps are drawn from the capsule's geometry directly (no repeated distance-field calls), when the browser is idle and after the island has arrived; three runs then scored 99, 99, 99 (30–70 ms) |
+| Lighthouse colour contrast 4.1 : 1 on Projects (desktop) | Decoding glyphs were the accent at 85 % opacity, caught mid-animation now that the decode is slower | Full-strength accent (5.4 : 1) |
+| Flaky tests under full load (copy timer, touchpad and finger swipes, column landing, loupe) | Each depended on the test process's timing, or hovered a row hidden behind the island | Timing is measured inside the page, gestures are sent as single firm movements, the landing is awaited as a state, and the loupe test uses a row clear of the island |
+
+## 3. Visual and interaction verification
+
+Every room and state was rendered in Chrome and the captures were inspected: screenshots, and
+screen recordings stored as contact sheets (`.jpg`) and animated images (`.webp`). All review
+material is in the git-ignored `design-review/`:
+
+| Folder | Contents |
+| --- | --- |
+| `baseline/`, `references/`, `concepts/`, `iterations/v1/`, `iterations/v2/`, `final/`, `critique.md` | The earlier rounds: the first version, the reference sites, the three prototypes, the critique and its renders |
+| `references/camille/` | camillemormal.com recorded: arrival, the first wheel, a click on a project, Escape |
+| `iterations/v3/` | This round, room by room: the liquid-glass island (`glass-*`), project sheets and areas (`projects-*`, `sheet-*`), the research story at every step (`research-*`), the photo wall in three passes (`photos/`, `photos-b/` desktop; `photos-m/`, `photos-m2/` phone) and the email (`about/`) |
+| `final-v3/` | The final set: every room on desktop and phone, the wall after stepping back, the end of About, the home reveal and an island press, recorded |
+| `iterations/v4/`, `final-v4/` | Round 4: the island's glass at rest with the pointer left, right and above; pressed; dragged across rooms; a click to another room recorded across the page change; over photographs; on a phone (press, drag, settle). The Photos wall scrolled, with its title gone behind it. |
+
+**Motion checked from recordings this round:**
+
+- the name developing word by word (first name, then each word of the surname);
+- the island: hover growth, the lens flowing to a pressed room, dragging it, rack focus between
+  rooms in the direction of travel;
+- the projects decode (slower), a sheet growing out of its row or the loupe and closing back,
+  an area's rows becoming tiles and back;
+- the research story: the stage bar docking at the top, pages turning, drawings drawing in;
+- the Photos close-up and pull-back, the columns drifting at different speeds and settling one
+  after another, a photograph opening (the wall pushed away), stepping, and closing (the wall
+  gathering back);
+- the email's letters tipping away and "Copied" bouncing in, with the clipboard contents
+  verified.
+
+## 4. Performance (lab)
+
+### Lighthouse
+
+`npm run perf`: production build, Lighthouse 13.8 with its mobile (slow 4G, 4 × CPU) and desktop
+presets, one run each.
+
+| Form | Room | Perf | A11y | Best pr. | SEO | LCP | CLS | TBT | Weight |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mobile | Home | 98 | 100 | 100 | 100 | 2.0 s | 0.043 | 100 ms | 176 KB |
+| mobile | Projects | 99 | 100 | 100 | 100 | 2.3 s | 0 | 60 ms | 196 KB |
+| mobile | Research | 100 | 100 | 100 | 100 | 0.8 s | 0 | 60 ms | 124 KB |
+| mobile | Photos | 99 | 100 | 100 | 100 | 2.1 s | 0 | 90 ms | 340 KB |
+| mobile | About | 100 | 100 | 100 | 100 | 0.8 s | 0 | 70 ms | 180 KB |
+| desktop | all five | 100 | 100¹ | 100 | 100 | 0.2–0.6 s | ≤ 0.007 | 0 ms | 124–681 KB |
+
+¹ After the decode-contrast fix; desktop Projects was then measured three more times at 100.
+
+- **Photos varies from visit to visit**, because the close-up is a different photograph each
+  time: mobile runs have scored 96–99 with LCP 2.1–2.7 s. The target is 2.5 s.
+- **Home's LCP (2.0 s) is the reveal itself:** the name develops word by word, and the largest
+  text is complete only when "Desai" has arrived. Three further mobile runs of Home scored 99,
+  99 and 99.
+- Weight includes the photographs a room shows on arrival.
+
+### Frame pacing and interaction latency
+
+Frame intervals, and Chrome Event Timing entries (the data INP is built from), with real
+clicks, keys and wheel input on the production build. They are lab numbers from headless
+Chrome, which renders in software; they are not field INP.
+
+**At full speed** (1 × CPU) every motion holds 60 fps (median 16.7 ms, 95th percentile ≤ 16.9 ms,
+no frame over 34 ms) and every interaction answers within 64 ms:
+
+| Interaction | Slowest event (1 × CPU) |
+| --- | --- |
+| Photos: pull back, drift, step, close / open | < 16–40 ms |
+| Projects: open or close a sheet, focus or leave an area | 24–64 ms |
+| Research: scroll the story, a stage on the bar | < 16–40 ms |
+| About: copy the email | 24 ms |
+| Island: hover; press and drag the drop across three rooms and back | < 16 ms; 24–32 ms |
+
+**At 4 × CPU slowdown** the figures vary widely from run to run on this machine (for example,
+opening a project: 184 ms in round 3, then 568–928 ms in round 4's runs). The heaviest moments are
+the large transitions (opening a photograph or a project, focusing an area) and the photo
+wall's drift. To check whether the new glass caused the increase, the same build was measured
+with Chromium's refraction on and with the frosted fallback, alternating, three times each: the
+two were equal within the noise (opening a project: 400 ms with refraction, 744 ms without; the
+email copy: 104 vs 72 ms; hovering the island: longest frame 100 vs 167 ms). So the glass is not
+the cost; these are lab numbers in software rendering, not field INP.
+
+**Idle.** Once each room has arrived, no room requests animation frames, runs timers or has
+running animations. This was measured for all five rooms, for Photos both in its close-up and
+on the wall after scrolling (the columns' catch-up loop stops when they settle), and it is
+also a test.
+
+## 5. Privacy
+
+`privacy_scan` reads the private details file from outside the repository and searches every
+file in `dist/` and every file that could be committed. It prints only verdicts, never the
+values. It checked for:
+
+- the phone number (all ten digits, in any formatting);
+- the seven non-public links in the file (certificates on OneDrive and similar);
+- raw field names (`resume_bullets`, `proof_links`, `job_experiences` and others);
+- private-file markers;
+- fixture markers;
+- the file's email address.
+
+| Scope | Result |
+| --- | --- |
+| `dist/` | **Clean.** No phone number, private links, raw fields, private email or fixtures. |
+| Repository | **Clean** of the phone number, private links and raw data. The only matches are the expected words "development fixtures" and the file's name where the docs explain that it must stay out. `.gitignore` refuses `candidate_details*.json`. |
+
+**Photographs.** All 59 source files in `src/content/photos/images/` carry no EXIF block (no GPS);
+`npm run photos` stripped it and verified that none survived, and the build re-encodes every
+size. No photograph is in `public/`. Locations are not filled in.
+
+## 6. Data decisions
+
+These are places where the private notes and public sources disagree, or where the owner's
+review is needed.
+
+| Item | Notes say | Public source says | Used |
+| --- | --- | --- | --- |
+| Miscellaneous Guild Bot start | 18 June 2020 | The repository, the author's GitHub account and the first commit are all from 18 June 2021 | 2021 |
+| Neural networks from scratch | March–April 2026 | Repository created February 2025 | 2025 |
+| Red-Blue Nim | October–November 2026 (after the repository's last push) | Repository created October 2025; last push April 2026 | 2025 |
+| Thermal weld classification input size | 128 × 128 | README describes 200 × 201 | 128 × 128 (the notes are newer) |
+| UTA research end | Ongoing | None | Ended May 2026, with a paper under review (the owner's correction, 14 Dec 2026). Shown as "Publication under review · Jan 2025 – May 2026". No publication entry is listed until its details are known. |
+| Research role title | "Undergraduate Researcher, LLM Systems & NLP" | None | Shown on Research and About as written. The story itself stays at a high level. **Please confirm the title may be public.** |
+| Contact email | None | Chosen by the owner | `website@amxgh.com`, on About only |
+| Photo descriptions | None | None | The 59 alt texts were drafted from the photographs (landmarks named only where unmistakable or written in the picture). **Please review them** in `src/content/photos/photos.yaml`. |
+
+## 7. Requirements (the third round)
+
+| Request | Implementation | Evidence | Status |
+| --- | --- | --- | --- |
+| Name appears first name, then each word of the surname | Word-by-word develop, letters staggered within each word | `home.spec.ts`; `final-v3/*-home-reveal` | Verified |
+| Links open in a new tab | Every link to another site (`target="_blank"`, `noopener`); rooms stay in the tab | `site.spec.ts` | Verified (interpretation: rooms stay in-tab so Back, swiping and transitions keep working) |
+| No Email in the island; email only on About | Removed from the island and Home | `site.spec.ts`, `home.spec.ts` | Verified |
+| Accent `#8369ff`; glow, not accent, on the island | Token swapped; the island's dot removed, its glow kept | Screenshots | Implemented |
+| Top-left: not the name | A live path: `~/projects/unix-shell` | `site.spec.ts`, `research.spec.ts` | Verified |
+| Larger corner text | 13 px readouts (`--text-readout`) | Screenshots | Implemented |
+| Island grows under the pointer | Spring scale on hover, press and drag | `iterations/v3/glass-hover.png` | Implemented |
+| Swipe between rooms | Touchpad, touch and mouse drag (`scripts/swipe.ts`) | `site.spec.ts` (touchpad, phone touch) | Verified (mouse drag implemented, not automated) |
+| Apple-like liquid glass | Refraction through SVG displacement maps; a lens that magnifies the room under it and flows between rooms | `iterations/v3/glass-*`, `final-v3/desktop-island-press` | Implemented in Chromium; other browsers get frosted glass without refraction |
+| Island as a path, `/` before the current room | `./Amogh  /Projects …` | `final-v3/` | Implemented |
+| Projects: slower decode | Longer stagger and resolve time | Recording | Implemented |
+| Projects: richer previews and sheets; cues to click out | Longer summaries, problem, team, highlights, figures; a wider sheet; "Esc or click outside"; zoom-out cursor | `projects.spec.ts`, `iterations/v3/projects-*` | Verified |
+| Projects: deeper detail several clicks in | "Look closer" sections; data models whose keys open one click further | `projects.spec.ts` | Verified |
+| Projects: no pager | Removed | `projects.spec.ts` | Verified |
+| Projects: clickable preview, a cue on rows | Loupe opens its project; rows show an arrow | `projects.spec.ts` | Verified |
+| Projects: an area on its own, as a grid | Area view with tiles at `?area=key`, animated from the rows | `projects.spec.ts`, recordings | Verified |
+| Projects: a more creative expand | The sheet grows out of where you clicked; the title flies into its heading; the rest rises in | `iterations/v3/sheet-open-*` | Implemented; quality is a judgement |
+| Research: room for many threads | Threads index and one chapter per thread; stories composed per thread | `research.spec.ts` | Verified |
+| Research: scroll instead of clicks, bar moves to the top | Sticky scroll story; the bar docks at the top and fills | `research.spec.ts`, recordings | Verified |
+| Research: problem first, confidential ending with a related project | First and last pages | `research.spec.ts` | Verified |
+| Research: no implementation detail | High-level text only | `research.spec.ts` term check | Verified for the story |
+| Photos: keep the slide-in; no numbering; shuffled | Close-up and pull-back kept; numbers removed; shuffled per visit | `photos.spec.ts` | Verified |
+| Photos: masonry with independently scrolling columns | Columns of different widths, each travelling at its own speed with its own lag | `photos.spec.ts`, recordings | Verified |
+| Photos: open by pushing the others away, filling the screen | The wall is pushed outward into the dark as the photograph grows, uncropped | `photos.spec.ts`, `iterations/v3/photos-b/6-open` | Verified |
+| About: the address itself, "Copied" on click, jollier | `website@amxgh.com`; letters roll, "Copied" springs in with a burst | `copy.spec.ts`, `iterations/v3/about/` | Verified |
+| About: no font credits, no "built with Astro" | Colophon trimmed | `about.spec.ts` | Verified |
+
+### The fourth round
+
+| Request | Implementation | Evidence | Status |
+| --- | --- | --- | --- |
+| Liquid glass "pretty much an exact copy of Apple", from an online clone, credited | Adapted from liquid-glass (Shu Ding) and liquid-glass-react (Max Rovensky), both MIT, notices kept in `src/scripts/glass.ts`: maps from a signed distance field, refraction through backdrop filters, a colour split on the drop, a pointer-led glint; the drop lifts and magnifies, stretches and thins as it travels, follows a drag | `iterations/v4/`, `final-v4/glass/`, `site.spec.ts` | Implemented in Chromium; frosted elsewhere. Closeness to Apple is a judgement |
+| Slower motion | Springs: the leading edge and the trailing edge on separate, well-damped springs (about 0.9 s to cross three rooms), continuing across the page change | `final-v4/glass/8-click-about` | Implemented |
+| The glint moves with the cursor | `--gx`/`--gy` set from the pointer's angle to the drop | `site.spec.ts` | Verified |
+| No white border, no dark border | Both removed; the edge is the refraction, a faint fill and a soft shadow | `site.spec.ts`, captures | Verified |
+| Photos: the images scroll over the text | The title sits behind the wall and drifts up more slowly; no fade | `photos.spec.ts`, `final-v4/photos/5-scrolled.png` | Verified |
+| Colophon: my idea, Claude Code, prompts drafted by ChatGPT; concise | One sentence, plus "No cookies, no tracking · source" | `about.spec.ts` | Verified |
+| No credits on About; credits only in the code | Removed from the page; kept in `glass.ts`, the repository's docs (README, DESIGN, CLAUDE), and `third-party-notices.txt`, which ships with the site (as MIT requires) but is linked from no page | `about.spec.ts`; `dist/third-party-notices.txt` | Verified |
+
+## 8. Not verified
+
+- **Browsers:** Firefox and Safari were not tested. View transitions are feature-detected:
+  where unsupported, changes are instant. The island's refraction is Chromium-only; elsewhere
+  it is frosted glass. No physical phones; the phone results come from Chrome's Pixel 7
+  emulation.
+- **Screen readers:** not tested (axe and keyboard only).
+- **Performance:** field INP needs real users. Photos' mobile LCP can exceed 2.5 s on some visits
+  (2.1–2.7 s across runs). The 4 × CPU figures are noisy on this machine (§4).
+- **The glass:** the refraction relies on SVG filters in `backdrop-filter`, which only Chromium
+  supports; Safari and Firefox show frosted glass. It was not compared side by side with a real
+  Apple device.
+- **Deployment:** the GitHub Actions workflows were not run here.

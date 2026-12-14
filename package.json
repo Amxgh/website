@@ -1,0 +1,44 @@
+{
+  "name": "amxgh-website",
+  "private": true,
+  "type": "module",
+  "version": "2.0.0",
+  "description": "Personal website of Amogh (amxgh.com)",
+  "scripts": {
+    "predev": "node scripts/make-fixtures.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "photos": "node scripts/ingest-photos.mjs",
+    "test": "playwright test",
+    "astro": "astro",
+    "perf": "node scripts/perf.mjs",
+    "test:fixtures": "node scripts/fixture-site.mjs both"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "astro": "^7.5.1",
+    "github-slugger": "^2.0.0",
+    "hastscript": "^9.0.3",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "unist-util-visit": "^5.2.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "exifr": "^7.1.3",
+    "lighthouse": "^13.8.0",
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

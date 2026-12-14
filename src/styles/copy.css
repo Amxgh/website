@@ -1,0 +1,200 @@
+/* Clipboard controls. See src/components/CopyButton.astro and src/scripts/copy.ts. */
+
+/* Copying needs the script; without it a copy control would do nothing, so it is not shown. */
+html:not(.js) .copy {
+  display: none !important;
+}
+
+.copy {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  text-align: left;
+  color: inherit;
+  border-radius: 2px;
+  transition: color var(--dur-1) ease-out;
+}
+
+.copy:hover {
+  color: var(--fg-1);
+}
+
+.copy-stack {
+  display: inline-grid;
+}
+
+.copy-stack > * {
+  grid-area: 1 / 1;
+  justify-self: start;
+  white-space: nowrap;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+
+.copy-done,
+.copy-fail {
+  opacity: 0;
+  transform: translateY(calc(0.4em * var(--motion)));
+  pointer-events: none;
+}
+
+.copy-done {
+  color: var(--accent);
+}
+
+.copy-fail {
+  color: var(--fg-1);
+}
+
+.copy-swap[data-state='copied'] .copy-idle,
+.copy-swap[data-state='failed'] .copy-idle {
+  opacity: 0;
+  transform: translateY(calc(-0.4em * var(--motion)));
+}
+
+.copy[data-state='copied'] .copy-done,
+.copy[data-state='failed'] .copy-fail {
+  opacity: 1;
+  transform: none;
+}
+
+/* Beside: the idle label stays; the confirmation sits after it, out of the flow. */
+.copy-beside .copy-done,
+.copy-beside .copy-fail {
+  display: none;
+  position: absolute;
+  left: calc(100% + 0.5em);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.copy-beside .copy-stack {
+  display: inline-flex;
+}
+
+/* Only the active confirmation exists in the layout, so it can never cause overflow. */
+.copy-beside[data-state='copied'] .copy-done,
+.copy-beside[data-state='failed'] .copy-fail {
+  display: inline;
+}
+
+/* Roll: the value itself is the label (an email address). On success its letters tip away one
+   after another and "Copied" bounces in on a spring, with a small burst of the accent; then
+   the address rolls back. The stack keeps the widest label's width, so nothing moves. */
+.copy-roll .copy-idle,
+.copy-roll .copy-done {
+  transform: none;
+  opacity: 1;
+}
+
+.copy-roll .roll {
+  display: inline-flex;
+  white-space: pre;
+}
+
+.copy-roll .roll > span {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  transition:
+    transform 420ms var(--ease-spring),
+    opacity 200ms var(--ease-out);
+  transition-delay: calc(var(--i) * 14ms);
+}
+
+.copy-roll .copy-done > span {
+  opacity: 0;
+  transform: translateY(calc(0.9em * var(--motion))) scale(0.4);
+}
+
+.copy-roll[data-state='copied'] .copy-idle .roll > span,
+.copy-roll[data-state='failed'] .copy-idle .roll > span {
+  opacity: 0;
+  transform: translateY(calc(-0.85em * var(--motion))) rotate(calc(var(--t) * 14deg * var(--motion)));
+  transition-duration: 260ms, 160ms;
+  transition-timing-function: var(--ease-in), var(--ease-out);
+}
+
+.copy-roll[data-state='copied'] .copy-done > span {
+  opacity: 1;
+  transform: none;
+  transition-duration: 620ms, 180ms;
+  transition-delay: calc(110ms + var(--i) * 42ms);
+}
+
+/* The hover cue: a quiet "copy" after the address (only where there is a pointer to hover with). */
+@media (hover: hover) and (pointer: fine) {
+  .copy-roll::after {
+    content: 'copy' / '';
+    position: absolute;
+    left: calc(100% + 0.7em);
+    top: 50%;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--fg-3);
+    opacity: 0;
+    transform: translate(calc(-4px * var(--motion)), -50%);
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+    pointer-events: none;
+  }
+
+  .copy-roll:hover::after,
+  .copy-roll:focus-visible::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  .copy-roll[data-state='copied']::after,
+  .copy-roll[data-state='failed']::after {
+    opacity: 0;
+  }
+}
+
+.copy-roll .burst {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: start;
+  width: 0;
+  height: 0;
+  margin-left: 1.6em;
+  pointer-events: none;
+}
+
+.copy-roll .burst i {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+}
+
+.copy-roll[data-state='copied'] .burst i {
+  animation: copy-burst 640ms var(--ease-out) 160ms both;
+}
+
+@keyframes copy-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0.4em) scale(0.4);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(2.2em) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-roll .burst {
+    display: none;
+  }
+}

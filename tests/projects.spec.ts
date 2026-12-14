@@ -1,0 +1,187 @@
+import { expect, test } from '@playwright/test';
+
+const row = (id: string) => `.row[data-project="${id}"]`;
+
+test.describe('projects', () => {
+  test('the index is grouped by area and every project is numbered', async ({ page }) => {
+    await page.goto('/projects/');
+    await expect(page.locator('h2.group-head')).toHaveCount(4);
+    const rows = page.locator('.row[data-project]');
+    expect(await rows.count()).toBeGreaterThanOrEqual(10);
+    const numbers = await rows.locator('.n').allTextContents();
+    expect(numbers).toEqual(numbers.map((_, i) => String(i + 1).padStart(2, '0')));
+  });
+
+  test('the reveal plays once per visit, and the real text is there throughout', async ({ page }) => {
+    await page.goto('/projects/', { waitUntil: 'commit' });
+    await page.waitForFunction(() => document.querySelector('.decode-fx'), null, { timeout: 3000 });
+    // The overlay is decoration (aria-hidden); the real title is in the DOM the whole time.
+    await expect(page.locator(`${row('linux-checkpoint-restart')} .t`)).toContainText('Transparent checkpoint-restart for Linux');
+    await expect(page.locator('.decode-fx')).toHaveCount(0, { timeout: 4000 });
+    await page.goto('/');
+    await page.goto('/projects/');
+    await expect(page.locator('html')).not.toHaveClass(/decode-pending/);
+    expect(await page.locator('.decode-fx').count()).toBe(0);
+  });
+
+  test('pointing at a project previews it in the loupe', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.locator(row('sift-and-hog')).hover();
+    await expect(page.locator('[data-preview="sift-and-hog"]')).toBeVisible();
+    await expect(page.locator('[data-preview]:visible')).toHaveCount(1);
+  });
+
+  test('a project opens in place at its own address, and closes back to the list', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.locator(row('unix-shell')).click();
+    const sheet = page.locator('.sheet#unix-shell');
+    await expect(sheet).toBeVisible();
+    await expect(page).toHaveURL(/\/projects\/#unix-shell$/);
+    await expect(page).toHaveTitle(/^A Unix shell in C · Projects/);
+    await expect(sheet).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/projects\/$/);
+    await expect(page.locator(row('unix-shell'))).toBeFocused();
+  });
+
+  test('Back closes an open project; Forward reopens it', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.locator(row('riscv-collatz')).click();
+    await expect(page.locator('#riscv-collatz')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#riscv-collatz')).toBeHidden();
+    await expect(page).toHaveURL(/\/projects\/$/);
+    await page.goForward();
+    await expect(page.locator('#riscv-collatz')).toBeVisible();
+  });
+
+  test('a shared address opens the project directly; closing leaves the list', async ({ page }) => {
+    await page.goto('/projects/#transfer-learning');
+    await expect(page.locator('#transfer-learning')).toBeVisible();
+    await page.locator('#transfer-learning [data-close]').click();
+    await expect(page.locator('#transfer-learning')).toBeHidden();
+    await expect(page).toHaveURL(/\/projects\/$/);
+  });
+
+  test('a sheet has no pager: one project at a time, closed by Escape, the close button or a click outside', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.locator(row('linux-checkpoint-restart')).click();
+    const sheet = page.locator('#linux-checkpoint-restart');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('.pager, [data-pager]')).toHaveCount(0);
+    await expect(sheet.locator('.sheet-close')).toContainText(/Esc/);
+  });
+
+  test('the loupe is a way in: clicking the preview opens that project', async ({ page }) => {
+    await page.goto('/projects/');
+    // A row clear of the island (rows near the bottom of the screen sit behind it).
+    await page.locator(row('riscv-collatz')).hover();
+    await expect(page.locator('[data-preview="riscv-collatz"]')).toBeVisible();
+    await page.locator('[data-loupe]').click();
+    await expect(page.locator('#riscv-collatz')).toBeVisible();
+    await expect(page).toHaveURL(/#riscv-collatz$/);
+  });
+
+  test('rows say they can be opened', async ({ page }) => {
+    await page.goto('/projects/');
+    const first = page.locator('.row[data-project]').first();
+    await first.hover();
+    await expect(first.locator('.go')).toBeVisible();
+    await expect(first).toHaveCSS('cursor', 'pointer');
+  });
+
+  test('an area opens as its own view, at its own address, and Escape leaves it', async ({ page }) => {
+    await page.goto('/projects/');
+    const area = page.locator('button.area[data-area="learning"]');
+    await expect(area).toBeEnabled();
+    const count = await page.locator('section[data-group="learning"] .row').count();
+    await area.click();
+    const view = page.locator('[data-area-view="learning"]');
+    await expect(view).toBeVisible();
+    await expect(page).toHaveURL(/\/projects\/\?area=learning$/);
+    await expect(view.locator('a.tile')).toHaveCount(count);
+    // A project opens from the area and closes back into it.
+    await view.locator('a.tile').first().click();
+    await expect(page.locator('.sheet[data-open]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.sheet[data-open]')).toHaveCount(0);
+    await expect(view).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(view).toBeHidden();
+    await expect(page).toHaveURL(/\/projects\/$/);
+  });
+
+  test('an area address opens the area directly', async ({ page }) => {
+    await page.goto('/projects/?area=systems');
+    await expect(page.locator('[data-area-view="systems"]')).toBeVisible();
+  });
+
+  test('deeper detail takes more than one click: the data model sits inside "Look closer"', async ({ page }) => {
+    await page.goto('/projects/#miscellaneous-guild-bot');
+    const sheet = page.locator('#miscellaneous-guild-bot');
+    await expect(sheet).toBeVisible();
+    const more = sheet.locator('details.more').filter({ has: page.locator('details.table') });
+    await expect(more).toHaveCount(1);
+    await expect(more).not.toHaveAttribute('open', '');
+    const table = more.locator('details.table').first();
+    await expect(table).toBeHidden();
+    await more.locator('> summary').click();
+    await expect(table).toBeVisible();
+    await expect(table.locator('.keys')).toBeHidden();
+    await table.locator('> summary').click();
+    await expect(table.locator('.keys')).toBeVisible();
+  });
+
+  test('the scrim closes too', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.locator(row('unix-shell')).click();
+    await expect(page.locator('#unix-shell')).toBeVisible();
+    await page.mouse.click(30, 450); // the list behind, left of the sheet
+    await expect(page.locator('#unix-shell')).toBeHidden();
+  });
+
+  test('modified clicks leave the page alone', async ({ page, context }) => {
+    await page.goto('/projects/');
+    const opened = context.waitForEvent('page');
+    await page.locator(row('unix-shell')).click({ modifiers: ['Control'] });
+    const tab = await opened;
+    await expect(tab).toHaveURL(/\/projects\/#unix-shell$/);
+    await expect(page.locator('#unix-shell')).toBeHidden();
+  });
+
+  test('rapid opening and closing ends in one consistent state', async ({ page }) => {
+    await page.goto('/projects/');
+    for (const id of ['unix-shell', 'riscv-collatz', 'red-blue-nim']) {
+      await page.locator(row(id)).click();
+      await page.keyboard.press('Escape');
+    }
+    await page.locator(row('sift-and-hog')).click();
+    await expect(page.locator('#sift-and-hog')).toBeVisible();
+    await expect(page.locator('.sheet[data-open]')).toHaveCount(1);
+    await expect(page).toHaveURL(/#sift-and-hog$/);
+  });
+
+  test('without JavaScript, a project address still opens its sheet', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto('/projects/#unix-shell');
+    await expect(page.locator('#unix-shell')).toBeVisible();
+    await page.goto('/projects/');
+    await expect(page.locator('#unix-shell')).toBeHidden();
+    await context.close();
+  });
+});
+
+test.describe('projects on a phone @mobile', () => {
+  test('a project opens as a full sheet and closes', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.locator(row('unix-shell')).click();
+    const sheet = page.locator('#unix-shell');
+    await expect(sheet).toBeVisible();
+    const box = (await sheet.boundingBox())!;
+    expect(box.width).toBeGreaterThan(page.viewportSize()!.width - 40);
+    await page.locator('#unix-shell [data-close]').click();
+    await expect(sheet).toBeHidden();
+  });
+});

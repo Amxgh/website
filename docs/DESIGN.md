@@ -1,0 +1,318 @@
+# Design
+
+> **Visual restraint, experiential richness.** Little is visible at any moment; what is
+> visible behaves.
+
+This document records how the site looks and moves, and why. Read it before changing
+anything visual or interactive. Its job is to keep the site from drifting, one
+reasonable-looking change at a time, into a generic portfolio or back into a plain text page.
+
+The direction is called **Darkroom**. It was chosen from three prototypes (§12), and it
+replaced a first version that worked but had no character: the "notebook rail" (dates in a
+margin, text beside them, the same centred column on every page).
+
+---
+
+## 1. What the site is (and is not)
+
+A personal place on the web for a computer scientist with a background in physics. It has
+five rooms: **Home, Projects, Research, Photos, About**. Each room has its own composition,
+and they all share one language.
+
+It is **not**:
+
+- a landing page: no hero slogan, no call to action;
+- a résumé: no skill bars, logo walls or keyword clouds, and no reverse-chronological bullet
+  lists;
+- a template: no cards with an image, technology pills and two buttons, and no bento grid;
+- a Markdown document on black: if a room could be rendered by a static-site theme without
+  losing anything, it is not finished;
+- a demo reel: no animated background, cursor followers, particles or idle motion.
+
+## 2. The signature language
+
+These ideas carry through every room. Together they are what makes the site recognisable,
+so keep them.
+
+| Idea | What you see | Where it lives |
+| --- | --- | --- |
+| **Develop** | Things come into focus like a print in the tray: out of a soft, over-exposed blur, through a brief brightness, to sharp. On the home page the name develops in reading order: the first name letter by letter, then "Modgekar", then "Desai". Photographs develop when they decode. | `.develop`, `.rise` and `@keyframes develop` in `styles/global.css`; `reveal-letter` in `pages/index.astro` |
+| **The island** | A navigation capsule of liquid glass, after Apple's, floating at the bottom of every page. It reads like a path: `./Amogh  /Projects  /Research  /Photos  /About`, with the slash shown only on the room you are in. The bar has **no border or rim**: in Chromium its edge bends the page behind it, with a faint split of colour, and elsewhere it is frosted glass. A **drop** of clearer glass sits on the current room. Pressed, it lifts and swells and magnifies what is under it; it travels slowly, like a liquid, its leading edge first, stretching and thinning on the way and drawing together as it arrives, and it carries on across the page change; dragged, it follows the finger. A **glint** on its rim faces the pointer. Hovering the island makes it slightly larger and easier to hit. | `components/Island.astro`, `scripts/island.ts`, `scripts/glass.ts` (adapted from open-source recreations; see §12) |
+| **Rack focus** | Moving between rooms is a camera pulling focus. The page you leave defocuses and slides away in the direction of travel, the island holds still, and the new room arrives from the other side while its titles develop. | `@view-transition` and `::view-transition-*` in `styles/global.css` |
+| **The accent** | One violet (`#8369ff`), used only for state: "Copied", the research stage being read, "now" on the chronology, unresolved glyphs while a title decodes, and fixture warnings. It is never used for decoration or large areas. The island has a glow, not an accent. | `--accent` in `styles/tokens.css` |
+| **Viewfinder** | Mono readouts in the top corners, like a camera's viewfinder. Top left is a **path** to where you are: `~` (a link home), then the room, then what is open in it (`~/projects/unix-shell`, `~/research/uta-waam/retrieve`). Top right is the room's own readout: the time in Boston, "15 projects · 4 areas", "59 photographs". Previews and open photographs are framed by **crop marks** rather than drawn as cards. | `components/Corners.astro`, `scripts/path.ts`; `.loupe` in `pages/projects/index.astro`; `.marks` in `components/photos/Viewer.astro` |
+
+The test: if the site could be recoloured and filled with someone else's content without
+losing anything recognisable, the language has been lost.
+
+## 3. Colour
+
+Defined in `src/styles/tokens.css`. The palette is warm neutrals on black, like paper in a
+darkroom. Contrast ratios are against `#000` unless stated.
+
+| Token | Value | Use | Contrast |
+| --- | --- | --- | --- |
+| `--bg` | `#000000` | Page | n/a |
+| `--surface-1` | `#0c0b0a` | Project sheet | n/a |
+| `--surface-2` | `#151311` | Hover wash | n/a |
+| `--surface-3` | `#1e1b18` | Pressed and selected states | n/a |
+| `--line` / `--line-2` | `#1f1d1a` / `#2e2a26` | Hairlines / rules that must be seen | decorative |
+| `--ink` | `#e6e0d6` | Display type only (always thin and large) | 16.0 : 1 |
+| `--fg-1` | `#d2ccc2` | Headings, emphasised text, current state | 13.2 : 1 |
+| `--fg-2` | `#a9a49b` | Body text | 8.5 : 1 |
+| `--fg-3` | `#858078` | Metadata and labels (never on `--surface-3`, where it would fall to 4.4 : 1) | 5.4 : 1 (5.0 on surface-1, 4.7 on surface-2) |
+| `--fg-4` | `#4a4642` | Decoration only (crop marks, inactive markers), never essential text | n/a |
+| `--accent` | `#8369ff` | State only (see §2) | 5.4 : 1 (5.1 on surface-1, 4.8 on surface-2) |
+| selection | `#2c2566` / `#f1eeff` | Text selection: a deep violet, not browser blue | 11.8 : 1 |
+
+Rules:
+
+- **No pure white.** The brightest colour is `--ink`, and it is used only for large, thin
+  display type.
+- **Hierarchy runs through size and family as well as colour.** Display headings use the
+  serif and outrank everything beneath them. Mono labels are metadata, not headings. Project
+  area headings are serif italic for this reason.
+- **Comfortable, not dim.** Body text stays at `--fg-2`, at 8.5 : 1.
+- **Photographs are never recoloured.** Around the arrival close-up the rest of the wall is
+  dimmed by opacity, and it comes back to full strength when the camera pulls back.
+- **The island has no border.** Its edge comes from the glass bending what is behind it, a faint
+  lift of light in its fill, and a soft shadow; the only light on a rim is the drop's glint.
+
+## 4. Typography
+
+| Face | Role | Why |
+| --- | --- | --- |
+| **Newsreader** (Production Type, OFL), pinned at its 72 pt optical size, weights 200–500 | Display: the name, room titles, statements, numbers in figures, the italic second line of the name | A light, high-contrast serif with real character at large sizes. It gives the site its voice without decoration. Pinning the optical size keeps it crisp and halves the file. |
+| **Hanken Grotesk** (variable) | Text and interface | A quiet grotesque that stays out of the serif's way and reads well at 15 to 19 px. |
+| **IBM Plex Mono** 400 | Labels, dates, counts, readouts | Anything measured or indexed. Uppercase with tracking at 11.5 px; the corner readouts are 13 px (`--text-readout`). |
+
+The sizes are tokens: `--display-xl` (the name), `--display-l` (room titles), `--display-m`
+(statements, focused titles), `--display-s` (secondary display, area headings),
+`--text-lg`/`--text-base`/`--text-sm`, `--text-mono` and `--text-readout`. Display type is set
+light (300) with negative tracking. Italic marks a second voice: the surname, the organisation under a role ("flydubai"), the
+interests.
+
+All three faces are self-hosted through Astro's Fonts API, with metric-matched fallbacks,
+and the two used above the fold are preloaded. There are no requests to third-party font
+services.
+
+## 5. The five rooms
+
+Each room is composed for its purpose. They should feel like different rooms in one house,
+not one template with different text.
+
+| Room | Composition | Its own interaction |
+| --- | --- | --- |
+| **Home** | A title card. The name is set very large and low on the page (the surname in italic, offset); one line beneath it; profiles at the bottom right; nothing else. | The name develops in reading order on arrival. Pointing at or focusing a room in the island rewrites the line to say what that room holds. With a mouse, a **focus pull** keeps letters near the pointer sharp while the rest soften slightly. |
+| **Projects** | A two-column index. On the left, projects grouped by area (serif italic headings with mono counts) and numbered 01–15; each row shows an arrow when pointed at. On the right, a sticky **loupe** framed by crop marks that previews the project under the pointer or focus, with "Open project →". | On arrival, the titles **decode**: mono glyphs in the accent resolve into the real type. Opening a project (a row, a tile or the loupe) grows a wide **sheet** out of where you clicked while its title flies into the heading and the rest of the sheet rises in behind it; the index defocuses and recedes. The sheet tells the story at one level; **Look closer** holds more (how it works, the data model as tables whose keys open on a further click) for those who ask. "Esc or click outside" is written on the sheet, and the dark around it says "zoom out" under the pointer. An **area heading** focuses that area: its rows travel into a grid of tiles while the others step aside. Addresses: `/projects/#id`, `/projects/?area=key`. |
+| **Research** | An index of **threads** (one today; each future thread is added and composed by hand), then one chapter per thread. | The WAAM thread is a **scroll story**: the frame stays put while the scroll turns its pages. First the problem and the field, then the pipeline's five stages, then a closing page that says the implementation is confidential and points to a related project. The stage bar starts low on the first page, docks at the top when the stages begin, fills with the scroll and lights each stage passed; its stages are buttons that scroll to their page. Each page has a drawing that draws itself. The corner path follows the page being read. Without JavaScript the pages are simply listed. |
+| **Photos** | The immersive room: a **wall** of photographs in columns of different widths that wrap around the title. The order is shuffled on every visit. | Arrival: the **camera is in close** on one photograph near the middle, large beside the title, with its neighbours pushed out and dimmed at the edges. The first scroll, swipe or key **pulls the camera back** and the wall slides in around it. Then each column **drifts on its own**: the page scrolls natively, and each column travels its whole length over the same distance, so longer columns move faster; each eases after the scroll with its own lag. The title stays **behind the wall**, drifting up more slowly, so the photographs scroll over it. They start at staggered heights and land level at the bottom. Opening a photograph **pushes the wall away** as it grows to fill the screen (uncropped), then crop marks settle on it; scrolling, dragging it away, Escape or a click in the dark put it back, and the wall gathers around it. Arrows and sideways swipes step. Address: `/photos/#id`. |
+| **About** | A statement in display type, then two columns: the narrative on the left; contact and "Drawn to" on the right. Then a **chronology**: study, work, research and community as spans on one axis, with "now" in the accent. | The email address is the label itself: pointed at, it offers "copy"; clicked, its letters tip away and "Copied" bounces in with a small burst, then the address rolls back. The colophon says the site is the owner's idea and design, built by directing Claude Code with some prompts drafted in ChatGPT. Selecting a span develops its story below: summary, figures and details. Planned time (a degree ending in 2028) is drawn fainter than time that has happened. On phones and without JavaScript, the chronology is a list of expandable entries. |
+
+**The 404 page** says "Not found" in display type, shows the address and suggests the nearest
+room. The island is there, as everywhere.
+
+### Narrow screens
+
+The language survives on phones; it is not a shrunken desktop.
+
+- The island tightens to fit and keeps every room.
+- Projects open as full sheets.
+- Research's story puts each page's drawing above its words; About uses its list mode.
+- The photo wall has two columns; the close-up sits below the title; the viewer puts the
+  caption under the photograph and drops the keyboard hint.
+
+## 6. Navigation
+
+- **Every room is labelled and always visible** in the island. Nothing is hidden behind a
+  menu or an icon.
+- **Home is always one step away**: the island's first item (`./Amogh`) and `~` in the
+  top-left corner.
+- **The current room** carries `aria-current="page"`, shows its slash, and sits under the lens.
+- **Swipe between rooms.** A firm sideways swipe moves to the next or previous room in the
+  island's order: two fingers on a touchpad, a finger on a touch screen, or a quick
+  click-and-drag with a mouse. "Firm" means fast and decidedly horizontal, so scrolling,
+  selecting and tapping never trigger it. At either end the island nudges instead. It stands
+  down while something is open on top of the page, inside anything that scrolls sideways,
+  and near a phone's screen edges. It is an extra, never the only way: the island is always
+  there.
+- **Real URLs and real history.** Rooms are ordinary pages. Project sheets, areas and
+  photographs use addresses (`/projects/#id`, `/projects/?area=key`, `/photos/#id`), so Back
+  closes them and links to them can be shared. Modified clicks (open in a new tab) are never
+  intercepted.
+- **Links to other sites open in a new tab** (`target="_blank"`, `rel="noopener"`, and a
+  hidden "(opens in a new tab)" for screen readers). Moving between rooms stays in the tab, so
+  history and the room transitions keep working.
+- **No scroll-jacking.** The page always scrolls natively. On Photos the columns follow the
+  scroll at their own pace; the one scroll that is taken is the first, which steps back from
+  the close-up instead of scrolling.
+
+## 7. Motion
+
+Motion explains a change the user caused, or the arrival of a room. Nothing moves while the
+page is idle (this is tested).
+
+| Token | Value | For |
+| --- | --- | --- |
+| `--dur-1` | 140 ms | Feedback: colour and hover |
+| `--dur-2` | 240 ms | State: pressed, copied, selected |
+| `--dur-3` | 420 ms | Spatial: panels, markers |
+| `--dur-4` | 640 ms | Perspective changes |
+| `--dur-develop` | 1100 ms | A title coming into focus on a first visit (620 ms on later pages) |
+| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Most things |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Things that travel (camera, layout) |
+| `--ease-spring` | a `linear()` spring with about 6 % overshoot | Things that arrive (markers, "Copied") |
+
+Scripted motion uses the same curves from `scripts/motion.ts` (plus a softer, longer spring
+for large things that travel far, such as a sheet or a photograph opening). The island's drop
+is simulated rather than eased: real springs (`Spring` in `scripts/glass.ts`) for each of its
+edges and for its lift, slow and well damped, running only while it moves.
+
+Principles:
+
+- **Arrivals play once.** Later pages of a visit get shorter versions (`html.returning`). The
+  decode plays once per page per visit, and never on Back or Forward.
+- **Spatial continuity.** Opening something grows it out of where you clicked and returns it
+  there: row or loupe → sheet, title → heading, rows → area tiles, close-up → its place on the
+  wall, tile → full-screen photograph. The lens flows between rooms; the room you leave and the
+  one you arrive at slide in the direction of travel.
+- **Input is never lost or delayed.** A new action finishes whatever animation is still
+  running and starts at once. While a same-document view transition animates, the browser
+  hit-tests its overlay rather than the page; `scripts/vt-input.ts` finishes the animation and
+  delivers the click to what is really under the pointer. While a photograph flies home, the
+  viewer is inert, so clicks reach the wall.
+- **Cheap to render.** Motion uses transform, opacity and short-lived filter. Each photo
+  column is one composited layer moved by one transform; the drift loop runs only while a
+  column is still catching up.
+- **Reduced motion** (`prefers-reduced-motion`): no develop or decode, no rack focus, no
+  close-up and no drift (the wall scrolls with the page), and instant opening and closing.
+  `--motion: 0` zeroes every distance. Everything remains reachable.
+
+## 8. Microinteractions
+
+- **Email → Copied** (About). The address itself is the control. Its letters tip away one after
+  another and "Copied" springs in, letter by letter, with a small burst of the accent; then the
+  address rolls back.
+  - Success shows only after the clipboard write succeeds. A failure says "Couldn't copy".
+  - The result is announced politely.
+  - Repeated clicks keep one timer, and copying again replays the confirmation.
+  - Profiles always open the profile (in a new tab); they are never silently copy-only.
+- **Viewer "Copy link"** copies `/photos/#id`.
+- **Rows** shift 4 px, their number turns to the accent and an arrow appears, on hover or focus.
+- **The island** grows slightly under the pointer; its drop lifts and swells while pressed
+  (with a small jelly overshoot), can be dragged along the island to choose a room, and keeps
+  a glint on its rim turned towards the pointer.
+- **Focus** is a visible 1.5 px ink outline everywhere. It is never removed.
+- **Selection** uses the deep violet.
+
+## 9. Accessibility
+
+- Landmarks: the corners are the page `header`, then `main`, and the island is `nav "Main"`.
+  A skip link goes to `main`.
+- Interactive widgets use native elements:
+  - the research story's stages are buttons; each page is an `article` with its own heading;
+  - the chronology spans are toggle buttons (`aria-pressed`);
+  - the project sheet is a `dialog` role with its title as its name, and returns focus to its
+    row;
+  - the photograph viewer is a modal `dialog` named by the photograph's description, and
+    returns focus to the photograph's place on the wall, which is brought into view.
+- Keyboard: Tab follows each photo column top to bottom and arrow keys move across the wall;
+  the focused photograph is always scrolled into view.
+- **Without JavaScript nothing pretends to work.** Project sheets open through `:target`,
+  Research lists every page of its story, About uses its list mode, and Photos is a plain
+  masonry of every photograph. Controls that need a script (copy buttons) are not shown;
+  About shows the address as text instead.
+- Contrast: every text token passes WCAG AA on every surface it sits on (§3).
+- Verified with axe on all rooms and their main states, on desktop and phone (see
+  `docs/VERIFICATION.md`).
+
+## 10. Performance
+
+The site is static HTML with small, page-scoped scripts and no third-party requests.
+Photographs are resized at build time into WebP at eight widths, and each tile asks for the
+width its column is drawn at.
+
+- **Lighthouse (lab)** and **frame pacing** are recorded in `docs/VERIFICATION.md`.
+
+New effects must hold those numbers. Measure before and after (`npm run perf`).
+
+## 11. Content principles
+
+- Nothing is invented. Every fact comes from the owner's private notes (kept outside this
+  repository) or from a public source the owner controls. Conflicts are recorded in
+  `docs/VERIFICATION.md`.
+- The site says less than the source material on purpose. The home page greets; the detail
+  lives in the rooms.
+- Private material never enters the repository: no phone number, private links, certificates,
+  or internal research detail. The research story is a high-level overview only. See
+  `docs/CONTENT.md` → "Private source material".
+
+## 12. How this direction was chosen
+
+Three structurally different prototypes were built and rendered in a browser. They are
+git-ignored and live in `design-review/concepts/`.
+
+| Concept | Idea | Verdict |
+| --- | --- | --- |
+| **A · Darkroom** | Cinematic minimalism: a title-card home, develop reveals, a floating labelled island, rack-focus transitions | **Chosen.** It had the most character, was the most comfortable on black, the simplest home page, obvious navigation, and transferred to all five rooms and to phones. |
+| B · Index | The navigation *is* the home page: giant room names that rewrite the context | Strong, but the giant-navigation pattern is a known trope, its bright masses of type were uncomfortable, and counts collided on phones. Its idea survives as the island's room hints on Home. |
+| C · Plates | Rauno-like zoomable canvas of plates | The most like the reference, which made it derivative; it broke on phones. Its camera survives in the Photos room. |
+
+The Photos wall takes its gestures from camillemormal.com, which the owner named as the
+reference for photo organisation and motion: one photograph opening pushes the others away,
+and a scroll puts it back.
+
+The island's glass follows Apple's Liquid Glass, as the owner asked, by adapting two
+open-source web recreations, both MIT-licensed: **liquid-glass** by Shu Ding (the displacement
+map drawn from a signed distance field) and **liquid-glass-react** by Max Rovensky (the colour
+split as three displacement passes, refraction through backdrop filters, a pointer-led rim
+highlight). Their copyright and licence notices are kept in `src/scripts/glass.ts` and ship
+as `public/third-party-notices.txt`. Credits live in the code and these docs, not on the site's
+pages.
+
+The prototypes, rendered captures, the critique and every round of renders are in
+`design-review/`: `concepts/`, `references/`, `iterations/v1/` to `v3/`, `final/` and
+`critique.md`.
+
+## 13. Things not to add
+
+Each of these has been considered and rejected. If you want one, first explain in this file
+why the reason no longer holds.
+
+- **More pages.** There are exactly five rooms. Writing, Uses, Now, Craft, Contact,
+  Experience, Skills, Publications or a separate CV page do not get their own pages; their
+  content belongs in the five rooms as states or sections.
+- **Résumé sections on Home.** No selected projects, experience, skills, email or photo
+  previews on the home page.
+- **Project cards** with images, technology pills and buttons. Lists of technology logos.
+  Skill or progress bars.
+- **A pager inside a project sheet.** A sheet is one project; you close it to choose another.
+- **Numbers on photographs.** Photographs carry no numbering or counters.
+- **Decorative motion.** No animated or gradient backgrounds, particles, abstract shapes,
+  cursor followers, custom cursors, marquees, or anything that moves while idle.
+- **Gradient text, heavy shadows**, or a second accent colour. The accent is for state only.
+  The island's glass is the one glass surface, and it exists because it is the navigation.
+- **A border or rim on the island**, inset light rings, or a dark ring around it. A static
+  highlight on the drop: its glint follows the pointer.
+- **Credits on the site's pages.** Third-party code is credited in the code and the docs.
+- **Pure white text**, or dimming body text below `--fg-2` to "look minimal".
+- **Hiding navigation** behind a menu button, an icon-only dock, or a gesture. Swiping between
+  rooms is an addition to the island, not a replacement.
+- **Hijacking scroll**, or blocking input for an animation.
+- **Darkening or filtering photographs** to match the theme, cropping them in the viewer,
+  stock photos, or generated images presented as photographs.
+- **Analytics, trackers, cookie banners, comment widgets, contact forms** or third-party
+  embeds.
+- **Fabricated or inflated content**: no unverifiable metrics, invented roles or dates, or a
+  "publications" list for unpublished work.
+- **Implementation detail of confidential research.** The research story stays at the level of
+  the problem, the stages and what each is for.
+
+## 14. Deviations from the brief
+
+| Brief | Decision | Reason |
+| --- | --- | --- |
+| Suggested foreground greys (`#C4C4C4`/`#A1A1A1`/`#787878`) | Warm greys `#d2ccc2`/`#a9a49b`/`#858078`, with `#e6e0d6` for display type | Neutral greys on pure black read cold and flat; the warm cast belongs to the darkroom idea and stays comfortable. `--fg-3` was raised to `#858078` so metadata passes AA on the sheet's surface (`#7d7870` measured 4.49 : 1 there). |
+| Muted blue accent `#91A4C2` | Violet `#8369ff` | Chosen by the owner (it replaced a darkroom red). It is used only for state, so the site stays monochrome in practice. |
+| "Any link opens in a new tab" | Links to other sites open in a new tab; the rooms stay in the tab | Opening every room in a new tab would break Back, history, swiping between rooms and the room transitions. |
+| A masonry wall "scaled" as needed | Every photograph keeps its proportions; columns have different widths instead | The photographs are all tall phone portraits, so equal columns would be a uniform grid. Varying the column widths gives the masonry its rhythm without cropping anyone's composition. |

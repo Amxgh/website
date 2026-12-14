@@ -1,0 +1,241 @@
+---
+/**
+ * Home: a greeting, not a summary. The name, one line, and the island.
+ * The name arrives word by word. Pointing at a room in the island rewrites the line to say
+ * what the room holds.
+ */
+import Base from '~/layouts/Base.astro';
+import Icon from '~/components/Icon.astro';
+import { getPage } from '~/lib/content';
+import { site } from '~/site.config';
+
+const home = await getPage('home');
+const { lead = '', rooms = {} } = home.data;
+const [first, ...rest] = site.name.split(' ');
+const surname = rest.join(' ');
+// The name arrives word by word (first name, then each word of the surname), each letter
+// rising out of a bright blur a beat after the one before, the next word starting while the
+// last is still settling.
+const WORD_GAP = 430; // ms between the starts of consecutive words
+const LETTER_GAP = 42; // ms between letters within a word
+const words = [first ?? '', ...surname.split(' ')].filter(Boolean);
+const word = (text: string, w: number) => [...text].map((ch, i) => ({ ch, delay: w * WORD_GAP + i * LETTER_GAP }));
+const [firstWord, ...surnameWords] = words.map(word);
+---
+
+<Base room="home" description={home.data.description}>
+  <span slot="corner" class="clock" data-clock>{site.location}</span>
+
+  <section class="home" aria-labelledby="name">
+    <h1 id="name" class="display name" aria-label={site.name} data-focus-pull>
+      <span class="line" aria-hidden="true">
+        <span class="word">{firstWord?.map(({ ch, delay }) => <span class="ch" style={`--cd: ${delay}ms`}>{ch}</span>)}</span>
+      </span>
+      <span class="line l2" aria-hidden="true">
+        <em>
+          {surnameWords.map((letters, w) => (
+            <>
+              {w > 0 && ' '}
+              <span class="word">
+                {letters.map(({ ch, delay }) => (
+                  <span class="ch" style={`--cd: ${delay}ms`}>
+                    {ch}
+                  </span>
+                ))}
+              </span>
+            </>
+          ))}
+        </em>
+      </span>
+    </h1>
+
+    <div class="below">
+      <div class="lead-stack rise" style="--d: 1150ms" data-lead>
+        <p class="lead" data-lead-default>{lead}</p>
+        {
+          Object.entries(rooms).map(([key, text]) => (
+            <p class="lead alt" data-lead-room={key} hidden>
+              <span class="room-name">{key[0]?.toUpperCase() + key.slice(1)}</span> {text}
+            </p>
+          ))
+        }
+      </div>
+
+      <ul role="list" class="elsewhere rise" style="--d: 1300ms" aria-label="Elsewhere">
+        {
+          site.profiles.map((p) => (
+            <li>
+              <a class="label out" href={p.href} rel="me noopener noreferrer" target="_blank">
+                {p.label} <Icon name="arrow-up-right" size="0.9em" />
+                <span class="sr-only"> (opens in a new tab)</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { initHome } from '~/scripts/home';
+  initHome();
+</script>
+
+<style>
+  .home {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    padding: var(--s-9) var(--edge) calc(var(--island-clear) + 6vh);
+  }
+
+  .name {
+    align-self: end;
+    font-size: var(--display-xl);
+    line-height: 0.9;
+    letter-spacing: -0.038em;
+    user-select: text;
+  }
+
+  .line {
+    display: block;
+  }
+
+  .l2 {
+    padding-left: 0.55em;
+  }
+
+  .word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .ch {
+    display: inline-block;
+    transition: filter 380ms var(--ease-out), opacity 380ms var(--ease-out);
+  }
+
+  /* Arrival, word by word: each letter rises a little out of a bright blur and settles,
+     a beat after the one before it (delays set per letter in the markup). Fill "backwards"
+     only, so afterwards the focus pull owns filter. */
+  .ch {
+    animation: reveal-letter 1050ms cubic-bezier(0.16, 1, 0.3, 1) var(--cd, 0ms) backwards;
+  }
+
+  :global(html.returning) .ch {
+    animation-duration: 700ms;
+    animation-delay: calc(var(--cd, 0ms) * 0.5);
+  }
+
+  @keyframes reveal-letter {
+    from {
+      opacity: 0;
+      transform: translateY(calc(0.3em * var(--motion))) scale(0.97);
+      filter: blur(12px) brightness(1.9);
+    }
+    50% {
+      opacity: 1;
+      filter: blur(1.5px) brightness(1.15);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ch,
+    :global(html.returning) .ch {
+      animation: none;
+    }
+  }
+
+  .below {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--s-5) var(--s-7);
+    margin-top: clamp(1.75rem, 4.5vh, 3rem);
+  }
+
+  .lead-stack {
+    display: grid;
+    max-width: 36ch;
+    font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+    line-height: 1.55;
+  }
+
+  .lead {
+    grid-area: 1 / 1;
+    color: var(--fg-2);
+    transition:
+      opacity 320ms var(--ease-out),
+      filter 420ms var(--ease-out),
+      transform 420ms var(--ease-out);
+  }
+
+  /* Alternates are stacked in the same cell, so swapping them never moves anything. */
+  .lead[hidden] {
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(calc(6px * var(--motion)));
+  }
+
+  .room-name {
+    color: var(--ink);
+    font-weight: 560;
+  }
+
+  .room-name::after {
+    content: ':';
+    color: var(--fg-3);
+    font-weight: 400;
+  }
+
+  .elsewhere {
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+    padding-bottom: 0.3rem;
+  }
+
+  .elsewhere li {
+    display: flex;
+  }
+
+  .out {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding-block: var(--s-2);
+    font-size: var(--text-readout);
+    line-height: 1.4;
+    color: var(--fg-3);
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .out:hover {
+    color: var(--fg-1);
+  }
+
+  @media (max-width: 34rem) {
+    .home {
+      padding-bottom: calc(var(--island-clear) + 2vh);
+    }
+
+    .l2 {
+      padding-left: 0.3em;
+    }
+
+    .below {
+      flex-direction: column;
+      align-items: start;
+    }
+  }
+</style>

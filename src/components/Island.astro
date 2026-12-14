@@ -1,0 +1,478 @@
+---
+/**
+ * The island: the site's one navigation surface, floating at the bottom of every page.
+ *
+ * - It reads like a path: "./Amogh /Projects". The current room carries the slash.
+ * - It is liquid glass, after Apple's, adapted from two open-source recreations (credited with
+ *   their licences in src/scripts/glass.ts): in Chromium the bar bends the page behind it at
+ *   its rim, with a faint split of colour, and the drop over the current room magnifies the
+ *   label under it. Elsewhere it falls back to frosted glass. There is no border: the glass is
+ *   defined by what it does to the light.
+ * - The drop moves like a liquid (scripts/island.ts): pressed, it lifts and swells; it travels
+ *   slowly, its leading edge first, stretching and thinning on the way and drawing together
+ *   as it arrives; dragged, it follows the finger. Between pages it carries on from where it
+ *   was. A glint on its rim faces the pointer.
+ * - Pointing at the island makes it a little larger, so it is easier to hit.
+ */
+import { rooms, type RoomKey } from '~/lib/content';
+import { site } from '~/site.config';
+
+interface Props {
+  current: RoomKey | null;
+}
+
+const { current } = Astro.props;
+// A slot passed conditionally still "exists"; only show the context group when it has content.
+const context = Astro.slots.has('context') ? (await Astro.slots.render('context')).trim() : '';
+---
+
+<nav class="island" id="island" aria-label="Main" data-island>
+  <div class="rooms-wrap" data-rooms>
+    <ul role="list" class="rooms">
+      {
+        rooms.map((room, i) => (
+          <li>
+            <a
+              href={room.href}
+              class:list={['room', { home: room.key === 'home' }]}
+              aria-current={room.key === current ? 'page' : undefined}
+              data-room={room.key}
+              data-index={i}
+            >
+              {room.key === 'home' ? (
+                <span class="text">
+                  <span class="dotslash" aria-hidden="true">
+                    ./
+                  </span>
+                  {site.shortName}
+                  <span class="sr-only"> (home)</span>
+                </span>
+              ) : (
+                <span class="text">
+                  <span class="slash" aria-hidden="true">
+                    /
+                  </span>
+                  {room.label}
+                </span>
+              )}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    {/* The lens: a drop of glass that is a window onto a magnified copy of the labels, so the
+        room under it is seen through the glass rather than painted over. Positioned by its two
+        edges (--ll, --lr), which is what lets it stretch like liquid as it moves. */}
+    {
+      current && (
+        <span class="lens" aria-hidden="true" data-lens>
+          <span class="lens-glass">
+            <span class="lens-row">
+              {rooms.map((room) => (
+                <span class:list={['room-clone', { home: room.key === 'home' }]}>
+                  {room.key === 'home' ? (
+                    <span class="text">
+                      <span class="dotslash">./</span>
+                      {site.shortName}
+                    </span>
+                  ) : (
+                    <span class="text">
+                      <span class="slash">/</span>
+                      {room.label}
+                    </span>
+                  )}
+                </span>
+              ))}
+            </span>
+          </span>
+          <span class="lens-glint"></span>
+        </span>
+      )
+    }
+  </div>
+  {
+    context && (
+      <div class="context" data-island-context>
+        <span class="sep" aria-hidden="true" />
+        <Fragment set:html={context} />
+      </div>
+    )
+  }
+  {/* The glass (scripts/glass.ts, after liquid-glass and liquid-glass-react): a map of how far
+      each point looks inwards. The bar's filter bends the page behind it (a backdrop filter,
+      one pass: it is re-rendered whenever the page moves behind it). The drop's bends its
+      magnified labels three times (red, green and blue by slightly different amounts) and
+      recombines them, so its rim splits colour a little. */}
+  <svg class="glass-defs" aria-hidden="true" focusable="false" width="0" height="0">
+    <filter id="glass-bar" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" data-filter="bar">
+      <feImage x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"></feImage>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+    </filter>
+    <filter id="glass-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" data-filter="lens">
+      <feImage x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"></feImage>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="dr"></feDisplacementMap>
+      <feColorMatrix in="dr" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"></feColorMatrix>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="dg"></feDisplacementMap>
+      <feColorMatrix in="dg" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"></feColorMatrix>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="db"></feDisplacementMap>
+      <feColorMatrix in="db" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"></feColorMatrix>
+      <feBlend in="g" in2="b" mode="screen" result="gb"></feBlend>
+      <feBlend in="r" in2="gb" mode="screen"></feBlend>
+    </filter>
+  </svg>
+</nav>
+
+<script>
+  import { initIsland } from '~/scripts/island';
+  initIsland();
+</script>
+
+<style>
+  .island {
+    view-transition-name: island;
+    position: fixed;
+    z-index: 50;
+    left: 50%;
+    bottom: max(var(--s-5), env(safe-area-inset-bottom));
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    display: flex;
+    align-items: center;
+    max-width: calc(100vw - 2 * var(--s-3));
+    padding: 5px;
+    border-radius: 999px;
+    /* Clear glass with the faintest lift of light, so it reads even over black. No border: the
+       edge is where the glass bends the page (Chromium), and a soft shadow beneath. */
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.035));
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    backdrop-filter: blur(14px) saturate(1.6);
+    box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.9);
+    font-size: var(--text-sm);
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+    touch-action: pan-y;
+    transition: scale 620ms var(--ease-spring);
+  }
+
+  /* Refraction, once scripts/island.ts has drawn the map for the island's size. */
+  :global(html.refract) .island:global([data-glass]) {
+    backdrop-filter: url(#glass-bar) blur(8px) saturate(1.6) brightness(1.05);
+  }
+
+  /* Pointing at it (or tabbing into it) makes it larger and easier to hit. `held` carries
+     that state across a page change, until the pointer moves (scripts/island.ts). */
+  @media (hover: hover) and (pointer: fine) {
+    .island:hover,
+    .island:global(.held) {
+      scale: 1.08;
+    }
+  }
+
+  .island:focus-within,
+  .island:global(.dragging) {
+    scale: 1.08;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .island {
+      transition: none;
+    }
+  }
+
+  /* The island arrives once per session, rising on a spring. */
+  :global(html:not(.returning)) .island {
+    animation: island-in 900ms var(--ease-spring) 420ms both;
+  }
+
+  @keyframes island-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(28px * var(--motion))) scale(0.94);
+    }
+  }
+
+  .rooms-wrap {
+    position: relative;
+    --cl: -1px;
+    --cr: -1px;
+  }
+
+  /* The labels under the drop are seen only through it (magnified, in its own copy), so the
+     ones in the bar are cut away exactly where it is (--cl, --cr: its edges, set per frame). */
+  .rooms {
+    display: flex;
+    align-items: center;
+    -webkit-mask-image: linear-gradient(to right, #000 var(--cl), transparent var(--cl), transparent var(--cr), #000 var(--cr));
+    mask-image: linear-gradient(to right, #000 var(--cl), transparent var(--cl), transparent var(--cr), #000 var(--cr));
+  }
+
+  .room,
+  .room-clone {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.8rem 0 0.62rem;
+    border-radius: 999px;
+  }
+
+  .room.home,
+  .room-clone.home {
+    padding-left: 0.85rem;
+  }
+
+  .room {
+    position: relative;
+    color: color-mix(in srgb, var(--fg-2) 82%, var(--bg));
+    -webkit-user-drag: none;
+    user-select: none;
+    transition:
+      color var(--dur-1) ease-out,
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  /* Without scripts there is no drop: the current room gets a quiet pill instead. */
+  :global(html:not(.js)) .room[aria-current] {
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .text {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .room:hover {
+    color: var(--fg-1);
+    background: rgb(255 255 255 / 0.035);
+  }
+
+  .room[aria-current] {
+    color: var(--ink);
+    background: none;
+  }
+
+  .dotslash {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    color: var(--fg-3);
+    letter-spacing: -0.04em;
+    margin-right: 0.12em;
+  }
+
+  /* The path: the current room carries the slash, as in "./Amogh /Projects". Every room keeps the
+     slash's place, so nothing shifts when it moves. */
+  .slash {
+    display: inline-block;
+    width: 0.62em;
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    color: var(--fg-3);
+    opacity: 0;
+    transform: translateX(calc(-4px * var(--motion)));
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-3) var(--ease-spring);
+  }
+
+  .room[aria-current] .slash,
+  .room:global(.target) .slash {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The drop: glass over the current room. Its edges (--ll, --lr), how far it has lifted
+     (--lift) and how much it has thinned in flight (--sy) come from scripts/island.ts, frame
+     by frame while it moves. Through it, a copy of the labels: magnified as it lifts, bent at
+     its rim. */
+  @property --ll {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  @property --lr {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  @property --gx {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 50%;
+  }
+
+  @property --gy {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 0%;
+  }
+
+  .lens {
+    --lift: 1;
+    --sy: 1;
+    --clear: 0;
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    left: var(--ll);
+    width: calc(var(--lr) - var(--ll));
+    border-radius: 999px;
+    transform: scale(var(--lift)) scaleY(var(--sy));
+    /* Lighter glass at rest; clearer as it lifts. */
+    background: rgb(255 255 255 / calc(0.11 - 0.07 * var(--clear)));
+    box-shadow: 0 calc(4px + 8px * var(--clear)) calc(12px + 14px * var(--clear)) calc(-6px - 2px * var(--clear)) rgb(0 0 0 / 0.75);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+
+  .lens:global([data-ready]) {
+    opacity: 1;
+  }
+
+  :global(html:not(.js)) .lens {
+    display: none;
+  }
+
+  /* Keyboard focus on the current room shows on the drop (the room itself is under it). */
+  .rooms-wrap:has(.room[aria-current]:focus-visible) .lens {
+    outline: 1.5px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .lens-glass {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  /* The drop bends and splits colour only while it is lifted (pressed, dragged or travelling):
+     at rest it is flat glass, which also spares the browser re-rendering the filter every time
+     the island so much as scales. */
+  :global(html.refract) .island:global([data-glass]) .lens:global([data-lifted]) .lens-glass {
+    filter: url(#glass-lens);
+  }
+
+  .lens-row {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--ll));
+    display: flex;
+    align-items: center;
+    color: var(--ink);
+  }
+
+  .room-clone .text {
+    text-shadow: 0 0 10px rgb(255 255 255 / 0.1);
+  }
+
+  .room-clone .slash,
+  .room-clone .dotslash {
+    opacity: 1;
+    transform: none;
+    color: var(--fg-2);
+  }
+
+  /* The glint: light caught on the rim where it faces the pointer (--gx, --gy, set by
+     scripts/island.ts as the pointer moves), a fainter one opposite, and a soft brightening
+     of the glass on the lit side. Without a pointer it rests at the top. */
+  .lens-glint,
+  .lens::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .lens-glint {
+    z-index: 3;
+    padding: 1px;
+    background:
+      radial-gradient(24% 58% at var(--gx) var(--gy), rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 100%),
+      radial-gradient(16% 40% at calc(100% - var(--gx)) calc(100% - var(--gy)), rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 100%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    mix-blend-mode: screen;
+    transition:
+      --gx 160ms linear,
+      --gy 160ms linear;
+  }
+
+  .lens::after {
+    content: '';
+    z-index: 1;
+    background: radial-gradient(55% 100% at var(--gx) var(--gy), rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 70%);
+    mix-blend-mode: screen;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lens-glint {
+      transition: none;
+    }
+  }
+
+  .glass-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .context {
+    display: flex;
+    align-items: center;
+  }
+
+  .sep {
+    width: 1px;
+    height: 1.1rem;
+    margin: 0 var(--s-2);
+    background: var(--line-2);
+  }
+
+  /* Narrow screens: page controls (the context group) move into the page itself. They are
+     script-driven, so without JavaScript the group is not shown at all. */
+  @media (max-width: 48rem) {
+    .context {
+      display: none;
+    }
+  }
+
+  :global(html:not(.js)) .context {
+    display: none;
+  }
+
+  /* Phones: tighter. */
+  @media (max-width: 34rem) {
+    .island {
+      font-size: 0.8125rem;
+      padding: 4px;
+    }
+
+    .room,
+    .room-clone {
+      padding: 0 0.55rem 0 0.42rem;
+      min-height: 2.5rem;
+    }
+  }
+
+  @media (max-width: 22rem) {
+    .room,
+    .room-clone {
+      padding: 0 0.42rem 0 0.32rem;
+    }
+
+    .dotslash {
+      display: none;
+    }
+  }
+</style>

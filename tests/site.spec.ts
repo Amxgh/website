@@ -1,0 +1,251 @@
+import { expect, test } from '@playwright/test';
+import { ROOMS, STATES } from './rooms';
+
+test.describe('five rooms', () => {
+  test('the island lists exactly the five rooms and marks the current one', async ({ page }) => {
+    for (const room of ROOMS) {
+      await page.goto(room.path);
+      const island = page.getByRole('navigation', { name: 'Main' });
+      const links = island.locator('a[data-room]');
+      await expect(links).toHaveCount(5);
+      expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(ROOMS.map((r) => r.path));
+      const current = island.locator('a[aria-current="page"]');
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveAttribute('data-room', room.key);
+      // One drop of glass sits on the current room; the island holds rooms only (no email).
+      await expect(island.locator('[data-lens]')).toHaveCount(1);
+      await expect(island.locator('.copy, [data-copy]')).toHaveCount(0);
+      // Home is always one step away: the island's first item ("./Amogh"), and "~" in the corner.
+      await expect(island.getByRole('link', { name: 'Amogh (home)' })).toHaveAttribute('href', '/');
+      await expect(page.locator('.tl a.home')).toHaveAttribute('href', '/');
+      // The corner is a path to where you are; the name is not repeated there.
+      if (room.key !== 'home') await expect(page.locator('.tl')).toContainText(`/${room.key}`);
+      await expect(page.locator('.tl')).not.toContainText('Modgekar');
+    }
+  });
+
+  test('every room loads directly and survives a refresh; nothing else is published', async ({ page, request }) => {
+    for (const room of ROOMS) {
+      expect((await page.goto(room.path))?.status(), room.path).toBe(200);
+      expect((await page.reload())?.status(), `${room.path} reloaded`).toBe(200);
+    }
+    for (const gone of ['/writing/', '/projects/red-blue-nim/', '/photos/fixture-01/', '/research/waam-decision-support/', '/uses/', '/now/']) {
+      expect((await request.get(gone)).status(), gone).toBe(404);
+    }
+  });
+
+  test('the sitemap lists the five rooms and nothing else', async ({ request }) => {
+    const index = await (await request.get('/sitemap-index.xml')).text();
+    const sitemaps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
+    const locs: string[] = [];
+    for (const path of sitemaps) {
+      const xml = await (await request.get(path)).text();
+      locs.push(...[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname));
+    }
+    expect(locs.sort()).toEqual(ROOMS.map((r) => r.path).sort());
+  });
+
+  test('moving between rooms keeps history: Back and Forward work', async ({ page }) => {
+    await page.goto('/');
+    const island = page.getByRole('navigation', { name: 'Main' });
+    await island.getByRole('link', { name: 'Projects', exact: true }).click();
+    await expect(page).toHaveURL(/\/projects\/$/);
+    await island.getByRole('link', { name: 'Photos', exact: true }).click();
+    await expect(page).toHaveURL(/\/photos\/$/);
+    await expect(island.locator('a[aria-current="page"]')).toHaveAttribute('data-room', 'photos');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/projects\/$/);
+    await expect(island.locator('a[aria-current="page"]')).toHaveAttribute('data-room', 'projects');
+    await page.goForward();
+    await expect(page).toHaveURL(/\/photos\/$/);
+  });
+
+  test('unknown addresses get the not-found page, with a suggestion', async ({ page }) => {
+    const response = await page.goto('/projetcs/');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not found');
+    await expect(page.locator('[data-suggestion-link]')).toHaveAttribute('href', '/projects/');
+    await expect(page.locator('[data-suggestion]')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  });
+
+  test('the skip link moves focus to the main content', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.skip-link')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main')).toBeFocused();
+  });
+
+  test('external links only point at verified destinations, and open in a new tab', async ({ page }) => {
+    const allowed = ['github.com', 'www.linkedin.com'];
+    for (const room of ROOMS) {
+      await page.goto(room.path);
+      const links = await page.locator('a[href^="http"]').evaluateAll((as) =>
+        (as as HTMLAnchorElement[]).map((a) => ({ href: a.href, target: a.target, rel: a.rel })),
+      );
+      for (const link of links) {
+        expect(allowed, `${room.path}: ${link.href}`).toContain(new URL(link.href).hostname);
+        expect(link.target, `${room.path}: ${link.href}`).toBe('_blank');
+        expect(link.rel, `${room.path}: ${link.href}`).toContain('noopener');
+      }
+    }
+  });
+
+  test('a firm sideways swipe on a touchpad moves to the next room', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.mouse.move(700, 450);
+    // A firm flick, delivered as one movement so a busy machine cannot slow it down. (A single
+    // tilt of a mouse wheel, about 120, is not enough on its own.)
+    await page.mouse.wheel(240, 0);
+    await expect(page).toHaveURL(/\/research\/$/);
+    await expect(page.getByRole('navigation', { name: 'Main' }).locator('a[aria-current="page"]')).toHaveAttribute('data-room', 'research');
+    // Back still works as for any navigation.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/projects\/$/);
+  });
+
+  test('swiping past the last room goes nowhere', async ({ page }) => {
+    await page.goto('/about/');
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(240, 0);
+    await page.waitForTimeout(600);
+    await expect(page).toHaveURL(/\/about\/$/);
+  });
+
+  test('gentle or diagonal scrolling never changes room', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(120, 0); // one tilt of a mouse wheel
+    await page.waitForTimeout(400);
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(30, 60);
+    await page.waitForTimeout(600);
+    await expect(page).toHaveURL(/\/projects\/$/);
+  });
+});
+
+test.describe('the island', () => {
+  test('is glass without a border, and the glint on its drop faces the pointer', async ({ page }) => {
+    await page.goto('/projects/');
+    const island = page.locator('[data-island]');
+    const lens = page.locator('[data-lens]');
+    await expect(lens).toHaveAttribute('data-ready', '');
+    // No rim lines: no inset rings, no outer ring, no drawn border.
+    const look = await island.evaluate((el) => ({
+      shadow: getComputedStyle(el).boxShadow,
+      before: getComputedStyle(el, '::before').content,
+      border: getComputedStyle(el).borderTopWidth,
+    }));
+    expect(look.shadow).not.toContain('inset');
+    expect(look.shadow.match(/rgba?\(/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    expect(look.before).toBe('none');
+    expect(look.border).toBe('0px');
+    const glint = () => lens.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--gx')));
+    const box = (await lens.boundingBox())!;
+    await page.mouse.move(box.x - 300, box.y + box.height / 2);
+    await expect.poll(glint).toBeLessThan(15);
+    await page.mouse.move(box.x + box.width + 300, box.y + box.height / 2);
+    await expect.poll(glint).toBeGreaterThan(85);
+  });
+
+  test('pressed, the drop lifts and swells; let go, it settles back', async ({ page }) => {
+    await page.goto('/projects/');
+    const lens = page.locator('[data-lens]');
+    await expect(lens).toHaveAttribute('data-ready', '');
+    const lift = () => lens.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--lift')) || 1);
+    const box = (await lens.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect.poll(lift).toBeGreaterThan(1.12);
+    await page.mouse.up();
+    await expect.poll(lift, { timeout: 4000 }).toBeLessThan(1.005);
+    await expect(page).toHaveURL(/\/projects\/$/);
+  });
+});
+
+test.describe('layout', () => {
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+    test(`no horizontal overflow at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of [...ROOMS.map((r) => r.path), ...STATES]) {
+        await page.goto(path);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+
+  test('headings outrank the text beneath them', async ({ page }) => {
+    await page.goto('/projects/');
+    const size = (sel: string) => page.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const h1 = await size('h1');
+    const h2 = await size('h2.group-head');
+    const entry = await size('.row .t');
+    expect(h1).toBeGreaterThan(h2);
+    expect(h2).toBeGreaterThan(entry);
+  });
+
+  test('custom text selection colours are applied', async ({ page }) => {
+    await page.goto('/');
+    const selection = await page.evaluate(() => {
+      for (const sheet of document.styleSheets) {
+        for (const rule of sheet.cssRules) if (rule.cssText.startsWith('::selection')) return rule.cssText;
+      }
+      return null;
+    });
+    expect(selection).toContain('background');
+  });
+});
+
+test.describe('motion', () => {
+  test('nothing animates while idle', async ({ page }) => {
+    test.setTimeout(90_000);
+    const running = () =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter((a) => a.playState === 'running')
+          .map((a) => (a as CSSAnimation).animationName || a.id || 'animation'),
+      );
+    for (const room of ROOMS) {
+      await page.goto(room.path);
+      await page.mouse.move(5, 5);
+      // Arrivals finish (the longest, the research pulse, ends ~3.7 s in)...
+      await expect.poll(running, { timeout: 10_000, message: room.path }).toEqual([]);
+      // ...and nothing starts again on its own.
+      await page.waitForTimeout(2000);
+      expect(await running(), room.path).toEqual([]);
+    }
+  });
+
+  test('reduced motion: no reveals, no camera, perspective changes are instant', async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto('/projects/');
+    await expect(page.locator('html')).not.toHaveClass(/decode-pending/);
+    expect(await page.locator('.decode-fx').count()).toBe(0);
+    await page.goto('/');
+    expect(await page.locator('.name .ch').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    await page.goto('/photos/');
+    // No close-up and no drifting: the wall scrolls with the page.
+    await expect(page.locator('[data-photos]')).toHaveAttribute('data-still', '');
+    await expect(page.locator('.hero')).toHaveCount(0);
+    await expect(page.locator('[data-photos]')).toHaveAttribute('data-mode', 'wall');
+    await context.close();
+  });
+});
+
+test.describe('swiping on a phone @mobile', () => {
+  test('a firm swipe with a finger moves between rooms', async ({ page }) => {
+    await page.goto('/research/');
+    await page.waitForTimeout(400);
+    const cdp = await page.context().newCDPSession(page);
+    const y = 300;
+    // A quick flick: few events, so the gesture stays fast even on a busy machine.
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 330, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 230, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 120, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page).toHaveURL(/\/photos\/$/);
+  });
+});

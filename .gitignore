@@ -1,1 +1,37 @@
+# Dependencies and build output
+node_modules/
+dist/
+.fixture-dist/
+.astro/
+
+# Generated development fixtures (never deployed; recreated by `npm run fixtures`)
+fixtures/
+
+# Photo originals may carry GPS and other EXIF data.
+# Only the sanitised copies written to src/content/photos/ are committed.
+photos-inbox/
+
+# Test and tooling artefacts
+test-results/
+playwright-report/
+.lighthouse/
+
+# Private source material must never enter this public repository (see docs/CONTENT.md).
+candidate_details*.json
+
+# Local environment and tooling
+.env
+.env.*
 .vscode/settings.json
+.idea/
+.claude/
+
+# Operating system and log files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tsbuildinfo
+
+# Design review artefacts: screenshots, frame sequences, recordings, concept prototypes (local only)
+design-review/

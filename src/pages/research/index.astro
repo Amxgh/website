@@ -1,0 +1,314 @@
+---
+/**
+ * Research: threads, each told as its own chapter.
+ *
+ * The room opens with an index of threads (built to hold several), then one chapter per
+ * thread. A thread with a hand-built story (src/components/research/) is told with it; the
+ * WAAM thread is a scroll story; others use the standard chapter layout below. Confidential
+ * work is described at a high level only and says so.
+ *
+ * Always present in navigation; with no threads it says so plainly.
+ */
+import Base from '~/layouts/Base.astro';
+import Icon from '~/components/Icon.astro';
+import WaamStory from '~/components/research/WaamStory.astro';
+import { getProjects, getResearch } from '~/lib/content';
+import { formatMonth, formatYears, pad2 } from '~/lib/format';
+import { publicationStatus } from '~/lib/taxonomy';
+
+const [{ entries, publications }, projects] = await Promise.all([getResearch(), getProjects()]);
+const relatedTo = (ids: string[]) => projects.filter((p) => ids.includes(p.id));
+type Status = (typeof entries)[number]['data']['status'];
+const statusLabel: Record<Status, string> = { ongoing: 'Ongoing', 'under-review': 'Publication under review', completed: 'Completed' };
+const count = (status: Status) => entries.filter((e) => e.data.status === status).length;
+const span = (e: (typeof entries)[number]) =>
+  e.data.status === 'ongoing' ? `Since ${formatMonth(e.data.start)}` : `${formatMonth(e.data.start)} – ${e.data.end ? formatMonth(e.data.end) : ''}`;
+// "1 thread · 1 under review": what is still moving, if anything.
+const moving = [count('ongoing') && `${count('ongoing')} ongoing`, count('under-review') && `${count('under-review')} under review`].filter(Boolean);
+const readout = entries.length ? [`${entries.length} thread${entries.length === 1 ? '' : 's'}`, ...moving].join(' · ') : 'Research';
+---
+
+<Base title="Research" room="research" description="Research threads, beginning with defect-aware decision support for wire arc additive manufacturing.">
+  <span slot="corner">{readout}</span>
+
+  <div class="page research">
+    <header class="head">
+      <h1 class="display title develop">Research</h1>
+      <p class="lede rise" style="--d: 260ms">
+        The questions I work on, one thread at a time, each told as a short story: the problem, how the work approaches it, and what I can share.
+      </p>
+    </header>
+
+    {
+      entries.length === 0 ? (
+        <p class="empty rise">No research is listed yet. This room will hold ongoing and completed threads as they are added.</p>
+      ) : (
+        <nav class="threads rise" style="--d: 380ms" aria-label="Research threads">
+          <p class="label">Threads</p>
+          <ol role="list">
+            {entries.map((t, i) => (
+              <li>
+                <a class="thread" href={`#${t.id}`}>
+                  <span class="n label">{pad2(i + 1)}</span>
+                  <span class="t">{t.data.title}</span>
+                  <span class="meta label">
+                    {t.data.status !== 'completed' && <span class="dot" aria-hidden="true" />}
+                    {statusLabel[t.data.status]} · {span(t)} · {t.data.affiliation}
+                  </span>
+                  <span class="go label" aria-hidden="true">
+                    Read <Icon name="arrow-right" size="1em" />
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+  </div>
+
+  {
+    entries.map((t, i) => (
+      <section class="chapter" id={t.id} aria-labelledby={`${t.id}-title`}>
+        <header class="chapter-head">
+          <p class="label">
+            Thread {pad2(i + 1)} · {statusLabel[t.data.status]} · {span(t)}
+          </p>
+          <h2 class="display chapter-title" id={`${t.id}-title`}>
+            {t.data.title}
+          </h2>
+          <dl class="chapter-meta">
+            <div>
+              <dt class="label">Role</dt>
+              <dd>{t.data.role}</dd>
+            </div>
+            <div>
+              <dt class="label">Where</dt>
+              <dd>
+                {t.data.affiliation}
+                {t.data.place && `, ${t.data.place}`}
+              </dd>
+            </div>
+          </dl>
+        </header>
+
+        {t.data.story === 'waam' ? (
+          <WaamStory entry={t} related={relatedTo(t.data.related)} />
+        ) : (
+          <div class="plain">
+            {t.data.problem && (
+              <section class="plain-part">
+                <p class="label">The problem</p>
+                <h3 class="display plain-title">{t.data.problem.title}</h3>
+                {t.data.problem.body.map((para) => (
+                  <p>{para}</p>
+                ))}
+              </section>
+            )}
+            {t.data.stages.map((s, k) => (
+              <section class="plain-part">
+                <p class="label">
+                  {pad2(k + 1)} · {s.name}
+                </p>
+                <h3 class="display plain-title">{s.title}</h3>
+                <p>{s.body}</p>
+              </section>
+            ))}
+            {t.data.closing && (
+              <section class="plain-part">
+                <p class="label">{t.data.confidential ? 'What I can share' : 'Where it stands'}</p>
+                <h3 class="display plain-title">{t.data.closing.title}</h3>
+                <p>{t.data.closing.body}</p>
+              </section>
+            )}
+          </div>
+        )}
+      </section>
+    ))
+  }
+
+  {
+    publications.length > 0 && (
+      <section class="page pubs" aria-labelledby="pubs">
+        <h2 id="pubs" class="label">
+          Publications
+        </h2>
+        <ol role="list">
+          {publications.map((p) => (
+            <li>
+              <span class="label">{p.data.year}</span>
+              <span>{p.data.title}</span>
+              <span class="label">
+                {p.data.venue}
+                {p.data.status !== 'published' && ` · ${publicationStatus[p.data.status]}`}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
+</Base>
+
+<script>
+  import { initStories } from '~/scripts/story';
+  initStories();
+</script>
+
+<style>
+  .research {
+    min-height: auto;
+    padding-bottom: var(--s-8);
+  }
+
+  .head {
+    margin-bottom: clamp(2.5rem, 7vh, 4.5rem);
+  }
+
+  .title {
+    font-size: var(--display-l);
+  }
+
+  .lede {
+    margin-top: var(--s-4);
+    max-width: 48ch;
+    font-size: var(--text-lg);
+  }
+
+  .empty {
+    max-width: 40ch;
+    font-size: var(--text-lg);
+    color: var(--fg-3);
+  }
+
+  /* ── The index of threads ── */
+  .threads .label {
+    margin-bottom: var(--s-3);
+  }
+
+  .thread {
+    display: grid;
+    grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      'n t go'
+      'n meta go';
+    align-items: baseline;
+    gap: var(--s-1) var(--s-4);
+    padding: var(--s-4) 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .thread .n {
+    grid-area: n;
+  }
+
+  .thread .t {
+    grid-area: t;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--display-s);
+    line-height: 1.15;
+    color: var(--ink);
+  }
+
+  .thread .meta {
+    grid-area: meta;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  .thread .go {
+    grid-area: go;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--fg-2);
+    transition:
+      color var(--dur-1) ease-out,
+      transform var(--dur-3) var(--ease-spring);
+  }
+
+  .thread:hover .go {
+    color: var(--ink);
+    transform: translateX(calc(4px * var(--motion)));
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* ── A chapter ── */
+  .chapter {
+    padding-top: var(--s-8);
+  }
+
+  .chapter-head {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-6) var(--edge) var(--s-7);
+    border-top: 1px solid var(--line);
+  }
+
+  .chapter-title {
+    font-size: var(--display-m);
+    line-height: 1.04;
+    max-width: 24ch;
+  }
+
+  .chapter-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-8);
+  }
+
+  .chapter-meta div {
+    display: grid;
+    gap: var(--s-1);
+  }
+
+  .chapter-meta dd {
+    margin: 0;
+    color: var(--fg-1);
+  }
+
+  .plain {
+    display: grid;
+    gap: var(--s-7);
+    padding: 0 var(--edge) var(--s-9);
+  }
+
+  .plain-part {
+    display: grid;
+    gap: var(--s-3);
+    max-width: 52rem;
+  }
+
+  .plain-title {
+    font-size: var(--display-s);
+  }
+
+  .pubs li {
+    display: grid;
+    grid-template-columns: 4rem 1fr auto;
+    gap: var(--s-4);
+    padding: var(--s-3) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  @media (max-width: 40rem) {
+    .thread {
+      grid-template-columns: 2rem minmax(0, 1fr);
+      grid-template-areas:
+        'n t'
+        'n meta'
+        'n go';
+    }
+  }
+</style>

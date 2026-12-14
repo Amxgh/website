@@ -1,0 +1,75 @@
+---
+/**
+ * Photos: always present. With photographs, the wall; without, a truthful empty frame.
+ * Development fixtures appear only when SITE_FIXTURES=1 and there are no real photographs
+ * yet, and never in production.
+ */
+import Base from '~/layouts/Base.astro';
+import Wall from '~/components/photos/Wall.astro';
+import { getPhotos } from '~/lib/content';
+import { toPhotoViews } from '~/lib/photos';
+
+const views = await toPhotoViews(await getPhotos());
+---
+
+<Base title="Photos" room="photos" description="Photographs on a wall, in a different order every visit.">
+  <span slot="corner">{views.length} {views.length === 1 ? 'photograph' : 'photographs'}</span>
+
+  {
+    views.length > 0 ? (
+      <Wall photos={views} />
+    ) : (
+      <section class="page empty" aria-labelledby="photos-title">
+        <h1 id="photos-title" class="display title develop">
+          Photographs
+        </h1>
+        <figure class="frame rise" style="--d: 320ms">
+          <div class="box" aria-hidden="true" />
+          <figcaption>
+            <p class="first">No photographs here yet.</p>
+            <p class="label">This room will hold a wall of photographs.</p>
+          </figcaption>
+        </figure>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .title {
+    font-size: var(--display-l);
+  }
+
+  .frame {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-5);
+    margin-top: clamp(2rem, 8vh, 5rem);
+  }
+
+  .box {
+    width: min(44rem, 100%);
+    aspect-ratio: 3 / 2;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-2);
+    border-radius: 4px;
+    background:
+      linear-gradient(var(--bg), var(--bg)) padding-box,
+      repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 14px) border-box;
+  }
+
+  figcaption {
+    display: grid;
+    gap: var(--s-2);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .first {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--display-s);
+    color: var(--ink);
+  }
+</style>
