@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - name: Build (production — never includes development fixtures)
+      - name: Build (production, never includes development fixtures)
         run: npm run build
         env:
           SITE_FIXTURES: '0'
