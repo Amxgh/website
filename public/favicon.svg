@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- "./" — the mark from the original site. The dot is the accent "you are here" mark. -->
+  <!-- "./", the mark from the original site. The dot is the accent "you are here" mark. -->
   <rect width="32" height="32" rx="7" fill="#0a0a0a"/>
   <circle cx="10.5" cy="21.5" r="2.6" fill="#91a4c2"/>
   <path d="M15.2 24.5 21.8 7.5" stroke="#d4d4d4" stroke-width="2.6" stroke-linecap="round"/>
