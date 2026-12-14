@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "version": "2.0.0",
-  "description": "Personal website of Amogh — amxgh.com",
+  "description": "Personal website of Amogh (amxgh.com)",
   "scripts": {
     "predev": "node scripts/make-fixtures.mjs",
     "dev": "astro dev",
