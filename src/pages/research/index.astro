@@ -3,7 +3,7 @@
  * Research: threads, each told as its own chapter.
  *
  * The room opens with an index of threads (built to hold several), then one chapter per
- * thread. A thread with a hand-built story (src/components/research/) is told with it — the
+ * thread. A thread with a hand-built story (src/components/research/) is told with it; the
  * WAAM thread is a scroll story; others use the standard chapter layout below. Confidential
  * work is described at a high level only and says so.
  *
@@ -28,14 +28,14 @@ const moving = [count('ongoing') && `${count('ongoing')} ongoing`, count('under-
 const readout = entries.length ? [`${entries.length} thread${entries.length === 1 ? '' : 's'}`, ...moving].join(' · ') : 'Research';
 ---
 
-<Base title="Research" room="research" description="Research threads — at present, defect-aware decision support for wire arc additive manufacturing.">
+<Base title="Research" room="research" description="Research threads, beginning with defect-aware decision support for wire arc additive manufacturing.">
   <span slot="corner">{readout}</span>
 
   <div class="page research">
     <header class="head">
       <h1 class="display title develop">Research</h1>
       <p class="lede rise" style="--d: 260ms">
-        The questions I work on, one thread at a time — each told as a short story: the problem, how the work approaches it, and what I can share.
+        The questions I work on, one thread at a time, each told as a short story: the problem, how the work approaches it, and what I can share.
       </p>
     </header>
 
