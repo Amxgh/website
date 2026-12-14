@@ -1,7 +1,4 @@
-# Builds the site and publishes dist/ to GitHub Pages.
-# One-time setup: repository Settings → Pages → Build and deployment → Source: "GitHub Actions".
-# (Until that is switched, Pages keeps serving the repository root, which no longer has a page.)
-name: Deploy
+name: Deploy Astro to GitHub Pages
 
 on:
   push:
@@ -13,28 +10,15 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - name: Build (production, never includes development fixtures)
-        run: npm run build
-        env:
-          SITE_FIXTURES: '0'
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install, build, and upload site
+        uses: withastro/action@v6
 
   deploy:
     needs: build
@@ -43,5 +27,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
