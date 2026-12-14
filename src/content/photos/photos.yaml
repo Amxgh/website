@@ -8,7 +8,7 @@
 #   title: Charles River, dusk          # optional
 #   caption: A sentence or two.         # optional
 #   date: 2026-11-02                    # optional
-#   location: Boston, MA                # optional — a place name, never coordinates
+#   location: Boston, MA                # optional: a place name, never coordinates
 #   series: Boston                      # optional grouping
 #   camera: …                           # optional, filled in from EXIF by `npm run photos`
 #   lens: …
