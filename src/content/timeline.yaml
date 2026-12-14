@@ -1,5 +1,5 @@
 # The About page's chronology. Source: the owner's private notes (education, experience) and the
-# Miscellaneous Guild Bot repository. Public-safe summaries only — no certificate links or phone numbers.
+# Miscellaneous Guild Bot repository. Public-safe summaries only: no certificate links or phone numbers.
 - id: northeastern
   track: study
   title: MS Computer Science
@@ -7,7 +7,7 @@
   place: Boston, MA
   start: 2026-09
   end: 2028-05
-  summary: Master of Science in Computer Science — expected May 2028.
+  summary: Master of Science in Computer Science, expected May 2028.
   details:
     - First-semester systems work includes a transparent checkpoint-restart for Linux, a Unix shell in C and recursive programs in RISC-V assembly.
 - id: uta
@@ -20,12 +20,12 @@
   summary: Honors Bachelor of Science in Computer Science and Bachelor of Arts in Physics, with a minor in mathematics.
 - id: uta-research
   track: research
-  title: Undergraduate Researcher — LLM Systems & NLP
+  title: Undergraduate Researcher, LLM Systems & NLP
   org: The University of Texas at Arlington
   place: Arlington, TX
   start: 2025-01
   end: 2026-05
-  summary: Decision support for wire arc additive manufacturing — from a detected weld defect to cited changes in the process.
+  summary: "Decision support for wire arc additive manufacturing: from a detected weld defect to cited changes in the process."
   details:
     - Connecting what a camera sees during a build with what published welding research says about fixing it.
     - A paper on the work is under review. It is confidential; the Research room tells its story at a high level.
@@ -36,7 +36,7 @@
   place: Dubai, UAE
   start: 2024-06
   end: 2024-07
-  summary: A nightly pipeline that pulls Azure DevOps activity into MySQL and measures it — down to the lines each commit changed.
+  summary: A nightly pipeline that pulls Azure DevOps activity into MySQL and measures it, down to the lines each commit changed.
   details:
     - Asynchronous ingestion with asyncio and aiohttp, retry and back-off for rate limits, and a time watermark plus commit checkpoints so every nightly run is restart-safe.
     - A normalised schema of projects, repositories, branches and commits behind per-developer and per-repository roll-ups and a leaderboard.
@@ -52,7 +52,7 @@
   place: Dubai, UAE
   start: 2023-07
   end: 2023-08
-  summary: An end-to-end Selenium regression suite for the booking flow — search, seat, payment, booking reference — across consumer and agent sites.
+  summary: An end-to-end Selenium regression suite for the booking flow (search, seat, payment, booking reference) across consumer and agent sites.
   details:
     - Headless Chrome with environment-configurable URLs; a screenshot is captured on every failure and published with the pipeline run.
     - The suite fans out across environments in Azure DevOps Pipelines.
@@ -62,8 +62,8 @@
 - id: guild-bot
   track: community
   title: Lead developer, Miscellaneous Guild Bot
-  org: Miscellaneous — a Hypixel guild
+  org: Miscellaneous, a Hypixel guild
   start: 2021-06
   end: present
-  summary: The guild's Discord bot — accounts, roles, analytics, tickets and moderation.
+  summary: "The guild's Discord bot: accounts, roles, analytics, tickets and moderation."
   project: miscellaneous-guild-bot
