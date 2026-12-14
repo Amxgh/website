@@ -1,5 +1,5 @@
 /*
- * Design tokens — "darkroom". Warm neutrals on black, one violet accent for state.
+ * Design tokens for "darkroom". Warm neutrals on black, one violet accent for state.
  * Reasoning: docs/DESIGN.md. Contrast ratios are against #000.
  */
 :root {
@@ -13,13 +13,13 @@
   --line: #1f1d1a; /* hairlines */
   --line-2: #2e2a26; /* rules that need to be seen */
 
-  --ink: #e6e0d6; /* display type: always thin and large — 16 : 1 */
-  --fg-1: #d2ccc2; /* headings, active labels — 13.2 : 1 */
-  --fg-2: #a9a49b; /* body — 8.5 : 1 */
-  --fg-3: #858078; /* metadata — 5.4 : 1 (5.0 on surface-1, 4.7 on surface-2) */
+  --ink: #e6e0d6; /* display type: always thin and large; 16 : 1 */
+  --fg-1: #d2ccc2; /* headings, active labels; 13.2 : 1 */
+  --fg-2: #a9a49b; /* body; 8.5 : 1 */
+  --fg-3: #858078; /* metadata; 5.4 : 1 (5.0 on surface-1, 4.7 on surface-2) */
   --fg-4: #4a4642; /* decoration only */
 
-  --accent: #8369ff; /* state only: copied, the pulse, "now", decoding glyphs — 5.4 : 1 (5.1 on surface-1) */
+  --accent: #8369ff; /* state only: copied, the pulse, "now", decoding glyphs; 5.4 : 1 (5.1 on surface-1) */
   --accent-soft: color-mix(in srgb, var(--accent) 22%, transparent);
   --selection-bg: #2c2566;
   --selection-fg: #f1eeff;
