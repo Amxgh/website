@@ -1,7 +1,7 @@
 ---
 # Source: the owner's private notes; github.com/MiscGuild/PlayerRecruiter (public).
 title: PlayerRecruiter
-summary: A local-first desktop tool that turns a Minecraft lobby into a recruiting shortlist — it reads the chat log, looks every player up through the Mojang and Hypixel APIs and sorts them into buckets worth acting on.
+summary: "A local-first desktop tool that turns a Minecraft lobby into a recruiting shortlist: it reads the chat log, looks every player up through the Mojang and Hypixel APIs and sorts them into buckets worth acting on."
 problem: Recruiting meant reading lobby chat by hand and looking players up one at a time. The tool turns unstructured chat into a filtered list of prospects.
 group: tools
 start: 2023
@@ -12,7 +12,7 @@ stack: [Python, CustomTkinter, aiohttp]
 highlights:
   - Finds player listings in the latest Minecraft chat log and normalises the usernames.
   - Enriches each player through the Mojang and Hypixel APIs and checks configurable thresholds.
-  - Shows candidates in buckets — meets requirements, guildless and meets requirements, errors — with copy-to-clipboard.
+  - Shows candidates in buckets (meets requirements, guildless and meets requirements, errors) with copy-to-clipboard.
 deeper:
   - title: From lobby to shortlist
     steps:
