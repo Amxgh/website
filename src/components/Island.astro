@@ -2,7 +2,7 @@
 /**
  * The island: the site's one navigation surface, floating at the bottom of every page.
  *
- * - It reads like a path: "./Amogh /Projects" — the current room carries the slash.
+ * - It reads like a path: "./Amogh /Projects". The current room carries the slash.
  * - It is liquid glass, after Apple's, adapted from two open-source recreations (credited with
  *   their licences in src/scripts/glass.ts): in Chromium the bar bends the page behind it at
  *   its rim, with a faint split of colour, and the drop over the current room magnifies the
@@ -45,7 +45,7 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
                     ./
                   </span>
                   {site.shortName}
-                  <span class="sr-only"> — home</span>
+                  <span class="sr-only"> (home)</span>
                 </span>
               ) : (
                 <span class="text">
@@ -101,7 +101,7 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
   {/* The glass (scripts/glass.ts, after liquid-glass and liquid-glass-react): a map of how far
       each point looks inwards. The bar's filter bends the page behind it (a backdrop filter,
       one pass: it is re-rendered whenever the page moves behind it). The drop's bends its
-      magnified labels three times — red, green and blue by slightly different amounts — and
+      magnified labels three times (red, green and blue by slightly different amounts) and
       recombines them, so its rim splits colour a little. */}
   <svg class="glass-defs" aria-hidden="true" focusable="false" width="0" height="0">
     <filter id="glass-bar" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" data-filter="bar">
@@ -259,7 +259,7 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
     margin-right: 0.12em;
   }
 
-  /* The path: the current room carries the slash — "./Amogh /Projects". Every room keeps the
+  /* The path: the current room carries the slash, as in "./Amogh /Projects". Every room keeps the
      slash's place, so nothing shifts when it moves. */
   .slash {
     display: inline-block;
@@ -282,7 +282,7 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
 
   /* The drop: glass over the current room. Its edges (--ll, --lr), how far it has lifted
      (--lift) and how much it has thinned in flight (--sy) come from scripts/island.ts, frame
-     by frame while it moves. Through it, a copy of the labels — magnified as it lifts, bent at
+     by frame while it moves. Through it, a copy of the labels: magnified as it lifts, bent at
      its rim. */
   @property --ll {
     syntax: '<length>';
