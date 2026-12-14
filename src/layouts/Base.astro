@@ -17,7 +17,7 @@ interface Props {
 }
 
 const { title, description = site.description, room, noindex = false, ogType = 'website' } = Astro.props;
-const fullTitle = title ? `${title} — ${site.name}` : site.name;
+const fullTitle = title ? `${title} · ${site.name}` : site.name;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const fixtureBuild = process.env.SITE_FIXTURES === '1';
 ---
@@ -117,7 +117,7 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
           const here = roomOf(location.href);
           const vt = event.viewTransition;
           if (vt && vt.types && from >= 0 && here >= 0 && from !== here) vt.types.add(here > from ? 'forward' : 'backward');
-          // Put the drop where it was in the page just left — mid-flight, if it was moving —
+          // Put the drop where it was in the page just left (mid-flight, if it was moving)
           // before first paint; scripts/island.ts carries it on to this room with the speed it
           // had (or, with nothing carried, it glides from the room the visitor came from).
           const island = document.getElementById('island');
