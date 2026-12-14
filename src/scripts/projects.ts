@@ -199,7 +199,7 @@ export function initProjects() {
   const show = (id: string | null) => {
     for (const [key, sheet] of sheets) sheet.toggleAttribute('data-open', key === id);
     current = id;
-    document.title = id ? `${titleOf(id)?.textContent?.trim()} — ${baseTitle}` : baseTitle;
+    document.title = id ? `${titleOf(id)?.textContent?.trim()} · ${baseTitle}` : baseTitle;
     updatePath();
   };
 
