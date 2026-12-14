@@ -1,7 +1,7 @@
 ---
 # Sources: the owner's private notes; github.com/Amxgh/ImageTransformations.
 title: Image transformation suite
-summary: The basic operations of image processing written by hand on the pixel array — colour-space conversion, crops, patch extraction, resizing, colour jitter and image pyramids — with no library doing the maths.
+summary: The basic operations of image processing written by hand on the pixel array (colour-space conversion, crops, patch extraction, resizing, colour jitter and image pyramids), with no library doing the maths.
 problem: Implement image manipulation and augmentation from first principles to validate the mathematics of colour-space conversion and spatial resampling.
 group: learning
 start: 2025
