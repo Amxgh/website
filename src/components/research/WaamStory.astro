@@ -1,0 +1,633 @@
+---
+/**
+ * The WAAM decision-support thread, told as a scroll story (scripts/story.ts drives it).
+ *
+ * Scrolling moves through pages: the problem and its field; the five stages of the system,
+ * with the pipeline bar docked at the top showing where you are; and a closing page that says
+ * the work is confidential and points to the closest public project. Each page has a
+ * schematic drawing that draws itself in — diagrams of ideas, never of the implementation.
+ *
+ * Without JavaScript (or on request for reduced motion) the pages simply follow one another.
+ */
+import type { CollectionEntry } from 'astro:content';
+import Icon from '~/components/Icon.astro';
+import { formatYears, pad2 } from '~/lib/format';
+
+interface Props {
+  entry: CollectionEntry<'research'>;
+  related: CollectionEntry<'projects'>[];
+}
+
+const { entry, related } = Astro.props;
+const { problem, stages, closing } = entry.data;
+const steps = 1 + stages.length + 1; // problem, stages, closing
+---
+
+<div class="story" data-story={entry.id} style={`--steps: ${steps}`}>
+  <div class="frame">
+    {/* The pipeline bar: low on the first page, docked at the top for the stages. */}
+    <div class="rail-wrap" data-rail aria-label="Stages">
+      <p class="rail-cap label">How a defect becomes a recommendation</p>
+      <div class="rail-box">
+        <span class="rail-line" aria-hidden="true"><span class="rail-fill" data-rail-fill></span></span>
+        <ol class="rail" role="list">
+        {
+          stages.map((s, i) => (
+            <li>
+              <button type="button" class="node" data-goto={i + 1} style={`--i: ${i}`}>
+                <span class="marker" aria-hidden="true" />
+                <span class="label n">{pad2(i + 1)}</span>
+                <span class="name">{s.name}</span>
+                <span class="sr-only">: go to this stage</span>
+              </button>
+            </li>
+          ))
+        }
+        </ol>
+      </div>
+    </div>
+
+    <div class="panes">
+      {
+        problem && (
+          <article class="pane" data-step="0" data-slug="problem" aria-labelledby={`${entry.id}-p0`}>
+            <div class="words">
+              <p class="kicker label">The problem</p>
+              <h3 class="display pane-title" id={`${entry.id}-p0`}>
+                {problem.title}
+              </h3>
+              {problem.body.map((para) => (
+                <p class="body">{para}</p>
+              ))}
+            </div>
+            <figure class="art" aria-hidden="true">
+              <svg viewBox="0 0 420 320" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                {/* Base plate and the layers built so far; the top layer is still being laid. */}
+                <rect class="draw" pathLength="1" x="40" y="268" width="340" height="12" rx="2" />
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <rect class="draw" pathLength="1" x="72" y={244 - i * 22} width="276" height="20" rx="10" style={`--k: ${i}`} />
+                ))}
+                <path class="draw" pathLength="1" d="M72 134 h150 a10 10 0 0 1 10 10 v0 a10 10 0 0 1 -10 10 h-150 a10 10 0 0 1 -10 -10 a10 10 0 0 1 10 -10z" style="--k: 5" />
+                {/* The torch, the wire and the arc. */}
+                <path class="draw" pathLength="1" d="M286 28 l-20 70 h18 l20 -70z" style="--k: 6" />
+                <path class="draw" pathLength="1" d="M275 98 l-30 30" style="--k: 7" />
+                <path class="draw accent" pathLength="1" d="M246 126 l-6 4 l6 3 l-7 4 l5 3" style="--k: 8" />
+                <circle class="glow" cx="238" cy="140" r="16" />
+              </svg>
+              <figcaption class="label">Layer upon layer, each one a weld</figcaption>
+            </figure>
+          </article>
+        )
+      }
+
+      {
+        stages.map((s, i) => (
+          <article class="pane" data-step={i + 1} data-slug={s.id} aria-labelledby={`${entry.id}-p${i + 1}`}>
+            <div class="words">
+              <p class="kicker label">
+                {pad2(i + 1)} / {pad2(stages.length)} · {s.name}
+              </p>
+              <h3 class="display pane-title" id={`${entry.id}-p${i + 1}`}>
+                {s.title}
+              </h3>
+              <p class="body">{s.body}</p>
+            </div>
+            <figure class="art" aria-hidden="true">
+              <svg viewBox="0 0 420 320" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                {s.id === 'detect' && (
+                  <>
+                    {[0, 1, 2, 3].map((k) => (
+                      <rect class="draw" pathLength="1" x="150" y={246 - k * 24} width="230" height="22" rx="11" style={`--k: ${k}`} />
+                    ))}
+                    <circle class="draw" pathLength="1" cx="262" cy="211" r="5" style="--k: 4" />
+                    <rect class="draw accent dashed" pathLength="1" x="244" y="193" width="36" height="36" rx="3" style="--k: 5" />
+                    <path class="draw accent" pathLength="1" d="M280 193 l22 -22 h52" style="--k: 6" />
+                    <text class="tag" x="306" y="166">defect</text>
+                    <path class="draw" pathLength="1" d="M40 60 h56 v40 h-56z M96 72 l16 -8 v32 l-16 -8" style="--k: 2" />
+                    <path class="draw dashed" pathLength="1" d="M112 80 L244 200 M112 80 L280 229" style="--k: 3" />
+                  </>
+                )}
+                {s.id === 'normalise' && (
+                  <>
+                    <g style="--k: 0">
+                      <rect class="draw" pathLength="1" x="30" y="40" width="120" height="52" rx="8" transform="rotate(-6 90 66)" />
+                      <path class="draw soft" pathLength="1" d="M48 60 h70 M48 74 h44" transform="rotate(-6 90 66)" />
+                    </g>
+                    <g style="--k: 1">
+                      <rect class="draw" pathLength="1" x="24" y="132" width="130" height="58" rx="8" />
+                      <path class="draw soft" pathLength="1" d="M42 152 h40 M42 166 h92 M42 178 h26" />
+                    </g>
+                    <g style="--k: 2">
+                      <rect class="draw" pathLength="1" x="34" y="230" width="112" height="50" rx="8" transform="rotate(5 90 255)" />
+                      <path class="draw soft" pathLength="1" d="M52 250 h60 M52 262 h76" transform="rotate(5 90 255)" />
+                    </g>
+                    <path class="draw dashed" pathLength="1" d="M156 66 C 210 70, 220 140, 262 156 M160 162 H 262 M152 252 C 210 248, 222 178, 262 170" style="--k: 3" />
+                    <rect class="draw accent" pathLength="1" x="266" y="104" width="128" height="120" rx="10" style="--k: 4" />
+                    {[0, 1, 2, 3].map((k) => (
+                      <path class="draw soft" pathLength="1" d={`M282 ${128 + k * 24} h26 M318 ${128 + k * 24} h58`} style={`--k: ${5 + k * 0.4}`} />
+                    ))}
+                  </>
+                )}
+                {s.id === 'retrieve' && (
+                  <>
+                    {[1, 2, 3].reverse().map((k) => (
+                      <rect class="draw paper" pathLength="1" x={90 + k * 26} y={40 + k * 10} width="170" height="220" rx="6" style={`--k: ${3 - k}`} />
+                    ))}
+                    <rect class="draw paper" pathLength="1" x="90" y="40" width="170" height="220" rx="6" style="--k: 3" />
+                    {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+                      <path class="draw soft" pathLength="1" d={`M108 ${70 + k * 20} h${k % 3 === 2 ? 90 : 134}`} style={`--k: ${3.5 + k * 0.15}`} />
+                    ))}
+                    <rect class="hl" x="104" y="102" width="142" height="12" rx="3" />
+                    <rect class="hl" x="104" y="162" width="100" height="12" rx="3" />
+                    <circle class="draw accent" pathLength="1" cx="236" cy="150" r="46" style="--k: 5" />
+                    <path class="draw accent" pathLength="1" d="M270 184 l44 44" style="--k: 6" />
+                  </>
+                )}
+                {s.id === 'extract' && (
+                  <>
+                    <rect class="draw" pathLength="1" x="30" y="60" width="140" height="200" rx="6" style="--k: 0" />
+                    {[0, 1, 2, 3, 4, 5, 6].map((k) => (
+                      <path class="draw soft" pathLength="1" d={`M46 ${88 + k * 22} h${k % 2 ? 84 : 108}`} style={`--k: ${0.5 + k * 0.15}`} />
+                    ))}
+                    <rect class="hl" x="42" y="104" width="112" height="12" rx="3" />
+                    <rect class="hl" x="42" y="170" width="96" height="12" rx="3" />
+                    <path class="draw dashed" pathLength="1" d="M172 110 C 210 110, 214 90, 236 86 M172 176 C 214 176, 214 200, 236 206" style="--k: 2" />
+                    {[0, 1, 2].map((k) => (
+                      <g style={`--k: ${3 + k * 0.6}`}>
+                        <rect class="draw" pathLength="1" x="240" y={58 + k * 76} width="150" height="58" rx="8" />
+                        <path class="draw soft" pathLength="1" d={`M256 ${80 + k * 76} h76 M256 ${96 + k * 76} h104`} />
+                        <text class="tag" x="352" y={78 + k * 76}>[{k + 1}]</text>
+                      </g>
+                    ))}
+                  </>
+                )}
+                {s.id === 'recommend' && (
+                  <>
+                    <rect class="draw" pathLength="1" x="40" y="54" width="250" height="200" rx="12" style="--k: 0" />
+                    {[0, 1, 2].map((k) => (
+                      <g style={`--k: ${1 + k * 0.6}`}>
+                        <path class="draw soft" pathLength="1" d={`M64 ${100 + k * 56} h200`} />
+                        <circle class="draw dashed" pathLength="1" cx={[110, 190, 150][k]} cy={100 + k * 56} r="8" />
+                        <circle class="draw accent" pathLength="1" cx={[150, 140, 196][k]} cy={100 + k * 56} r="8" />
+                        <text class="tag" x="272" y={104 + k * 56}>[{k + 1}]</text>
+                      </g>
+                    ))}
+                    <path class="draw" pathLength="1" d="M318 150 h70 a14 14 0 0 1 14 14 v36 a14 14 0 0 1 -14 14 h-40 l-14 14 v-14 h-16 a14 14 0 0 1 -14 -14 v-36 a14 14 0 0 1 14 -14z" style="--k: 3" />
+                    <text class="tag big" x="346" y="196">?</text>
+                  </>
+                )}
+              </svg>
+            </figure>
+          </article>
+        ))
+      }
+
+      {
+        closing && (
+          <article class="pane closing" data-step={steps - 1} data-slug="what-i-can-share" aria-labelledby={`${entry.id}-pc`}>
+            <div class="words">
+              <p class="kicker label">
+                <Icon name="lock" size="1.1em" /> What I can share
+              </p>
+              <h3 class="display pane-title" id={`${entry.id}-pc`}>
+                {closing.title}
+              </h3>
+              <p class="body">{closing.body}</p>
+              {related.length > 0 && (
+                <ul role="list" class="related">
+                  {related.map((p) => (
+                    <li>
+                      <a href={`/projects/#${p.id}`} class="related-link">
+                        <span class="related-meta label">
+                          Related project · {formatYears(p.data.start, p.data.end)}
+                        </span>
+                        <span class="related-title">{p.data.title}</span>
+                        <span class="related-summary">{p.data.summary}</span>
+                        <span class="related-go label">
+                          Open in Projects <Icon name="arrow-right" size="1em" />
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <figure class="art" aria-hidden="true">
+              <svg viewBox="0 0 420 320" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect class="draw" pathLength="1" x="150" y="140" width="120" height="100" rx="14" style="--k: 0" />
+                <path class="draw" pathLength="1" d="M172 140 v-26 a38 38 0 0 1 76 0 v26" style="--k: 1" />
+                <circle class="draw accent" pathLength="1" cx="210" cy="182" r="10" style="--k: 2" />
+                <path class="draw accent" pathLength="1" d="M210 192 v18" style="--k: 2.5" />
+              </svg>
+            </figure>
+          </article>
+        )
+      }
+    </div>
+
+    <p class="hint label" data-story-hint aria-hidden="true">Scroll</p>
+  </div>
+</div>
+
+<style>
+  /* ── List mode: the default, and what browsers without JavaScript get ── */
+  .story {
+    padding: 0 var(--edge);
+  }
+
+  .rail-wrap,
+  .hint {
+    display: none;
+  }
+
+  .pane {
+    display: grid;
+    gap: var(--s-6);
+    padding-block: var(--s-8);
+    border-top: 1px solid var(--line);
+  }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    color: var(--accent);
+  }
+
+  .pane-title {
+    margin-top: var(--s-3);
+    font-size: var(--display-m);
+    line-height: 1.02;
+    max-width: 16ch;
+  }
+
+  .body {
+    margin-top: var(--s-4);
+    max-width: 52ch;
+    font-size: var(--text-lg);
+    line-height: 1.65;
+    color: var(--fg-2);
+  }
+
+  .art {
+    color: var(--fg-3);
+    max-width: 28rem;
+  }
+
+  .art svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .art figcaption {
+    margin-top: var(--s-2);
+  }
+
+  .art .accent {
+    color: var(--accent);
+    stroke: var(--accent);
+  }
+
+  .art .soft {
+    stroke: var(--fg-4);
+  }
+
+  .art .paper {
+    fill: var(--bg);
+  }
+
+  .art .dashed {
+    stroke-dasharray: 0.02 0.02;
+  }
+
+  .art .hl {
+    fill: var(--accent-soft);
+    stroke: none;
+  }
+
+  .art .glow {
+    fill: var(--accent);
+    stroke: none;
+    opacity: 0.22;
+    filter: blur(6px);
+  }
+
+  .art .tag {
+    fill: var(--accent);
+    stroke: none;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .art .tag.big {
+    font-size: 30px;
+    fill: var(--fg-2);
+  }
+
+  .related {
+    margin-top: var(--s-6);
+  }
+
+  .related-link {
+    display: grid;
+    gap: var(--s-2);
+    max-width: 34rem;
+    padding: var(--s-5);
+    border: 1px solid var(--line-2);
+    border-radius: 16px;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .related-link:hover {
+    border-color: var(--fg-4);
+    background: var(--surface-1);
+  }
+
+  .related-title {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--display-s);
+    color: var(--ink);
+  }
+
+  .related-summary {
+    color: var(--fg-2);
+    font-size: var(--text-md);
+  }
+
+  .related-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--fg-1);
+  }
+
+  @media (min-width: 56rem) {
+    .pane {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  /* ── Story mode: with JavaScript, the pages turn as you scroll ── */
+  :global(html.js) .story {
+    position: relative;
+    height: calc(100svh + (var(--steps) - 1) * 80svh);
+    padding: 0;
+  }
+
+  :global(html.js) .frame {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  :global(html.js) .panes {
+    position: absolute;
+    inset: 0;
+  }
+
+  :global(html.js) .pane {
+    position: absolute;
+    inset: 9.5rem var(--edge) calc(var(--island-clear) + var(--s-3));
+    padding: 0;
+    border: 0;
+    align-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(calc(48px * var(--motion)));
+    filter: blur(8px);
+    transition:
+      opacity 420ms var(--ease-out),
+      transform 720ms var(--ease-out),
+      filter 520ms var(--ease-out);
+  }
+
+  /* Pages already read sit above; the next ones wait below. */
+  :global(html.js) .pane[data-before] {
+    transform: translateY(calc(-48px * var(--motion)));
+  }
+
+  :global(html.js) .pane[data-active] {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    filter: none;
+    transition-delay: 140ms;
+  }
+
+  /* The first page has more room: the bar waits low beneath it. */
+  :global(html.js) .pane[data-step='0'] {
+    inset-block: 5rem calc(var(--island-clear) + 8.5rem);
+  }
+
+  /* Drawings draw themselves on the page that shows them. */
+  :global(html.js) .art .draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 1200ms var(--ease-in-out) calc(260ms + var(--k, 0) * 110ms);
+  }
+
+  :global(html.js) .art .draw.dashed {
+    stroke-dasharray: 0.02 0.02;
+    stroke-dashoffset: 0;
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out) calc(260ms + var(--k, 0) * 110ms);
+  }
+
+  :global(html.js) .pane[data-active] .art .draw {
+    stroke-dashoffset: 0;
+  }
+
+  :global(html.js) .pane[data-active] .art .draw.dashed {
+    opacity: 1;
+  }
+
+  :global(html.js) .art .hl,
+  :global(html.js) .art .tag,
+  :global(html.js) .art .glow {
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out) 900ms;
+  }
+
+  :global(html.js) .pane[data-active] .art .hl,
+  :global(html.js) .pane[data-active] .art .tag {
+    opacity: 1;
+  }
+
+  :global(html.js) .pane[data-active] .art .glow {
+    opacity: 0.22;
+  }
+
+  /* The pipeline bar. */
+  :global(html.js) .rail-wrap {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    left: var(--edge);
+    right: var(--edge);
+    top: 3.6rem;
+    transition:
+      translate 820ms var(--ease-in-out),
+      opacity 420ms var(--ease-out);
+  }
+
+  :global(html.js) .story[data-step='0'] .rail-wrap {
+    translate: 0 calc(100svh - 3.6rem - var(--island-clear) - 7rem);
+  }
+
+  .rail-cap {
+    margin-bottom: var(--s-4);
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+
+  :global(html.js) .story:not([data-step='0']) .rail-cap {
+    opacity: 0;
+  }
+
+  .rail-box {
+    position: relative;
+  }
+
+  .rail {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .rail-line {
+    position: absolute;
+    left: 0;
+    right: 20%;
+    top: 9px;
+    height: 1px;
+    background: var(--line-2);
+  }
+
+  .rail-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(var(--fill, 0));
+  }
+
+  .node {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: var(--s-2);
+    padding: 0 var(--s-3) var(--s-2) 0;
+    text-align: left;
+    color: var(--fg-3);
+  }
+
+  .marker {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line-2);
+    display: grid;
+    place-items: center;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      transform var(--dur-3) var(--ease-spring);
+  }
+
+  .marker::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--fg-4);
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .name {
+    font-size: var(--text-md);
+    color: var(--fg-2);
+    transition: color var(--dur-2) var(--ease-out);
+  }
+
+  .node:hover .name {
+    color: var(--fg-1);
+  }
+
+  .node[data-lit] .marker::after {
+    background: var(--accent);
+  }
+
+  .node[data-current] .marker {
+    border-color: var(--accent);
+    transform: scale(1.15);
+  }
+
+  .node[data-current] .name {
+    color: var(--ink);
+  }
+
+  :global(html.js) .hint {
+    display: block;
+    position: absolute;
+    right: var(--edge);
+    bottom: calc(var(--island-clear) - var(--s-4));
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+
+  :global(html.js) .story[data-step]:not([data-step='0']) .hint {
+    opacity: 0;
+  }
+
+  /* Phones: the drawing sits above the words, both smaller. */
+  @media (max-width: 56rem) {
+    :global(html.js) .pane {
+      inset-block-start: 10.5rem;
+      align-content: start;
+      gap: var(--s-4);
+    }
+
+    :global(html.js) .pane[data-step='0'] {
+      inset-block: 4.5rem calc(var(--island-clear) + 6.5rem);
+    }
+
+    :global(html.js) .art {
+      order: -1;
+      max-width: min(18rem, 70vw);
+    }
+
+    .pane-title {
+      font-size: var(--display-s);
+    }
+
+    .body {
+      font-size: var(--text-md);
+      line-height: 1.6;
+    }
+
+    .name {
+      display: none;
+    }
+
+    .node[data-current] .name {
+      display: block;
+      position: absolute;
+      top: 100%;
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .pane,
+    :global(html.js) .rail-wrap,
+    :global(html.js) .art .draw,
+    :global(html.js) .art .hl,
+    :global(html.js) .art .tag,
+    :global(html.js) .art .glow {
+      transition: none;
+    }
+  }
+</style>
