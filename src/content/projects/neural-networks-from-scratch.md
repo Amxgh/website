@@ -3,7 +3,7 @@
 # The private notes date this March–April 2026; the repository was created in February 2025.
 # 2025 is used. See docs/VERIFICATION.md.
 title: Neural networks from scratch
-summary: Perceptrons and multi-layer networks built from nothing but NumPy and trained with stochastic gradient descent on UCI datasets — every forward pass, loss and gradient written by hand.
+summary: Perceptrons and multi-layer networks built from nothing but NumPy and trained with stochastic gradient descent on UCI datasets, with every forward pass, loss and gradient written by hand.
 problem: "Classify high-dimensional datasets without TensorFlow or PyTorch: the whole pipeline, from normalising the data to backpropagation, has to be implemented directly."
 group: learning
 start: 2025
