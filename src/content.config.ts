@@ -1,5 +1,5 @@
 /**
- * Content collections — everything the site publishes, validated at build time.
+ * Content collections: everything the site publishes, validated at build time.
  * Field-by-field documentation: docs/CONTENT.md.
  *
  * The facts here were curated from the owner's private notes (kept outside this repository) and public
@@ -204,7 +204,7 @@ const emptyLoader: Loader = { name: 'empty', load: async ({ store }) => store.cl
 const fixtureManifest = 'fixtures/photos/photos.yaml';
 const fixturesEnabled = process.env.SITE_FIXTURES === '1' && existsSync(fixtureManifest);
 if (process.env.SITE_FIXTURES === '1' && !fixturesEnabled) {
-  console.warn('[fixtures] SITE_FIXTURES=1 but no fixtures exist yet — run `npm run fixtures`.');
+  console.warn('[fixtures] SITE_FIXTURES=1 but no fixtures exist yet. Run `npm run fixtures`.');
 }
 const photoFixtures = defineCollection({
   loader: fixturesEnabled ? file(fixtureManifest) : emptyLoader,
