@@ -1,7 +1,7 @@
 ---
 # Sources: the owner's private notes; github.com/Amxgh/expense8puzzle.
 title: Expense 8-puzzle
-summary: "The 8-puzzle where every move costs the value of the tile you slide, solved by one search engine with seven strategies — from breadth-first search to A* — sharing a single graph-search loop."
+summary: "The 8-puzzle where every move costs the value of the tile you slide, solved by one search engine with seven strategies, from breadth-first search to A*, sharing a single graph-search loop."
 problem: The cheapest solution is not always the shortest. One agent has to solve the puzzle with many uninformed and informed strategies, track path costs and show its work.
 group: search
 start: 2025
