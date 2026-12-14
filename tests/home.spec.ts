@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('home', () => {
-  test('is a greeting: the name, one line and the way out — not a résumé', async ({ page }) => {
+  test('is a greeting: the name, one line and the way out, not a résumé', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Amogh Modgekar Desai');
     await expect(page.locator('main h2')).toHaveCount(0);
