@@ -11,7 +11,7 @@
  *   - applies its EXIF orientation, converts it to sRGB and limits the long edge to 3000px;
  *   - writes a copy with ALL embedded metadata removed (EXIF, GPS, XMP, IPTC, maker notes),
  *     then reads the copy back and refuses to continue if any metadata survived;
- *   - records only camera, lens, focal length, aperture, shutter speed, ISO and date —
+ *   - records only camera, lens, focal length, aperture, shutter speed, ISO and date,
  *     never location. Add a place name by hand if you want one shown;
  *   - appends an entry (as a draft, with a TODO alt) to the manifest, keeping its comments.
  *
@@ -67,7 +67,7 @@ function describeExposure(exif) {
 
 if (!existsSync(INBOX)) {
   mkdirSync(INBOX, { recursive: true });
-  console.log(`Created ${INBOX}/ — put original photographs there and run this again.`);
+  console.log(`Created ${INBOX}/. Put original photographs there and run this again.`);
   process.exit(0);
 }
 
@@ -89,7 +89,7 @@ for (const file of files) {
   const source = join(INBOX, file);
   let id = slugify(basename(file, extname(file)));
   if (existing.has(id)) {
-    console.log(`skip  ${file} — "${id}" is already in the manifest`);
+    console.log(`skip  ${file}: "${id}" is already in the manifest`);
     continue;
   }
   const exif = await exifr.parse(source, { tiff: true, exif: true, gps: false, xmp: false, iptc: false }).catch(() => null);
