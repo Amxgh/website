@@ -5,7 +5,7 @@
  *
  * - Opening a project (a row, a tile, or the loupe itself) grows the loupe into a large sheet.
  *   The sheet tells the story at one level; "Look closer" sections hold more for those who
- *   want it — a data model, a pipeline — one or two more clicks in, never on first open.
+ *   want it (a data model, a pipeline) one or two more clicks in, never on first open.
  * - Selecting an area focuses on it: its rows rearrange into a grid of tiles and the other
  *   areas step aside. "All areas" (or Escape, or Back) returns.
  * - Addresses: /projects/#<id> opens a project, /projects/?area=<key> focuses an area.
@@ -35,7 +35,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     <header class="head">
       <h1 class="display title develop">Projects</h1>
       <p class="lede rise" style="--d: 260ms">
-        Things I have built — close to the machine, close to the data, and for other people.
+        Things I have built: close to the machine, close to the data, and for other people.
       </p>
       <p class="cue label rise" style="--d: 420ms" data-cue>
         Select a project to open it<span class="cue-areas"> · select an area to see it on its own</span>
@@ -507,7 +507,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
   }
 
   /* The loupe is framed by crop marks, like a loupe laid on a contact sheet. It is a mirror of
-     the row under the pointer — clicking it opens that project — so the marks reach out when
+     the row under the pointer (clicking it opens that project), so the marks reach out when
      it is pointed at. */
   @media (min-width: 64rem) {
     .loupe {
@@ -1240,7 +1240,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
   /* Focusing an area: each of its projects travels from its row to its tile (staggered by
      the script), the heading grows into the area's title, and everything else cross-fades.
      Class selectors live in rules of their own, so a browser without them keeps the rest. */
-  /* In flight, a project is just its row — a title travelling to its tile; the tile develops
+  /* In flight, a project is just its row: a title travelling to its tile; the tile develops
      around it as it lands. */
   html.vt-area::view-transition-old(*.proj) {
     animation: sheet-fade-out 240ms linear 360ms both;
