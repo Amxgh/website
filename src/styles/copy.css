@@ -1,4 +1,4 @@
-/* Clipboard controls — see src/components/CopyButton.astro and src/scripts/copy.ts. */
+/* Clipboard controls. See src/components/CopyButton.astro and src/scripts/copy.ts. */
 
 /* Copying needs the script; without it a copy control would do nothing, so it is not shown. */
 html:not(.js) .copy {
