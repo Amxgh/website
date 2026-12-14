@@ -1,0 +1,353 @@
+---
+/**
+ * The photographs room: a wall of photographs (scripts/wall.ts) and the viewer that opens
+ * from it (Viewer.astro, scripts/viewer.ts).
+ *
+ * The markup is the wall without scripts: one list of every photograph as a plain masonry of
+ * CSS columns, each linking to its address (#<id>), which opens the viewer once scripts run.
+ * With scripts the list is shuffled and dealt into columns that drift as the page scrolls.
+ */
+import Viewer from './Viewer.astro';
+import type { PhotoView } from '~/lib/photos';
+
+interface Props {
+  photos: PhotoView[];
+}
+
+const { photos } = Astro.props;
+const fixtures = photos.filter((p) => p.fixture).length;
+// A column is a fifth to a half of the screen wide; the script replaces this with each
+// column's real width before the browser chooses a file.
+const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
+---
+
+<section class="photos" data-photos aria-labelledby="photos-title">
+  <div class="frame" data-frame>
+    <header class="head" data-head>
+      <div class="head-text" data-head-text>
+        <h1 id="photos-title" class="display title develop">Photographs</h1>
+        {
+          fixtures > 0 && (
+            <p class="fixture label rise" style="--d: 300ms" role="note">
+              {fixtures === photos.length ? 'All' : fixtures} frames are generated development fixtures, not photographs — never
+              published.
+            </p>
+          )
+        }
+        <p class="hint label rise" style="--d: 520ms" aria-hidden="true">
+          <span class="when-focus">Scroll to step back</span>
+          <span class="when-wall">Select a photograph to open it</span>
+        </p>
+      </div>
+    </header>
+
+    <ol class="tiles" data-tiles aria-label="Photographs">
+      {
+        photos.map((p) => (
+          <li class="tile" style={`--r:${p.ratio.toFixed(4)};--c:${p.color}`} data-tile>
+            <a
+              class="tile-link"
+              href={`#${p.id}`}
+              data-photo-link
+              data-id={p.id}
+              data-title={p.title ?? ''}
+              data-caption={p.caption ?? ''}
+              data-place={p.place ?? ''}
+              data-exposure={p.exposure ?? ''}
+            >
+              <img
+                class="tile-img"
+                src={p.src}
+                srcset={p.srcset}
+                sizes={sizes}
+                width={p.width}
+                height={p.height}
+                alt={p.alt}
+                loading="lazy"
+                decoding="async"
+                data-ratio={p.ratio}
+                onload="this.dataset.loaded=''"
+              />
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <script is:inline>
+      // Shuffle now, while the page is still arriving, so the close-up's photograph starts
+      // loading before the page's scripts do. scripts/wall.ts deals the wall in this order.
+      (function () {
+        var list = document.querySelector('[data-tiles]');
+        if (!list) return;
+        var ids = Array.prototype.map.call(list.querySelectorAll('[data-photo-link]'), function (a) {
+          return a.getAttribute('data-id');
+        });
+        for (var i = ids.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = ids[i];
+          ids[i] = ids[j];
+          ids[j] = t;
+        }
+        window.__wallOrder = ids;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash.length > 1) return;
+        var img = list.querySelector('[data-id="' + ids[0] + '"] img');
+        if (!img) return;
+        // Its smallest file: it develops out of a blur, and the sharp file follows.
+        var first = (img.getAttribute('srcset') || '').split(',')[0].trim().split(' ')[0] || img.getAttribute('src');
+        var pre = new Image();
+        pre.setAttribute('fetchpriority', 'high');
+        pre.src = first;
+        window.__wallHero = { id: ids[0], src: first };
+      })();
+    </script>
+    <div class="cols" data-cols></div>
+  </div>
+</section>
+
+<Viewer />
+
+<script is:inline>
+  // If the wall's script never runs, show the plain list after a moment rather than nothing.
+  setTimeout(function () {
+    var wall = document.querySelector('[data-photos]');
+    if (wall && !wall.hasAttribute('data-live')) wall.setAttribute('data-fallback', '');
+  }, 2500);
+</script>
+
+<script>
+  import { initWall } from '~/scripts/wall';
+  initWall();
+</script>
+
+<style>
+  .photos {
+    --gap: clamp(0.5rem, 0.85vw, 0.875rem);
+    position: relative;
+  }
+
+  .head {
+    padding: calc(var(--s-9) + var(--s-2)) var(--edge) var(--s-6);
+  }
+
+  .head-text {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .title {
+    font-size: var(--display-l);
+  }
+
+  .fixture {
+    margin-top: var(--s-3);
+    color: var(--accent);
+    max-width: 60ch;
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  .hint {
+    margin-top: var(--s-3);
+  }
+
+  .when-focus {
+    display: none;
+  }
+
+  .photos[data-mode='focus'] .when-focus {
+    display: inline;
+  }
+
+  .photos[data-mode='focus'] .when-wall {
+    display: none;
+  }
+
+  /* ── Without scripts (or until they run): a plain masonry ── */
+  .tiles {
+    columns: 4 11rem;
+    column-gap: var(--gap);
+    margin: 0;
+    padding: 0 var(--edge) calc(var(--island-clear) + var(--s-5));
+    list-style: none;
+  }
+
+  .tiles .tile {
+    break-inside: avoid;
+    margin-bottom: var(--gap);
+  }
+
+  :global(html.js) .photos:not([data-fallback]) .tiles {
+    display: none;
+  }
+
+  /* ── With scripts: a sticky frame, and the page is as tall as the wall travels ── */
+  .cols {
+    display: none;
+  }
+
+  .photos[data-live] {
+    height: calc(100svh + var(--range, 0px));
+  }
+
+  .photos[data-live] .frame {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+
+  /* The title sits behind the wall: the photographs scroll up over it while it drifts up more
+     slowly (scripts/wall.ts sets --rise). In the arrival close-up it stays in front of the
+     dimmed photographs pushed around it. */
+  .photos[data-live] .head {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 0;
+    pointer-events: none;
+    translate: 0 calc(-1 * var(--rise, 0px));
+  }
+
+  .photos[data-mode='focus'] .head {
+    z-index: 2;
+  }
+
+  .photos[data-live] .cols {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap);
+    padding-inline: var(--edge);
+  }
+
+  /* One column; the script sets its share of the width (--w), where its first photograph
+     starts (--top) and where it is drawn as the page scrolls (transform). */
+  .photos :global(.col) {
+    position: relative;
+    flex: var(--w, 1) 1 0;
+    min-width: 0;
+    display: grid;
+    gap: var(--gap);
+    margin: 0;
+    padding: var(--top, 0) 0 var(--island-clear);
+    list-style: none;
+    will-change: transform;
+  }
+
+  /* Reduced motion: the same wall, scrolling with the page; nothing drifts. */
+  .photos[data-still] {
+    height: auto;
+  }
+
+  .photos[data-still] .frame {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+
+  .photos[data-still] .head {
+    position: relative;
+    opacity: 1;
+    translate: none;
+    pointer-events: auto;
+  }
+
+  .photos[data-still] .cols {
+    position: relative;
+    inset: auto;
+  }
+
+  .photos[data-still] :global(.col) {
+    will-change: auto;
+  }
+
+  /* Until the script has dealt the wall it stays dark; then it develops. */
+  .photos[data-live]:not([data-staged]) .cols {
+    opacity: 0;
+  }
+
+  .photos[data-staged] .cols,
+  .photos[data-staged] :global(.hero) {
+    animation: expose 900ms var(--ease-out) backwards;
+  }
+
+  @keyframes expose {
+    from {
+      opacity: 0;
+      filter: blur(10px) brightness(1.5);
+    }
+  }
+
+  /* ── A photograph on the wall ── */
+  .tile {
+    margin: 0;
+  }
+
+  .tile-link {
+    position: relative;
+    display: block;
+    aspect-ratio: var(--r);
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--c);
+    cursor: zoom-in;
+    outline-offset: 3px;
+    transition: opacity 420ms var(--ease-out);
+  }
+
+  .tile-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition:
+      opacity 700ms var(--ease-out),
+      filter 900ms var(--ease-out),
+      scale 700ms var(--ease-out);
+  }
+
+  /* Each photograph develops once decoded: from its own average colour, through a soft
+     over-exposure, to sharp. Only when scripts can mark it as loaded. */
+  :global(html.js) .tile-img:not([data-loaded]) {
+    opacity: 0;
+    filter: blur(12px) brightness(1.6);
+  }
+
+  /* Under the pointer a photograph comes forward a little and the rest of the wall recedes. */
+  @media (hover: hover) and (pointer: fine) {
+    .tile-link:hover .tile-img {
+      scale: 1.035;
+    }
+
+    .photos :global(.cols:has(.tile-link:hover) .tile-link:not(:hover)) {
+      opacity: 0.72;
+    }
+  }
+
+  /* The arrival close-up: the photograph nearest the middle, large (placed by the script). */
+  .frame :global(.hero) {
+    position: absolute;
+    z-index: 1;
+    display: block;
+    object-fit: cover;
+    border-radius: 2px;
+    background: var(--c);
+    transform-origin: 0 0;
+    cursor: zoom-in;
+    transition:
+      opacity 800ms var(--ease-out),
+      filter 1000ms var(--ease-out);
+  }
+
+  .frame :global(.hero:not([data-loaded])) {
+    opacity: 0;
+    filter: blur(14px) brightness(1.6);
+  }
+
+  @media (max-width: 37.5rem) {
+    .head {
+      padding-bottom: var(--s-5);
+    }
+  }
+</style>
