@@ -14,7 +14,7 @@ the words, add a project or publish photographs.
 | Research | `src/content/research/<id>.md` | Research |
 | Publications | `src/content/publications.yaml` | Research (only when there are entries) |
 | Photographs | `src/content/photos/photos.yaml` + `src/content/photos/images/` | Photos |
-| Favicon, touch icon, CNAME | `public/` | — |
+| Favicon, touch icon, CNAME | `public/` | Not shown in a room |
 
 Every collection is validated when the site builds (`src/content.config.ts`). A missing or
 misspelled field fails the build, naming the file and the field.
@@ -56,7 +56,7 @@ Rules for future edits:
 Add `draft: true` to a project, research entry, publication or photograph to keep it out of
 the site.
 
-## Identity and contact — `src/site.config.ts`
+## Identity and contact (`src/site.config.ts`)
 
 ```ts
 name: 'Amogh Modgekar Desai',
@@ -74,11 +74,11 @@ The email address appears only on About, where the address itself is a copy cont
 copies it and "Copied" rolls in for a moment. Without JavaScript, About shows the address as
 text. Profiles always open the profile, in a new tab.
 
-## Home — `src/content/pages/home.md`
+## Home (`src/content/pages/home.md`)
 
 ```yaml
 lead: One or two lines under the name. Who you are and what you do, plainly.
-rooms:              # what each room holds — shown when its island link is pointed at
+rooms:              # what each room holds, shown when its island link is pointed at
   projects: …
   research: …
   photos: …
@@ -87,7 +87,7 @@ rooms:              # what each room holds — shown when its island link is poi
 
 Keep Home short. It is a greeting; everything else has a room.
 
-## About — `src/content/pages/about.md` and `src/content/timeline.yaml`
+## About (`src/content/pages/about.md` and `src/content/timeline.yaml`)
 
 `about.md`:
 
@@ -117,7 +117,7 @@ The axis spans whole years around the entries. "now" follows the visitor's clock
 a span after today (a degree that ends in the future) is drawn fainter, and an ongoing span
 fades towards "now". The entry selected first is the ongoing research entry.
 
-## Projects — `src/content/projects/<id>.md`
+## Projects (`src/content/projects/<id>.md`)
 
 The file name is the project's address: `unix-shell.md` → `/projects/#unix-shell`.
 
@@ -125,8 +125,8 @@ The file name is the project's address: `unix-shell.md` → `/projects/#unix-she
 ---
 # Sources: …
 title: A Unix shell in C
-summary: Two or three plain sentences (max 320 characters) — the loupe and the sheet lead with it.
-problem: optional — the problem it answers, shown when the project is opened.
+summary: Two or three plain sentences (max 320 characters). The loupe and the sheet lead with it.
+problem: optional. The problem it answers, shown when the project is opened.
 group: systems                   # systems | learning | tools | search (src/lib/taxonomy.ts)
 start: 2026                      # year
 end: present                     # a year or "present"; omit for single-year work
@@ -164,7 +164,7 @@ they want it. A data model describes what is stored, never the implementation. A
 in `src/lib/taxonomy.ts`; add a key there to create one, and it gets its own focused view at
 `/projects/?area=<key>`. Empty areas are not shown.
 
-## Research — `src/content/research/<id>.md`
+## Research (`src/content/research/<id>.md`)
 
 ```markdown
 ---
@@ -173,7 +173,7 @@ summary: The lede at the top of the room (max 320 characters).
 status: under-review             # ongoing | under-review (finished; its paper is under review) | completed
 start: 2025-01                   # YYYY-MM
 end: 2026-05                     # optional
-role: Undergraduate researcher — LLM systems and NLP
+role: Undergraduate researcher, LLM systems and NLP
 affiliation: The University of Texas at Arlington
 place: Arlington, TX             # optional
 story: waam                      # optional: a hand-built scroll story (see below)
@@ -204,7 +204,7 @@ says plainly that nothing is listed yet.
 endpoints, datasets and unpublished results unless they are public. A research project is not a
 publication.
 
-## Publications — `src/content/publications.yaml`
+## Publications (`src/content/publications.yaml`)
 
 Empty today (`[]`). Entries appear in a section of the Research room:
 
@@ -253,7 +253,7 @@ text: the build fails until the text is written, or the photograph stays a draft
   title: Charles River, dusk     # optional
   caption: A sentence or two.    # optional
   date: 2026-11-02               # optional
-  location: Boston, MA           # optional — a place name, never coordinates
+  location: Boston, MA           # optional: a place name, never coordinates
   series: Boston                 # optional
   camera: …                      # optional (filled in from EXIF): lens, focalLength, aperture, shutter, iso
   color: '#587898'               # the colour a frame shows while it loads (filled in for you)
@@ -294,7 +294,7 @@ Never put photographs in `public/`: files there are copied unprocessed, metadata
 ## Checking your changes
 
 ```powershell
-npm run dev       # http://localhost:4321 — edits appear immediately
+npm run dev       # http://localhost:4321; edits appear immediately
 ```
 
 ```powershell
