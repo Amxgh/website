@@ -16,7 +16,7 @@ test.describe('five rooms', () => {
       await expect(island.locator('[data-lens]')).toHaveCount(1);
       await expect(island.locator('.copy, [data-copy]')).toHaveCount(0);
       // Home is always one step away: the island's first item ("./Amogh"), and "~" in the corner.
-      await expect(island.getByRole('link', { name: 'Amogh — home' })).toHaveAttribute('href', '/');
+      await expect(island.getByRole('link', { name: 'Amogh (home)' })).toHaveAttribute('href', '/');
       await expect(page.locator('.tl a.home')).toHaveAttribute('href', '/');
       // The corner is a path to where you are; the name is not repeated there.
       if (room.key !== 'home') await expect(page.locator('.tl')).toContainText(`/${room.key}`);
