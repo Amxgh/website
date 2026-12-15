@@ -17,18 +17,6 @@ highlights:
   - Frames are resized to 128 × 128 and normalised one by one, then stored as a ready-to-train dataset.
   - "Geometric augmentation, class weights and early stopping; the decision threshold is tuned on validation data."
   - Layer activations are visualised to see what the network responds to.
-deeper:
-  - title: From sensor to verdict
-    diagram:
-      kind: flow
-      across: true
-      rows:
-        - [{ text: "Temperature matrices", note: "CSV" }]
-        - [{ text: "Noisy and outlying samples removed" }]
-        - [{ text: "Resized and normalised", note: "128 × 128" }]
-        - [{ text: "A class-weighted CNN", note: "augmented · early stopping" }]
-        - [{ text: "A threshold tuned on validation", tone: accent }]
-        - out: ["Healthy", "Defective"]
 links:
   source: https://github.com/Amxgh/PorosityClassification
 order: 1
