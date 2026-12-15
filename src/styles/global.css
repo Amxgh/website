@@ -69,6 +69,12 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A link whose address is set aside while the mouse is over it (scripts/quiet-links.ts) keeps
+   the pointer that links have. */
+:where(a[data-quiet-href]) {
+  cursor: pointer;
+}
+
 h1,
 h2,
 h3,
