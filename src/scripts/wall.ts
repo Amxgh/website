@@ -27,6 +27,9 @@ export interface Tile {
   color: string;
   index: number;
   col: number;
+  /** Where it sits in its column (measured with the wall), for the loupe on touch screens. */
+  top?: number;
+  height?: number;
 }
 
 export interface PushOptions {
@@ -65,7 +68,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** Relative column widths for each column count: a deliberate rhythm, not equal strips. */
 const WIDTHS: Record<number, number[]> = {
-  2: [1.14, 0.9],
+  2: [1.3, 0.8],
   3: [1, 1.3, 0.84],
   4: [1.08, 0.84, 1.3, 0.94],
   5: [1, 1.34, 0.82, 1.16, 0.92],
@@ -74,7 +77,7 @@ const WIDTHS: Record<number, number[]> = {
 /** How far each column starts below the others, as a share of its first photograph's height.
     Columns clear of the title start level with it; the rest start below it. */
 const DROPS: Record<number, number[]> = {
-  2: [0, 0.3],
+  2: [0, 0.42],
   3: [0.32, 0, 0.56],
   4: [0.2, 0.58, 0, 0.4],
   5: [0.14, 0.46, 0, 0.56, 0.26],
@@ -83,7 +86,7 @@ const DROPS: Record<number, number[]> = {
 /** Each column's share of the wall's length. Unequal lengths make the columns travel at
     different speeds (the longest keeps pace with the scroll; the others drift behind). */
 const SHARES: Record<number, number[]> = {
-  2: [1, 0.84],
+  2: [1, 0.72],
   3: [0.88, 1, 0.8],
   4: [0.9, 0.8, 1, 0.85],
   5: [0.9, 1, 0.8, 0.94, 0.84],
@@ -163,6 +166,8 @@ export function initWall() {
 
   const still = reducedMotion();
   if (still) root.dataset.still = '';
+  // No pointer to hover with (phones, tablets): the loupe stands in for the hover lift.
+  const touch = matchMedia('(hover: none)');
   root.dataset.live = '';
   root.dataset.mode = 'wall';
 
@@ -238,13 +243,66 @@ export function initWall() {
       c.height = c.el.offsetHeight; // includes the drop and the room kept for the island
       c.travel = still ? 0 : Math.max(0, c.height - frameH);
     }
+    // The loupe needs to know where each photograph sits, and how far it may lift.
+    if (touch.matches) {
+      for (const c of cols) {
+        const origin = c.el.getBoundingClientRect().top;
+        for (const t of c.tiles) {
+          const r = t.li.getBoundingClientRect();
+          t.top = r.top - origin;
+          t.height = r.height;
+          const long = Math.max(r.width, r.height) || 1;
+          t.link.style.setProperty('--lift', (1 + (2 * 1.1 * gap) / long).toFixed(4));
+        }
+      }
+    }
     range = Math.max(0, ...cols.map((c) => c.travel));
     root.style.setProperty('--range', `${Math.round(range)}px`);
     sectionTop = root.getBoundingClientRect().top + scrollY;
   };
 
   /* ── Drift ── */
-  const progress = () => (range > 0 ? clamp((scrollY - sectionTop) / range, 0, 1) : 0);
+  const progress = (sy = scrollY) => (range > 0 ? clamp((sy - sectionTop) / range, 0, 1) : 0);
+
+  /* ── The loupe, on touch screens ── */
+  // A touch screen has no hover, so the scroll is the pointer: the photograph passing through
+  // the middle of the screen lifts toward you, as one under the pointer does on a desk, and sets
+  // down again as it moves on (--near, 0 to 1, along a soft bell). Driven only by the scroll, so
+  // nothing moves while the wall is still; only a transform changes.
+  const near = new Map<Tile, number>();
+  const loupe = (sy: number) => {
+    if (held) return; // the wall is holding still under the viewer: leave it as it is
+    if (!touch.matches || still || mode !== 'wall') {
+      for (const [t] of near) t.link.style.removeProperty('--near');
+      near.clear();
+      return;
+    }
+    // The frame is stuck to the top while the wall travels; before and after, it scrolls.
+    const top = sectionTop - sy + clamp(sy - sectionTop, 0, range);
+    const mid = frameH * 0.47; // the middle of what the island leaves in view
+    const reach = frameH * 0.4;
+    for (const c of cols) {
+      for (const t of c.tiles) {
+        if (t.top === undefined || t.height === undefined) continue;
+        const d = Math.abs(top + c.y + t.top + t.height / 2 - mid) / reach;
+        // A narrow bell: one photograph to a column is well up at a time, and neighbours
+        // passing the middle together hand over without crowding their gutter.
+        const bell = d >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d);
+        const k = bell * bell;
+        const was = near.get(t) ?? 0;
+        if (k < 0.004) {
+          if (was) {
+            t.link.style.removeProperty('--near');
+            near.delete(t);
+          }
+          continue;
+        }
+        if (Math.abs(k - was) < 0.004) continue;
+        t.link.style.setProperty('--near', k.toFixed(3));
+        near.set(t, k);
+      }
+    }
+  };
   const paint = (c: Col) => (c.el.style.transform = `translate3d(0, ${c.y.toFixed(2)}px, 0)`);
   let raf = 0;
   let last = 0;
@@ -255,7 +313,8 @@ export function initWall() {
     if (held) return;
     const dt = Math.min(64, now - last || 16);
     last = now;
-    const p = progress();
+    const sy = scrollY; // read before the columns are written to
+    const p = progress(sy);
     let moving = false;
     for (const c of cols) {
       const target = -p * c.travel;
@@ -266,6 +325,7 @@ export function initWall() {
       }
       if (y !== target) moving = true;
     }
+    loupe(sy);
     if (moving) raf = requestAnimationFrame(tick);
   };
   const kick = () => {
@@ -275,11 +335,13 @@ export function initWall() {
   };
   /** Put every column (or one) where the scroll says, at once. */
   const snap = (only?: Col) => {
-    const p = progress();
+    const sy = scrollY;
+    const p = progress(sy);
     for (const c of only ? [only] : cols) {
       c.y = -p * c.travel;
       paint(c);
     }
+    loupe(sy);
   };
 
   // The title stays behind the wall and drifts up slowly, so the photographs pass over it
@@ -577,16 +639,22 @@ export function initWall() {
   };
 
   // Keyboard: Tab follows each column top to bottom; arrows move across the wall.
-  // A photograph under the pointer comes forward into its own gutter: it grows by the same few
-  // pixels whatever its size (four tenths of the gap, on its longer side), so it never reaches
-  // a neighbour, and only a transform changes. Measured once per photograph, on first approach.
+  // A photograph under the pointer lifts off the wall: it grows by the same distance whatever its
+  // size (a little more than the gap, on its longer side), so it clearly comes forward and only
+  // just meets its neighbours' edges, and only a transform changes. Measured once per photograph,
+  // on first approach.
   const liftOf = (link: HTMLElement) => {
     if (link.style.getPropertyValue('--lift')) return;
     const gap = parseFloat(getComputedStyle(colsEl).columnGap) || 12;
     const long = Math.max(link.offsetWidth, link.offsetHeight) || 1;
-    link.style.setProperty('--lift', (1 + (2 * 0.4 * gap) / long).toFixed(4));
+    link.style.setProperty('--lift', (1 + (2 * 1.1 * gap) / long).toFixed(4));
   };
   colsEl.addEventListener('pointerover', (event) => {
+    const link = (event.target as Element).closest<HTMLElement>('.tile-link');
+    if (link) liftOf(link);
+  });
+  // Keyboard focus is shown the same way: the photograph lifts (no ring).
+  colsEl.addEventListener('focusin', (event) => {
     const link = (event.target as Element).closest<HTMLElement>('.tile-link');
     if (link) liftOf(link);
   });
@@ -731,13 +799,20 @@ export function initWall() {
 
   new ResizeObserver(() => {
     const p = progress();
-    measure();
-    // Sizes changed: each photograph measures its lift again when next approached.
+    // Sizes changed: each photograph measures its lift again (when next approached, with a
+    // pointer; at once, on a touch screen).
     for (const link of colsEl.querySelectorAll<HTMLElement>('.tile-link')) link.style.removeProperty('--lift');
+    measure();
     if (range > 0 && !held) scrollTo({ top: sectionTop + p * range, behavior: 'instant' });
     snap();
     if (mode === 'focus' && hero) stageFocus(hero.t);
   }).observe(frame);
+
+  // A tablet docked to a pointer, or freed from one: the loupe comes or goes with the hover.
+  touch.addEventListener('change', () => {
+    measure();
+    snap();
+  });
 
   const viewer: Viewer | undefined = initViewer(wall);
 }
