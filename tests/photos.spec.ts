@@ -33,7 +33,7 @@ const columnOffsets = (page: Page) =>
   page.locator('.col').evaluateAll((cols) => cols.map((c) => Math.round(new DOMMatrixReadOnly(getComputedStyle(c).transform).f)));
 
 test.describe('photographs', () => {
-  test('pointed at, a photograph grows whole into its own gutter, touching nothing', async ({ page }) => {
+  test('pointed at, a photograph lifts off the wall: it grows across its gutter, whole', async ({ page }) => {
     await page.goto('/photos/');
     await page.mouse.move(700, 450);
     await page.mouse.wheel(0, 120);
@@ -55,16 +55,18 @@ test.describe('photographs', () => {
       const gap = parseFloat(getComputedStyle(document.querySelector('[data-cols]')!).columnGap);
       const long = Math.max((el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight);
       const grown = Math.max(box.width, box.height);
-      const touching = [...document.querySelectorAll('.cols .tile-link')]
+      // How far it reaches over any neighbour (it may just meet their edges, never cover them).
+      const over = [...document.querySelectorAll('.cols .tile-link')]
         .filter((o) => o !== el)
         .map((o) => o.getBoundingClientRect())
-        .filter((o) => !(o.right <= box.left || o.left >= box.right || o.bottom <= box.top || o.top >= box.bottom)).length;
-      return { perSide: (grown - long) / 2, gap, touching, image: getComputedStyle(el.querySelector('.tile-img')!).scale };
+        .map((o) => Math.min(box.right - o.left, o.right - box.left, box.bottom - o.top, o.bottom - box.top))
+        .reduce((m, d) => Math.max(m, d), 0);
+      return { perSide: (grown - long) / 2, gap, over, image: getComputedStyle(el.querySelector('.tile-img')!).scale };
     });
     expect(r.image).toBe('none'); // the photograph is not zoomed inside its frame
-    expect(r.touching).toBe(0);
-    expect(r.perSide).toBeGreaterThan(r.gap * 0.3);
-    expect(r.perSide).toBeLessThanOrEqual(r.gap * 0.5);
+    expect(r.perSide).toBeGreaterThan(r.gap * 0.9); // it clearly comes forward
+    expect(r.perSide).toBeLessThan(r.gap * 1.4);
+    expect(r.over).toBeLessThan(r.gap * 0.5);
   });
 
   test('arrives in close on one photograph; the first scroll pulls the camera back', async ({ page }) => {
@@ -171,61 +173,44 @@ test.describe('photographs', () => {
     await expect(viewer(page)).not.toHaveAttribute('open', '');
   });
 
-  test('the wall dims under the pointer with a veil, so the title behind it stays covered', async ({ page }) => {
+  test('focus on the wall is shown by the lift, never a ring; a photograph closed after a click comes back quietly', async ({ page }) => {
+    await page.goto('/photos/');
+    await toWall(page);
+    const id = (await middleTile(page))!;
+    const link = page.locator(`.tile-link[data-id="${id}"]`);
+    const ring = () => link.evaluate((el) => getComputedStyle(el).outlineStyle);
+    const lift = () => link.evaluate((el) => Number(getComputedStyle(el).scale) || 1);
+    await link.click();
+    await expect(viewer(page)).toHaveAttribute('open', '');
+    await page.keyboard.press('Escape');
+    await expect(viewer(page)).not.toHaveAttribute('open', '');
+    await page.mouse.move(5, 5); // the pointer away from the wall
+    await expect(link).toBeFocused(); // its place on the wall is kept…
+    expect(await ring()).toBe('none'); // …without a stray border,
+    await expect.poll(lift).toBe(1); // and without lifting
+    // A keyboard visitor opens and closes it with keys: the photograph lifts where they are.
+    await page.keyboard.press('Enter');
+    await expect(viewer(page)).toHaveAttribute('open', '');
+    await page.keyboard.press('Escape');
+    await expect(link).toBeFocused();
+    expect(await ring()).toBe('none');
+    await expect.poll(lift).toBeGreaterThan(1.01);
+  });
+
+  test('pointing at a photograph darkens nothing: every other photograph stays as it was', async ({ page }) => {
     await page.goto('/photos/');
     await toWall(page);
     const id = (await middleTile(page))!;
     await page.locator(`.tile-link[data-id="${id}"]`).hover();
-    const other = page.locator(`.col .tile-link:not([data-id="${id}"])`).first();
-    await expect.poll(() => other.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('0.28');
-    expect(await other.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-  });
-
-  test('moving between photographs never lifts the dark; resting off them does, gently', async ({ page }) => {
-    await page.goto('/photos/');
-    await toWall(page);
-    await expect
-      .poll(async () => {
-        const before = await columnOffsets(page);
-        await page.waitForTimeout(250);
-        return JSON.stringify(before) === JSON.stringify(await columnOffsets(page));
-      })
-      .toBe(true);
-    // Two photographs side by side in neighbouring columns, the gap between them, and a third
-    // photograph to watch.
-    const spot = await page.evaluate(() => {
-      const cols = [...document.querySelectorAll<HTMLElement>('.col')];
-      for (let y = 200; y <= innerHeight - 160; y += 10) {
-        const hit = cols.map((c) =>
-          [...c.querySelectorAll<HTMLElement>('.tile-link')].find((t) => {
-            const r = t.getBoundingClientRect();
-            return r.top < y - 20 && r.bottom > y + 20;
-          }),
-        );
-        for (let i = 0; i + 1 < cols.length; i++) {
-          const [a, b] = [hit[i], hit[i + 1]];
-          if (!a || !b) continue;
-          const [ra, rb] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
-          const far = [...document.querySelectorAll<HTMLElement>('.col .tile-link')].find((t) => {
-            const r = t.getBoundingClientRect();
-            return t !== a && t !== b && r.bottom > 0 && r.top < innerHeight;
-          })!;
-          return { y, a: ra.left + ra.width / 2, gap: (ra.right + rb.left) / 2, b: rb.left + rb.width / 2, far: far.dataset.id! };
-        }
-      }
-      throw new Error('no two photographs side by side');
-    });
-    const veil = () => page.locator(`.tile-link[data-id="${spot.far}"]`).evaluate((el) => Number(getComputedStyle(el, '::after').opacity));
-    await page.mouse.move(spot.a, spot.y);
-    await expect.poll(veil).toBeGreaterThan(0.27);
-    // Through the gap and on to the next photograph: the rest of the wall stays as it is.
-    await page.mouse.move(spot.gap, spot.y);
-    await page.mouse.move(spot.b, spot.y);
-    await page.waitForTimeout(200);
-    expect(await veil()).toBeGreaterThan(0.27);
-    // Resting off the photographs, the dark lifts.
-    await page.mouse.move(spot.gap, spot.y);
-    await expect.poll(veil, { timeout: 4000 }).toBeLessThan(0.05);
+    await page.waitForTimeout(500);
+    const others = await page.locator(`.col .tile-link:not([data-id="${id}"])`).evaluateAll((els) =>
+      els.slice(0, 12).map((el) => [getComputedStyle(el).opacity, getComputedStyle(el).filter, getComputedStyle(el, '::after').content]),
+    );
+    for (const [opacity, filter, after] of others) {
+      expect(opacity).toBe('1');
+      expect(filter).toBe('none');
+      expect(after).toBe('none');
+    }
   });
 
   test('the title stays put behind the wall: the photographs scroll over it', async ({ page }) => {
@@ -415,6 +400,46 @@ test.describe('photographs on a phone @mobile', () => {
     const photo = (await page.locator('[data-viewer] .photo').boundingBox())!;
     const bar = (await page.locator('[data-v-bar] .info').boundingBox())!;
     expect(bar.y).toBeGreaterThanOrEqual(photo.y + photo.height - 1);
+  });
+
+  test('two columns of different widths; the scroll lifts the photograph passing the middle, and nothing moves at rest', async ({ page }) => {
+    await page.goto('/photos/');
+    await toWall(page);
+    const widths = await page.locator('.col').evaluateAll((cols) => cols.map((c) => c.getBoundingClientRect().width));
+    expect(widths).toHaveLength(2);
+    expect(Math.max(...widths) / Math.min(...widths)).toBeGreaterThan(1.4);
+
+    await page.mouse.wheel(0, 420);
+    const lifts = () =>
+      page.locator('.col').evaluateAll((cols) =>
+        cols.map((col) =>
+          [...col.querySelectorAll<HTMLElement>('.tile-link')].map((a) => {
+            const r = a.getBoundingClientRect();
+            const scale = getComputedStyle(a).scale;
+            return { scale: scale === 'none' ? 1 : Number(scale), d: Math.abs(r.top + r.height / 2 - innerHeight * 0.47) };
+          }),
+        ),
+      );
+    // Once the columns have eased to rest, nothing changes until the next scroll.
+    await expect
+      .poll(async () => {
+        const before = JSON.stringify(await lifts());
+        await page.waitForTimeout(400);
+        return before === JSON.stringify(await lifts());
+      })
+      .toBe(true);
+    const columns = await lifts();
+    const reach = 0.4 * page.viewportSize()!.height;
+    for (const tiles of columns) {
+      const nearest = tiles.reduce((m, t) => (t.d < m.d ? t : m));
+      const highest = tiles.reduce((m, t) => (t.scale > m.scale ? t : m));
+      // In each column the photograph nearest the middle is the one lifted most...
+      expect(highest).toBe(nearest);
+      expect(nearest.scale).toBeGreaterThan(1.005);
+      // ...and those well away from it lie flat.
+      for (const t of tiles) if (t.d > reach) expect(t.scale).toBe(1);
+    }
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
   });
 
   test('dragging the photograph down puts it back', async ({ page }) => {
