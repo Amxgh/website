@@ -16,6 +16,7 @@ import Base from '~/layouts/Base.astro';
 import Decode from '~/components/Decode.astro';
 import Icon from '~/components/Icon.astro';
 import Diagram from '~/components/projects/diagrams/Diagram.astro';
+import Tools from '~/components/projects/Tools.astro';
 import { getProjectGroups, getProjects } from '~/lib/content';
 import { formatYears, pad2 } from '~/lib/format';
 import { kindLabel } from '~/lib/taxonomy';
@@ -268,6 +269,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
                     <div class="more-body">
                       {d.intro && <p class="more-intro">{d.intro}</p>}
                       {d.diagram && <Diagram diagram={d.diagram} label={d.title} caption={d.caption} />}
+                      {d.tools && <Tools tools={d.tools} label={d.title} />}
                       {d.steps && (
                         <ol class="flow" role="list">
                           {d.steps.map((step, k) => (
