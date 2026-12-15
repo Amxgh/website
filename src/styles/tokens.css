@@ -81,6 +81,30 @@
   --motion: 1;
 }
 
+/* Phones get a scale of their own rather than the desktop's minimums: text a size smaller,
+   titles that leave room for what they title, labels that fit on one line, and less air between
+   sections (a phone is read at arm's length, a screen at desk distance). */
+@media (max-width: 40rem) {
+  :root {
+    --display-xl: clamp(2.75rem, 13.5vw, 3.4rem);
+    --display-l: 2.375rem;
+    --display-m: 1.5rem;
+    --display-s: 1.25rem;
+    --text-lg: 1rem;
+    --text-base: 0.9375rem;
+    --text-md: 0.875rem;
+    --text-sm: 0.8125rem;
+    --text-xs: 0.71875rem;
+    --text-mono: 0.6875rem;
+    --text-readout: 0.6875rem;
+    --track-mono: 0.04em;
+    --leading: 1.55;
+    --s-7: 2.5rem;
+    --s-8: 3rem;
+    --s-9: 4rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion: 0;
