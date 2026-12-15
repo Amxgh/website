@@ -44,7 +44,7 @@ stages:
     body: Finally it proposes adjusted process settings and explains why, citing the research behind every claim, and it can answer follow-up questions about its reasoning.
 closing:
   title: The rest stays in the lab
-  body: "The work finished in May 2026 and a paper on it is under review. It is confidential, so I can't share how it is built: the data, the models or the methods. The closest public piece of my work is a project on the same kind of problem."
+  body: "The work finished in May 2026, and a brief paper on it is under review at ASME's Manufacturing Science and Engineering Conference. It is confidential, so I can't share how it is built: the data, the models or the methods. The closest public piece of my work is a project on the same kind of problem."
 related: [thermal-weld-classification]
 order: 1
 ---
