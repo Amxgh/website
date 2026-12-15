@@ -34,19 +34,25 @@ test.describe('clipboard feedback', () => {
     // Record every state change with the page's own clock, so a busy machine cannot skew it.
     await button.evaluate((el) => {
       const log: [number, string][] = [];
-      (window as unknown as { __states: typeof log }).__states = log;
+      const clicks: number[] = [];
+      Object.assign(window, { __states: log, __clicks: clicks });
       new MutationObserver(() => log.push([performance.now(), (el as HTMLElement).dataset.state ?? ''])).observe(el, {
         attributes: true,
         attributeFilter: ['data-state'],
       });
+      // When each click really lands (a busy machine can delay the test's own clicks).
+      el.addEventListener('click', () => clicks.push(performance.now()), true);
     });
     for (let i = 0; i < 4; i++) await button.click();
     await expect(button).toHaveAttribute('data-state', 'copied');
     await page.waitForTimeout(700);
-    const last = await page.evaluate(() => performance.now());
     await button.click(); // restarts the timer
     await expect(button).toHaveAttribute('data-state', 'idle', { timeout: 4000 });
-    const states = await page.evaluate(() => (window as unknown as { __states: [number, string][] }).__states);
+    const { states, clicks } = await page.evaluate(() => {
+      const w = window as unknown as { __states: [number, string][]; __clicks: number[] };
+      return { states: w.__states, clicks: w.__clicks };
+    });
+    const last = clicks.at(-1)!;
     // It never went idle between the clicks, and it went idle once, well after the last one.
     const idles = states.filter(([, s]) => s === 'idle');
     const final = idles.at(-1)![0];
