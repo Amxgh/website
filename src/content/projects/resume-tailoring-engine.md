@@ -6,8 +6,8 @@ problem: "Tailoring a résumé for each job is slow, and language models tend to
 group: tools
 start: 2026
 kind: personal
-role: Sole developer
-team: Individual project, built with AI coding assistants for planning, review and refactoring.
+role: My idea and my design, built by directing Claude Code, with some of the prompts drafted in ChatGPT.
+team: Individual project.
 stack: [Python, FastAPI, Pydantic, RapidFuzz, LaTeX]
 highlights:
   - A deterministic pipeline with an optional language model in the middle.
