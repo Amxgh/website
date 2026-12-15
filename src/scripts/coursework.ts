@@ -4,7 +4,8 @@
  *   grows out of the row and the row's name flies into the title, while the page behind
  *   recedes. Back, Escape, the close button and the scrim close it; focus returns to the row.
  * - A course opens to its description, which develops like a print; "Grade" develops the grade.
- *   One course is open at a time in a sheet, and a sheet opens fresh each time.
+ *   One course is open at a time in a sheet, and a sheet opens fresh each time. The university
+ *   core opens from its fold the same way.
  * - The corner path follows what is open: ~/about/uta/computer-science/operating-systems.
  * - Address: /about/#<entry>-<qualification>, such as #uta-computer-science. Arriving at one
  *   selects that entry in the chronology behind the sheet.
@@ -205,18 +206,31 @@ export function initCoursework() {
   };
 
   /* ── Courses: the description develops, then the grade ── */
-  const revealInSheet = (course: HTMLElement) => {
-    const sheet = course.closest<HTMLElement>('[data-cw-sheet]');
+  /** Resolves once a disclosure has finished growing (its height transition ends), or soon. */
+  const grown = (el: HTMLElement) =>
+    new Promise<void>((resolve) => {
+      const done = () => {
+        el.removeEventListener('transitionend', onEnd);
+        clearTimeout(timer);
+        resolve();
+      };
+      const onEnd = (event: TransitionEvent) => {
+        if (event.target === el && event.propertyName === 'block-size') done();
+      };
+      el.addEventListener('transitionend', onEnd);
+      const timer = setTimeout(done, reduced() ? 0 : 900);
+    });
+  /** Once what just opened has grown, bring all of it into view, keeping its head on screen. */
+  const revealInSheet = async (el: HTMLElement, grow: HTMLElement = el) => {
+    const sheet = el.closest<HTMLElement>('[data-cw-sheet]');
     if (!sheet) return;
-    // After the row has finished opening (and any other has closed), bring all of it into view.
-    setTimeout(() => {
-      if (!(course as HTMLDetailsElement).open) return;
-      const s = sheet.getBoundingClientRect();
-      const r = course.getBoundingClientRect();
-      const over = r.bottom - (s.bottom - 24);
-      const room = r.top - s.top - 24;
-      if (over > 0 && room > 0) sheet.scrollBy({ top: Math.min(over, room), behavior: reduced() ? 'instant' : 'smooth' });
-    }, 440);
+    await grown(grow);
+    if (!(el as HTMLDetailsElement).open) return;
+    const s = sheet.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const over = r.bottom - (s.bottom - 24);
+    const room = r.top - s.top - 24;
+    if (over > 0 && room > 0) sheet.scrollBy({ top: Math.min(over, room), behavior: reduced() ? 'instant' : 'smooth' });
   };
 
   root.addEventListener(
@@ -233,9 +247,15 @@ export function initCoursework() {
         }
         if (!reduced()) track(el.querySelector<HTMLElement>('.c-body')!.animate(develop(), { duration: 620, easing: OUT }));
         revealInSheet(el);
-      } else if (el.matches('details.grade') && el.open && !reduced()) {
+      } else if (el.matches('details.fold') && el.open) {
+        const list = el.querySelector<HTMLElement>('.courses');
+        if (list && !reduced()) track(list.animate(develop(), { duration: 620, easing: OUT }));
+        revealInSheet(el);
+      } else if (el.matches('details.grade') && el.open) {
         const value = el.querySelector<HTMLElement>('[data-grade-value]');
-        if (value) track(value.animate(develop(4), { duration: 900, easing: OUT }));
+        if (value && !reduced()) track(value.animate(develop(4), { duration: 900, easing: OUT }));
+        const course = el.closest<HTMLElement>('details.course');
+        if (course) revealInSheet(course, el);
       }
     },
     true,
