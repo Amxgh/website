@@ -121,8 +121,11 @@ a span after today (a degree that ends in the future) is drawn fainter, and an o
 fades towards "now". The entry selected first is an ongoing research entry if there is one,
 otherwise the most recent.
 
-Each entry also appears in its track's own view (`/about/?track=study`), oldest first, with
-everything it holds (figures, details, links, coursework); there is nothing to add for that.
+Each entry also appears in the chronology's lens (`/about/?track=study`), oldest first in its
+track, with everything it holds (figures, details, links, coursework) beside its progress bar:
+its start date at the top, and its end date by an end mark once it has ended (an entry whose
+`end` is still to come shows "now" on the bar and its expected end, faint). There is nothing to
+add for that.
 An entry's `title` is the role shown beneath its span when its row opens, so keep it short
 (a degree or a role, not a sentence).
 
