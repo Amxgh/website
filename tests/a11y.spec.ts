@@ -45,6 +45,12 @@ test.describe('accessibility (axe)', () => {
     expect(await scan(page)).toEqual([]);
   });
 
+  test('no violations with a track of the chronology open', async ({ page }) => {
+    await page.goto('/about/?track=study');
+    await expect(page.locator('[data-track-view="study"]')).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+
   test('no violations with an area in focus', async ({ page }) => {
     await page.goto('/projects/?area=learning');
     await expect(page.locator('[data-area-view="learning"]')).toBeVisible();
@@ -76,7 +82,7 @@ test.describe('accessibility (axe)', () => {
 
   // No rings anywhere: focus is shown by each element's own cue. Every stop must change visibly
   // (in itself or what it holds) when focused, and none may draw an outline.
-  for (const path of ['/', '/projects/', '/research/', '/photos/', '/about/', '/projects/#linux-checkpoint-restart', '/about/#uta-computer-science']) {
+  for (const path of ['/', '/projects/', '/research/', '/photos/', '/about/', '/projects/#linux-checkpoint-restart', '/about/#uta-computer-science', '/about/?track=study']) {
     test(`focus on ${path} is shown by a designed cue, never a ring`, async ({ page }) => {
       await page.goto(path);
       await page.mouse.move(2, 2);
@@ -127,7 +133,7 @@ test.describe('accessibility (axe)', () => {
 });
 
 test.describe('accessibility on a phone @mobile', () => {
-  for (const path of ['/research/', '/about/', '/photos/']) {
+  for (const path of ['/research/', '/about/', '/about/?track=study', '/photos/']) {
     test(`no violations on ${path}`, async ({ page }) => {
       await page.goto(path);
       expect(await scan(page)).toEqual([]);
