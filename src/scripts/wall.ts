@@ -12,6 +12,10 @@
  *   camera back and the wall slides in around it; so do Escape and a click anywhere but the
  *   photograph (which opens it).
  * - Opening a photograph (scripts/viewer.ts) pushes the others away; closing draws them back.
+ * - Phones get a contact sheet instead of drifting columns: three frames to a row, every sixth
+ *   one enlarged across two (alternately left and right), each photograph whole in its frame.
+ *   The page scrolls natively and nothing moves on its own; the arrival close-up stays, and
+ *   pulling back lands it in its frame on the sheet.
  *
  * Without JavaScript the photographs are a plain masonry of CSS columns. With reduced motion
  * the columns scroll with the page and nothing drifts or zooms.
@@ -27,9 +31,6 @@ export interface Tile {
   color: string;
   index: number;
   col: number;
-  /** Where it sits in its column (measured with the wall), for the loupe on touch screens. */
-  top?: number;
-  height?: number;
 }
 
 export interface PushOptions {
@@ -68,7 +69,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** Relative column widths for each column count: a deliberate rhythm, not equal strips. */
 const WIDTHS: Record<number, number[]> = {
-  2: [1.3, 0.8],
+  1: [1],
+  2: [1.14, 0.9],
   3: [1, 1.3, 0.84],
   4: [1.08, 0.84, 1.3, 0.94],
   5: [1, 1.34, 0.82, 1.16, 0.92],
@@ -77,7 +79,8 @@ const WIDTHS: Record<number, number[]> = {
 /** How far each column starts below the others, as a share of its first photograph's height.
     Columns clear of the title start level with it; the rest start below it. */
 const DROPS: Record<number, number[]> = {
-  2: [0, 0.42],
+  1: [0],
+  2: [0, 0.3],
   3: [0.32, 0, 0.56],
   4: [0.2, 0.58, 0, 0.4],
   5: [0.14, 0.46, 0, 0.56, 0.26],
@@ -86,7 +89,8 @@ const DROPS: Record<number, number[]> = {
 /** Each column's share of the wall's length. Unequal lengths make the columns travel at
     different speeds (the longest keeps pace with the scroll; the others drift behind). */
 const SHARES: Record<number, number[]> = {
-  2: [1, 0.72],
+  1: [1],
+  2: [1, 0.84],
   3: [0.88, 1, 0.8],
   4: [0.9, 0.8, 1, 0.85],
   5: [0.9, 1, 0.8, 0.94, 0.84],
@@ -166,8 +170,9 @@ export function initWall() {
 
   const still = reducedMotion();
   if (still) root.dataset.still = '';
-  // No pointer to hover with (phones, tablets): the loupe stands in for the hover lift.
-  const touch = matchMedia('(hover: none)');
+  // Phones: the contact sheet (see measure); wider screens: the drifting wall.
+  const phone = matchMedia('(max-width: 40rem)');
+  let sheet = phone.matches;
   root.dataset.live = '';
   root.dataset.mode = 'wall';
 
@@ -212,12 +217,14 @@ export function initWall() {
   const typical = ratios[Math.floor(ratios.length / 2)] ?? 0.75;
 
   const measure = () => {
+    sheet = phone.matches;
+    root.toggleAttribute('data-sheet', sheet);
     const width = frame.clientWidth;
     const style = getComputedStyle(colsEl);
     const edge = parseFloat(style.paddingLeft) || 0;
     const gap = parseFloat(style.columnGap) || 0;
     const target = clamp((frame.clientHeight || innerHeight) * 0.46 * typical, 150, 420);
-    const n = clamp(Math.round((width - 2 * edge + gap) / (target + gap)), 2, 6);
+    const n = sheet ? 1 : clamp(Math.round((width - 2 * edge + gap) / (target + gap)), 2, 6);
     const sizes = cols.map((c) => c.width);
     if (n !== cols.length) deal(n);
     const avail = width - 2 * edge - (cols.length - 1) * gap;
@@ -233,28 +240,28 @@ export function initWall() {
       const first = c.tiles[0]?.ratio ?? 0.75;
       // The wall wraps around the title: columns to its right rise level with it.
       const start = text && left + x > text.right + 2 * gap ? level : below;
-      c.el.style.setProperty('--top', `${(still ? 0 : start + DROPS[cols.length]![i]! * (c.width / first)).toFixed(1)}px`);
-      // Tell the browser how wide each photograph is drawn (before it chooses a file).
-      const want = `${Math.ceil(c.width)}px`;
-      if (Math.abs((sizes[i] ?? 0) - c.width) > 1 || c.tiles.some((t) => t.img.sizes !== want)) for (const t of c.tiles) t.img.sizes = want;
+      c.el.style.setProperty('--top', `${(still || sheet ? 0 : start + DROPS[cols.length]![i]! * (c.width / first)).toFixed(1)}px`);
+      if (sheet) {
+        // The sheet's frames: three to a row, each as tall as a phone photograph (9:16), and
+        // every sixth one twice the size (the twelfth-plus-first and the twelfth-plus-seventh,
+        // placed by CSS). Each photograph's file is chosen for the frame it fills.
+        const g = parseFloat(getComputedStyle(c.el).columnGap) || 4;
+        const cell = (c.width - 2 * g) / 3;
+        c.el.style.setProperty('--cell-h', `${((cell * 16) / 9).toFixed(1)}px`);
+        c.tiles.forEach((t, k) => {
+          const want = `${Math.ceil(k % 12 === 0 || k % 12 === 6 ? 2 * cell + g : cell)}px`;
+          if (t.img.sizes !== want) t.img.sizes = want;
+        });
+      } else {
+        // Tell the browser how wide each photograph is drawn (before it chooses a file).
+        const want = `${Math.ceil(c.width)}px`;
+        if (Math.abs((sizes[i] ?? 0) - c.width) > 1 || c.tiles.some((t) => t.img.sizes !== want)) for (const t of c.tiles) t.img.sizes = want;
+      }
       x += c.width + gap;
     });
     for (const c of cols) {
       c.height = c.el.offsetHeight; // includes the drop and the room kept for the island
-      c.travel = still ? 0 : Math.max(0, c.height - frameH);
-    }
-    // The loupe needs to know where each photograph sits, and how far it may lift.
-    if (touch.matches) {
-      for (const c of cols) {
-        const origin = c.el.getBoundingClientRect().top;
-        for (const t of c.tiles) {
-          const r = t.li.getBoundingClientRect();
-          t.top = r.top - origin;
-          t.height = r.height;
-          const long = Math.max(r.width, r.height) || 1;
-          t.link.style.setProperty('--lift', (1 + (2 * 1.1 * gap) / long).toFixed(4));
-        }
-      }
+      c.travel = still || sheet ? 0 : Math.max(0, c.height - frameH);
     }
     range = Math.max(0, ...cols.map((c) => c.travel));
     root.style.setProperty('--range', `${Math.round(range)}px`);
@@ -264,46 +271,8 @@ export function initWall() {
   /* ── Drift ── */
   const progress = (sy = scrollY) => (range > 0 ? clamp((sy - sectionTop) / range, 0, 1) : 0);
 
-  /* ── The loupe, on touch screens ── */
-  // A touch screen has no hover, so the scroll is the pointer: the photograph passing through
-  // the middle of the screen lifts toward you, as one under the pointer does on a desk, and sets
-  // down again as it moves on (--near, 0 to 1, along a soft bell). Driven only by the scroll, so
-  // nothing moves while the wall is still; only a transform changes.
-  const near = new Map<Tile, number>();
-  const loupe = (sy: number) => {
-    if (held) return; // the wall is holding still under the viewer: leave it as it is
-    if (!touch.matches || still || mode !== 'wall') {
-      for (const [t] of near) t.link.style.removeProperty('--near');
-      near.clear();
-      return;
-    }
-    // The frame is stuck to the top while the wall travels; before and after, it scrolls.
-    const top = sectionTop - sy + clamp(sy - sectionTop, 0, range);
-    const mid = frameH * 0.47; // the middle of what the island leaves in view
-    const reach = frameH * 0.4;
-    for (const c of cols) {
-      for (const t of c.tiles) {
-        if (t.top === undefined || t.height === undefined) continue;
-        const d = Math.abs(top + c.y + t.top + t.height / 2 - mid) / reach;
-        // A narrow bell: one photograph to a column is well up at a time, and neighbours
-        // passing the middle together hand over without crowding their gutter.
-        const bell = d >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d);
-        const k = bell * bell;
-        const was = near.get(t) ?? 0;
-        if (k < 0.004) {
-          if (was) {
-            t.link.style.removeProperty('--near');
-            near.delete(t);
-          }
-          continue;
-        }
-        if (Math.abs(k - was) < 0.004) continue;
-        t.link.style.setProperty('--near', k.toFixed(3));
-        near.set(t, k);
-      }
-    }
-  };
-  const paint = (c: Col) => (c.el.style.transform = `translate3d(0, ${c.y.toFixed(2)}px, 0)`);
+  // The sheet scrolls with the page: no transform (and no layer the height of the page).
+  const paint = (c: Col) => (c.el.style.transform = sheet ? '' : `translate3d(0, ${c.y.toFixed(2)}px, 0)`);
   let raf = 0;
   let last = 0;
   let held = false;
@@ -325,11 +294,10 @@ export function initWall() {
       }
       if (y !== target) moving = true;
     }
-    loupe(sy);
     if (moving) raf = requestAnimationFrame(tick);
   };
   const kick = () => {
-    if (raf || held || still) return;
+    if (raf || held || still || sheet) return;
     last = performance.now();
     raf = requestAnimationFrame(tick);
   };
@@ -341,14 +309,13 @@ export function initWall() {
       c.y = -p * c.travel;
       paint(c);
     }
-    loupe(sy);
   };
 
   // The title stays behind the wall and drifts up slowly, so the photographs pass over it
   // (nearer things move faster) until it has gone.
   let rise = -1;
   const liftHead = () => {
-    const v = still ? 0 : Math.round(clamp(scrollY - sectionTop, 0, 4 * head.offsetHeight) * 0.3);
+    const v = still || sheet ? 0 : Math.round(clamp(scrollY - sectionTop, 0, 4 * head.offsetHeight) * 0.3);
     if (v === rise) return;
     rise = v;
     root.style.setProperty('--rise', `${v}px`);
@@ -390,19 +357,27 @@ export function initWall() {
     return box(text.bottom + 22);
   };
 
+  /** Where a photograph is drawn on the wall, transforms aside: on the sheet the photograph sits
+      whole inside its frame, which may be a little taller or wider than it. */
+  const frameOf = (t: Tile) => {
+    const r = t.li.getBoundingClientRect();
+    if (!sheet) return r;
+    return new DOMRect(r.left + t.link.offsetLeft, r.top + t.link.offsetTop, t.link.offsetWidth, t.link.offsetHeight);
+  };
+
   const visible = (r: DOMRectReadOnly, margin = 0.25) =>
     r.bottom > -innerHeight * margin && r.top < innerHeight * (1 + margin) && r.right > -innerWidth * margin && r.left < innerWidth * (1 + margin);
 
   /** Push the wall back around tile t and show its photograph large (no animation). */
   const stageFocus = (t: Tile) => {
     const rect = focusRect(t);
-    const from = t.li.getBoundingClientRect();
+    const from = frameOf(t);
     const f = frame.getBoundingClientRect();
     const zoom = rect.height / from.height;
     const scale = (1 + (zoom - 1) * 0.35).toFixed(3);
     for (const other of tiles) {
       if (other === t) continue;
-      const r = other.li.getBoundingClientRect();
+      const r = frameOf(other);
       if (!visible(r, 0.6)) {
         other.link.style.transform = other.link.style.opacity = '';
         continue;
@@ -471,11 +446,13 @@ export function initWall() {
     const narrow = widths[Math.floor((widths.length - 1) / 2)] ?? Infinity;
     let best: Tile | null = null;
     let bestD = Infinity;
+    const view = { top: Math.max(f.top, 0), bottom: Math.min(f.bottom, innerHeight) };
+    const mid = sheet ? (view.top + view.bottom) / 2 : cy;
     for (const t of tiles) {
-      if (cols[t.col]!.width > narrow + 1) continue;
-      const r = t.li.getBoundingClientRect();
-      if (r.bottom < f.top || r.top > f.bottom) continue;
-      const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
+      if (sheet ? isWide(t) : cols[t.col]!.width > narrow + 1) continue;
+      const r = frameOf(t);
+      if (r.bottom < view.top || r.top > view.bottom) continue;
+      const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - mid);
       if (d < bestD) [best, bestD] = [t, d];
     }
     if (!best) return;
@@ -491,6 +468,12 @@ export function initWall() {
     stageFocus(best);
     setMode('focus');
   };
+
+  /** On the sheet, whether a photograph has one of the enlarged frames. */
+  function isWide(t: Tile) {
+    const k = cols[t.col]!.tiles.indexOf(t) % 12;
+    return k === 0 || k === 6;
+  }
 
   /** Swap two photographs' places on the wall. */
   const trade = (a: Tile, b: Tile) => {
@@ -533,7 +516,7 @@ export function initWall() {
     setMode('pulling');
     held = true; // the columns wait for the camera, then catch up with any scrolling
     const { t, img } = hero;
-    const home = t.li.getBoundingClientRect();
+    const home = frameOf(t);
     const at = img.getBoundingClientRect();
     const fly = img.animate([{ transform: 'none' }, { transform: flip(home, at) }], {
       duration: PULL_MS,
@@ -544,9 +527,9 @@ export function initWall() {
     const cx = home.left + home.width / 2;
     const cy = home.top + home.height / 2;
     const moving = tiles.filter((x) => x !== t && x.link.style.transform);
-    const far = Math.max(1, ...moving.map((x) => Math.hypot(x.li.getBoundingClientRect().left - cx, x.li.getBoundingClientRect().top - cy)));
+    const far = Math.max(1, ...moving.map((x) => Math.hypot(frameOf(x).left - cx, frameOf(x).top - cy)));
     for (const x of moving) {
-      const r = x.li.getBoundingClientRect();
+      const r = frameOf(x);
       const start = { transform: x.link.style.transform, opacity: x.link.style.opacity || '1' };
       x.link.style.transform = x.link.style.opacity = '';
       pulls.push(
@@ -631,10 +614,33 @@ export function initWall() {
     }
   });
 
+  /** On the sheet, the frame next to t in the direction of an arrow key: the nearest one ahead,
+      favouring those in line with it. */
+  const toward = (t: Tile, key: string) => {
+    const a = frameOf(t);
+    const ax = a.left + a.width / 2;
+    const ay = a.top + a.height / 2;
+    const vertical = key === 'ArrowDown' || key === 'ArrowUp';
+    const sign = key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1;
+    let best: Tile | undefined;
+    let bestD = Infinity;
+    for (const s of tiles) {
+      if (s === t) continue;
+      const b = frameOf(s);
+      const dx = b.left + b.width / 2 - ax;
+      const dy = b.top + b.height / 2 - ay;
+      const ahead = sign * (vertical ? dy : dx);
+      if (ahead <= 4) continue;
+      const d = ahead + 2 * Math.abs(vertical ? dx : dy);
+      if (d < bestD) [best, bestD] = [s, d];
+    }
+    return best;
+  };
+
   /** Where a tile's top will be once its column has caught up with the scroll (columns ease,
       so where it is drawn right now may be on its way somewhere else). */
   const settledTop = (t: Tile) => {
-    if (still) return t.li.getBoundingClientRect().top;
+    if (still || sheet) return t.li.getBoundingClientRect().top;
     return frame.getBoundingClientRect().top - progress() * cols[t.col]!.travel + t.li.offsetTop;
   };
 
@@ -666,7 +672,10 @@ export function initWall() {
     const col = cols[t.col]!;
     const k = col.tiles.indexOf(t);
     let next: Tile | undefined;
-    if (event.key === 'ArrowDown') next = col.tiles[k + 1];
+    if (sheet) {
+      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      next = toward(t, event.key);
+    } else if (event.key === 'ArrowDown') next = col.tiles[k + 1];
     else if (event.key === 'ArrowUp') next = col.tiles[k - 1];
     else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       const side = cols[t.col + (event.key === 'ArrowRight' ? 1 : -1)];
@@ -691,7 +700,9 @@ export function initWall() {
     const t = tiles[Number(link.dataset.index)]!;
     const top = settledTop(t);
     const f = frame.getBoundingClientRect();
-    if (top >= f.top + 8 && top + t.li.offsetHeight <= f.bottom - 96) {
+    // On the sheet the frame is the whole page: what counts is the screen.
+    const view = sheet ? { top: 0, bottom: innerHeight } : f;
+    if (top >= view.top + 8 && top + t.li.offsetHeight <= view.bottom - 96) {
       snap(cols[t.col]); // it is in view where its column settles: put the column there now
       return;
     }
@@ -702,7 +713,7 @@ export function initWall() {
   function bring(i: number, onlyItsColumn = false) {
     const t = tiles[i];
     if (!t) return;
-    if (still) {
+    if (still || sheet) {
       t.li.scrollIntoView({ block: 'center', behavior: 'instant' });
       return;
     }
@@ -729,7 +740,7 @@ export function initWall() {
 
   const wall: Wall = {
     tiles,
-    rectOf: (i) => tiles[i]!.li.getBoundingClientRect(),
+    rectOf: (i) => frameOf(tiles[i]!),
     bring: (i) => bring(i),
     hide(i, hidden) {
       const t = tiles[i];
@@ -738,7 +749,7 @@ export function initWall() {
     push(i, from, to, o) {
       const moving = tiles.flatMap((t) => {
         if (t.index === i) return [];
-        const r = t.li.getBoundingClientRect();
+        const r = frameOf(t);
         return visible(r) ? [{ t, r, p: pushOf(r, from, to, o.spread) }] : [];
       });
       const far = Math.max(1, ...moving.map((m) => m.p.distance));
@@ -757,7 +768,7 @@ export function initWall() {
       for (const t of tiles) for (const a of t.link.getAnimations()) a.cancel();
       const moving = tiles.flatMap((t) => {
         if (t.index === i) return [];
-        const r = t.li.getBoundingClientRect();
+        const r = frameOf(t);
         return visible(r) ? [{ t, p: pushOf(r, from, to, o.spread) }] : [];
       });
       const far = Math.max(1, ...moving.map((m) => m.p.distance));
@@ -799,8 +810,7 @@ export function initWall() {
 
   new ResizeObserver(() => {
     const p = progress();
-    // Sizes changed: each photograph measures its lift again (when next approached, with a
-    // pointer; at once, on a touch screen).
+    // Sizes changed: each photograph measures its lift again when next approached.
     for (const link of colsEl.querySelectorAll<HTMLElement>('.tile-link')) link.style.removeProperty('--lift');
     measure();
     if (range > 0 && !held) scrollTo({ top: sectionTop + p * range, behavior: 'instant' });
@@ -808,10 +818,11 @@ export function initWall() {
     if (mode === 'focus' && hero) stageFocus(hero.t);
   }).observe(frame);
 
-  // A tablet docked to a pointer, or freed from one: the loupe comes or goes with the hover.
-  touch.addEventListener('change', () => {
+  // Turning a tablet or resizing a window across the phone width: the other layout.
+  phone.addEventListener('change', () => {
     measure();
     snap();
+    kick();
   });
 
   const viewer: Viewer | undefined = initViewer(wall);
