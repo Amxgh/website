@@ -69,15 +69,11 @@ export function getCoursework(): Promise<Map<string, Coursework>> {
   return once('coursework', async () => new Map((await getCollection('coursework')).map((c) => [c.id, c.data])));
 }
 
-/** A qualification's courses with the other qualifications each one also counts toward. */
+/** A qualification's groups, each with its courses. A course shared by several qualifications
+    is defined once and appears in each. */
 export function coursesOf(cw: Coursework, qualification: Coursework['qualifications'][number]) {
   const byId = new Map(cw.courses.map((c) => [c.id, c]));
-  const counted = (id: string) => cw.qualifications.filter((q) => q.id !== qualification.id && q.groups.some((g) => g.courses.includes(id)));
-  return qualification.groups.map((g) => ({
-    name: g.name,
-    folded: g.folded,
-    courses: g.courses.map((id) => ({ ...byId.get(id)!, also: counted(id) })),
-  }));
+  return qualification.groups.map((g) => ({ name: g.name, folded: g.folded, courses: g.courses.map((id) => byId.get(id)!) }));
 }
 
 export function getPhotos(): Promise<Photo[]> {
