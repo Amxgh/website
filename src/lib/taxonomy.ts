@@ -11,7 +11,7 @@ export const projectGroupKeys = Object.keys(projectGroups) as [ProjectGroup, ...
 
 export const kindLabel = { personal: 'Personal', coursework: 'Coursework', research: 'Research' } as const;
 
-export const trackLabel = { study: 'Study', work: 'Work', research: 'Research', community: 'Community' } as const;
+export const trackLabel = { study: 'Study', work: 'Work', research: 'Research' } as const;
 
 export const publicationStatus = {
   published: 'Published',

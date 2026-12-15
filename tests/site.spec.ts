@@ -1,6 +1,89 @@
 import { expect, test } from '@playwright/test';
 import { ROOMS, STATES } from './rooms';
 
+test.describe('moving between rooms without a pause', () => {
+  // Chrome will not prerender while automation is attached, so these check the requests and the
+  // held arrival; the timings themselves are in docs/VERIFICATION.md.
+  const prepared = (page: import('@playwright/test').Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('script[type="speculationrules"]')].flatMap((s) => {
+        const rules = JSON.parse(s.textContent || '{}') as { prerender?: { urls?: string[] }[] };
+        return (rules.prerender ?? []).flatMap((r) => r.urls ?? []).map((u) => new URL(u, location.href).pathname);
+      }),
+    );
+
+  test('the rooms a swipe away are prepared once the page is quiet, and a room pointed at at once', async ({ page }) => {
+    await page.goto('/research/');
+    await expect.poll(() => prepared(page), { timeout: 9000 }).toEqual(expect.arrayContaining(['/projects/', '/photos/']));
+    expect(await prepared(page)).not.toContain('/about/');
+    await page.locator('#island a[data-room="about"]').hover();
+    await expect.poll(() => prepared(page)).toContain('/about/');
+  });
+
+  test("the island's glass is drawn once in a visit and applied at once in the next room", async ({ page }) => {
+    await page.goto('/');
+    await page.waitForFunction(() => document.querySelector('#island')?.hasAttribute('data-glass'), null, { timeout: 8000 });
+    expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('glass-map:')).length)).toBe(2);
+    await page.locator('#island a[data-room="projects"]').click();
+    await page.waitForURL('**/projects/');
+    // Remembered, so the new room does not wait for the browser to be idle to have its glass.
+    const at = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const t0 = performance.now();
+          const check = () => (document.querySelector('#island')?.hasAttribute('data-glass') ? resolve(performance.now() - t0) : requestAnimationFrame(check));
+          check();
+        }),
+    );
+    expect(at).toBeLessThan(400);
+  });
+
+  test('a room prepared out of sight holds its arrival until it is shown', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __pre: boolean }).__pre = true;
+      Object.defineProperty(Document.prototype, 'prerendering', { configurable: true, get: () => (window as unknown as { __pre: boolean }).__pre });
+    });
+    await page.goto('/projects/');
+    await page.waitForTimeout(1500);
+    const css = () => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).map((a) => a.playState));
+    // Held: arrivals wait on their first frame, and the titles have not begun to decode.
+    expect(await page.evaluate(() => document.documentElement.classList.contains('prerendering'))).toBe(true);
+    const held = await css();
+    expect(held.length).toBeGreaterThan(0);
+    expect(held.every((s) => s === 'paused')).toBe(true);
+    await expect(page.locator('.decoding')).toHaveCount(0);
+    // Shown: everything plays from its start, and the titles decode.
+    await page.evaluate(() => {
+      (window as unknown as { __pre: boolean }).__pre = false;
+      document.dispatchEvent(new Event('prerenderingchange'));
+    });
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('prerendering'))).toBe(false);
+    expect((await css()).some((s) => s === 'running')).toBe(true);
+    await expect.poll(() => page.locator('.decoding').count()).toBeGreaterThan(0);
+  });
+});
+
+test.describe('cues, not instructions', () => {
+  test('no room or state explains how to use it', async ({ page }) => {
+    // Phrases that tell a visitor what to do with their hands. Descriptions of what a project
+    // does ("research told as you scroll") are content and may stay.
+    const instruction = /\b(click|tap|press)\b|\besc\b|\bscroll (or|to|down|back)\b|\b(swipe|drag) to\b|\bselect an? \w+ to\b|\bto (open|close|return|step back)\b/i;
+    for (const path of [...ROOMS.map((r) => r.path), ...STATES, '/about/#uta-computer-science', '/missing-page/']) {
+      await page.goto(path);
+      await page.waitForTimeout(300);
+      const text = await page.evaluate(() => document.body.innerText);
+      expect(text.match(instruction)?.[0], path).toBeUndefined();
+    }
+  });
+
+  test('the research story points onward with a chevron, not a word', async ({ page }) => {
+    await page.goto('/research/');
+    const hint = page.locator('[data-story-hint]');
+    await expect(hint).toHaveText('');
+    await expect(hint.locator('svg')).toHaveCount(1);
+  });
+});
+
 test.describe('links under the mouse', () => {
   test('hovering a link sets its address aside, so the browser shows none; leaving gives it back', async ({ page }) => {
     await page.goto('/about/');
@@ -61,11 +144,24 @@ test.describe('the drop between rooms', () => {
         });
       });
     });
-    await page.goto('/about/');
-    await page.locator('.island a[data-room="photos"]').click();
-    await page.waitForURL('**/photos/');
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __handoff?: { props?: unknown } }).__handoff?.props)).toBeTruthy();
-    const h = await page.evaluate(() => (window as unknown as { __handoff: { carried: boolean; ll: number; rest: number; props: string[] } }).__handoff);
+    type Handoff = { carried: boolean; ll: number; rest: number; props: string[] };
+    let h: Handoff | null = null;
+    // Under heavy load the browser may skip a cross-document transition altogether (the new page
+    // took too long to be ready); that is the browser's choice, so try the room change again.
+    for (let attempt = 0; attempt < 3 && !h; attempt++) {
+      await page.goto('/about/');
+      await page.locator('.island a[data-room="photos"]').click();
+      await page.waitForURL('**/photos/');
+      h = await page
+        .waitForFunction(() => {
+          const v = (window as unknown as { __handoff?: { props?: unknown } }).__handoff;
+          return v?.props ? v : null;
+        }, null, { timeout: 5000 })
+        .then((r) => r.jsonValue() as Promise<Handoff>)
+        .catch(() => null);
+    }
+    expect(h, 'a view transition carried the drop').toBeTruthy();
+    if (!h) return;
     expect(h.carried).toBe(true); // plain glass while it is carried
     expect(Math.abs(h.ll - h.rest)).toBeLessThan(1); // already where it belongs on this page
     expect(h.props).toEqual(['transform']); // so the compositor can run the glide alone
@@ -157,8 +253,8 @@ test.describe('five rooms', () => {
   });
 
   test('external links only point at verified destinations, and open in a new tab', async ({ page }) => {
-    // The university catalog is where About's course descriptions come from.
-    const allowed = ['github.com', 'www.linkedin.com', 'catalog.uta.edu'];
+    // The universities' catalogs are where About's course descriptions come from.
+    const allowed = ['github.com', 'www.linkedin.com', 'catalog.uta.edu', 'catalog.northeastern.edu'];
     for (const room of ROOMS) {
       await page.goto(room.path);
       const links = await page.locator('a[href^="http"]').evaluateAll((as) =>

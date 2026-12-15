@@ -33,6 +33,40 @@ const columnOffsets = (page: Page) =>
   page.locator('.col').evaluateAll((cols) => cols.map((c) => Math.round(new DOMMatrixReadOnly(getComputedStyle(c).transform).f)));
 
 test.describe('photographs', () => {
+  test('pointed at, a photograph grows whole into its own gutter, touching nothing', async ({ page }) => {
+    await page.goto('/photos/');
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(0, 120);
+    await expect(page.locator('[data-photos]')).toHaveAttribute('data-mode', 'wall');
+    await page.waitForTimeout(1200);
+    const index = await page.evaluate(() =>
+      [...document.querySelectorAll('.cols .tile-link')].findIndex((l) => {
+        const r = l.getBoundingClientRect();
+        return r.top > 60 && r.bottom < 800 && r.left > 40 && r.right < 1400; // clear of the island
+      }),
+    );
+    expect(index).toBeGreaterThanOrEqual(0);
+    const link = page.locator('.cols .tile-link').nth(index);
+    await link.hover();
+    await expect.poll(() => link.evaluate((el) => Number(getComputedStyle(el).scale))).toBeGreaterThan(1.005);
+    await page.waitForTimeout(800);
+    const r = await link.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(document.querySelector('[data-cols]')!).columnGap);
+      const long = Math.max((el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight);
+      const grown = Math.max(box.width, box.height);
+      const touching = [...document.querySelectorAll('.cols .tile-link')]
+        .filter((o) => o !== el)
+        .map((o) => o.getBoundingClientRect())
+        .filter((o) => !(o.right <= box.left || o.left >= box.right || o.bottom <= box.top || o.top >= box.bottom)).length;
+      return { perSide: (grown - long) / 2, gap, touching, image: getComputedStyle(el.querySelector('.tile-img')!).scale };
+    });
+    expect(r.image).toBe('none'); // the photograph is not zoomed inside its frame
+    expect(r.touching).toBe(0);
+    expect(r.perSide).toBeGreaterThan(r.gap * 0.3);
+    expect(r.perSide).toBeLessThanOrEqual(r.gap * 0.5);
+  });
+
   test('arrives in close on one photograph; the first scroll pulls the camera back', async ({ page }) => {
     await page.goto('/photos/');
     await expect(room(page)).toHaveAttribute('data-mode', 'focus');

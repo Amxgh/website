@@ -34,10 +34,6 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
             </p>
           )
         }
-        <p class="hint label rise" style="--d: 520ms" aria-hidden="true">
-          <span class="when-focus">Scroll or Esc to step back</span>
-          <span class="when-wall">Select a photograph to open it</span>
-        </p>
       </div>
     </header>
 
@@ -144,22 +140,6 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     max-width: 60ch;
     text-transform: none;
     letter-spacing: 0.02em;
-  }
-
-  .hint {
-    margin-top: var(--s-3);
-  }
-
-  .when-focus {
-    display: none;
-  }
-
-  .photos[data-mode='focus'] .when-focus {
-    display: inline;
-  }
-
-  .photos[data-mode='focus'] .when-wall {
-    display: none;
   }
 
   /* ── Without scripts (or until they run): a plain masonry ── */
@@ -293,7 +273,9 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     background: var(--c);
     cursor: zoom-in;
     outline-offset: 3px;
-    transition: opacity 420ms var(--ease-out);
+    transition:
+      opacity 420ms var(--ease-out),
+      scale 380ms var(--ease-out);
   }
 
   /* The dark that dims a photograph: laid over it rather than making it see-through, so the
@@ -324,8 +306,7 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     object-fit: cover;
     transition:
       opacity 700ms var(--ease-out),
-      filter 900ms var(--ease-out),
-      scale 700ms var(--ease-out);
+      filter 900ms var(--ease-out);
   }
 
   /* Each photograph develops once decoded: from its own average colour, through a soft
@@ -335,10 +316,17 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     filter: blur(12px) brightness(1.6);
   }
 
-  /* Under the pointer a photograph comes forward a little and the rest of the wall recedes. */
+  /* Under the pointer a photograph comes forward, whole: the print grows a few pixels into its
+     own gutter (--lift, measured by scripts/wall.ts so every photograph grows by the same few
+     pixels and never reaches a neighbour), nothing is cropped, and the rest of the wall
+     recedes. Only a transform moves, so the columns keep drifting undisturbed. */
   @media (hover: hover) and (pointer: fine) {
-    .tile-link:hover .tile-img {
-      scale: 1.035;
+    .photos:not([data-mode='focus']) .tile-link:hover {
+      z-index: 1;
+      scale: var(--lift, 1.015);
+      transition:
+        opacity 420ms var(--ease-out),
+        scale 520ms var(--ease-spring);
     }
 
     .photos :global(.cols:has(.tile-link:hover) .tile-link:not(:hover)::after) {
@@ -349,6 +337,12 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     /* The photograph under the pointer clears at once. */
     .tile-link:hover::after {
       transition: opacity 200ms var(--ease-out);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+    .photos:not([data-mode='focus']) .tile-link:hover {
+      transition: opacity 420ms var(--ease-out);
     }
   }
 

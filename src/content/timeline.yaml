@@ -1,5 +1,7 @@
-# The About page's chronology. Source: the owner's private notes (education, experience) and the
-# Miscellaneous Guild Bot repository. Public-safe summaries only: no certificate links or phone numbers.
+# The About page's chronology: study, research and work only (the owner keeps it professional and
+# educational). Sources: the owner's private notes (education, experience), the owner's diplomas,
+# and the owner's word for the Dean's List and Tau Beta Pi. Public-safe summaries only: no
+# certificate links, phone numbers or GPA.
 - id: northeastern
   track: study
   title: MS Computer Science
@@ -18,6 +20,9 @@
   start: 2022-08
   end: 2026-05
   summary: Honors Bachelor of Science in Computer Science with a second major in physics and a minor in mathematics, and an undergraduate certificate in the fundamentals of artificial intelligence.
+  details:
+    - On the Dean's List for six semesters in a row, from fall 2023 to spring 2026.
+    - A member of Tau Beta Pi, the engineering honor society.
 - id: uta-research
   track: research
   title: Undergraduate Researcher, LLM Systems & NLP
@@ -28,7 +33,7 @@
   summary: "Decision support for wire arc additive manufacturing: from a detected weld defect to cited changes in the process."
   details:
     - Connecting what a camera sees during a build with what published welding research says about fixing it.
-    - A paper on the work is under review. It is confidential; the Research room tells its story at a high level.
+    - A brief paper on the work is under review at ASME's Manufacturing Science and Engineering Conference (MSEC). The work is confidential; the Research room tells its story at a high level.
 - id: flydubai-swe
   track: work
   title: Software Engineering Intern
@@ -59,11 +64,3 @@
   metrics:
     - { value: '19', label: sites covered }
     - { value: '60 → 7 min', label: full regression run }
-- id: guild-bot
-  track: community
-  title: Lead developer, Miscellaneous Guild Bot
-  org: Miscellaneous, a Hypixel guild
-  start: 2021-06
-  end: present
-  summary: "The guild's Discord bot: accounts, roles, analytics, tickets and moderation."
-  project: miscellaneous-guild-bot

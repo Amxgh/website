@@ -166,6 +166,8 @@ const research = defineCollection({
       summary: z.string().min(1).max(320),
       /** Ongoing; finished with its paper under review; or completed. */
       status: z.enum(['ongoing', 'under-review', 'completed']),
+      /** The paper: its kind, where it is under review or published, and that venue's short name. */
+      paper: z.object({ kind: z.string(), venue: z.string(), short: z.string() }).strict().optional(),
       start: month,
       end: month.optional(),
       role: z.string(),
@@ -207,13 +209,13 @@ const publications = defineCollection({
     .strict(),
 });
 
-/** The About page's chronology: study, work, research and community. */
+/** The About page's chronology: study, research and work. It stays professional and educational. */
 const timeline = defineCollection({
   loader: file('src/content/timeline.yaml'),
   schema: z
     .object({
       id: z.string(),
-      track: z.enum(['study', 'work', 'research', 'community']),
+      track: z.enum(['study', 'work', 'research']),
       title: z.string(),
       org: z.string(),
       place: z.string().optional(),
@@ -277,11 +279,16 @@ const coursework = defineCollection({
               transfer: z.boolean().default(false),
               /** Taken for Honors credit (the transcript notes it). */
               honors: z.boolean().default(false),
+              /** Finished (with a grade), under way, or enrolled and not yet begun. */
+              status: z.enum(['completed', 'in-progress', 'enrolled']).default('completed'),
               /** The catalog's description (see docs/CONTENT.md for what is cut). */
               description: z.string().refine((s) => !courseCode.test(s), 'Course codes stay off the site: write the course name instead'),
             })
             .strict()
-            .refine((c) => (c.transfer ? !c.grade : !!(c.term && c.grade)), 'A course taken here has a term and a grade; a transferred one has no grade'),
+            .refine(
+              (c) => (c.status !== 'completed' ? !!c.term && !c.grade && !c.transfer : c.transfer ? !c.grade : !!(c.term && c.grade)),
+              'A finished course has a term and a grade; a transferred one has no grade; one under way or ahead has a term and no grade',
+            ),
         )
         .min(1),
     })

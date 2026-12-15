@@ -22,6 +22,16 @@ test.describe('about', () => {
     await expect(next).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('the chronology is professional and educational: study, research and work, and the UTA honours', async ({ page }) => {
+    await page.goto('/about/');
+    expect((await page.locator('.track-name').allTextContents()).map((t) => t.trim()).sort()).toEqual(['Research', 'Study', 'Work']);
+    await expect(page.locator('.chronology')).not.toContainText(/community|guild/i);
+    await page.locator('.span[data-entry="uta"]').click();
+    const details = page.locator('[data-entry-panel="uta"] .entry-details');
+    await expect(details).toContainText("On the Dean's List for six semesters in a row, from fall 2023 to spring 2026.");
+    await expect(details).toContainText('A member of Tau Beta Pi, the engineering honor society.');
+  });
+
   test('"now" sits on the axis at today\'s date', async ({ page }) => {
     await page.goto('/about/');
     const { start, end, now } = await page.locator('[data-chronology]').evaluate((el) => ({
@@ -97,7 +107,7 @@ test.describe('about: coursework', () => {
     await expect(fold).not.toHaveAttribute('open', '');
     await expect(fold.locator('> summary')).toHaveText(/University core · 10/);
     expect(await fold.evaluate((el) => el === el.closest('.column')!.lastElementChild && el.closest('.column') === el.closest('.columns')!.lastElementChild)).toBe(true);
-    await expect(cs.locator('.sheet-summary')).toContainText('31 courses, with the university core folded away at the end');
+    await expect(cs.locator('.sheet-summary')).toHaveCount(0);
     const music = course(page, 'uta-computer-science', 'music-appreciation');
     await expect(music).toBeHidden();
     await fold.locator('> summary').click();
@@ -113,6 +123,33 @@ test.describe('about: coursework', () => {
         return c!.y >= s!.y && c!.y + c!.height <= s!.y + s!.height;
       })
       .toBe(true);
+  });
+
+  test('Northeastern: courses under way and ahead show their state, never a grade', async ({ page }) => {
+    await page.goto('/about/');
+    await page.locator('.span[data-entry="northeastern"]').click();
+    const row = page.locator('[data-entry-panel="northeastern"] [data-coursework]');
+    await expect(row).toHaveCount(1);
+    expect(await row.evaluate((el) => ['.q-kind', '.q-name', '.q-count'].map((s) => el.querySelector(s)!.textContent!.trim()).join(' / '))).toBe(
+      'Master of Science / Computer Science / 4 courses',
+    );
+    await row.click();
+    const neu = sheet(page, 'northeastern-computer-science');
+    await expect(neu).toBeVisible();
+    await expect(neu.locator('.group-name')).toHaveText([/Core · 2/, /Breadth · 2/]);
+    await expect(neu.locator('details.grade')).toHaveCount(0);
+    const expected: Array<[string, string, string]> = [
+      ['programming-design-paradigm', 'in-progress', 'In progress · Fall 2026'],
+      ['computer-systems', 'in-progress', 'In progress · Fall 2026'],
+      ['algorithms', 'enrolled', 'Enrolled · Spring 2027'],
+      ['machine-learning', 'enrolled', 'Enrolled · Spring 2027'],
+    ];
+    for (const [id, status, line] of expected) {
+      const c = course(page, 'northeastern-computer-science', id);
+      await expect(c).toHaveAttribute('data-status', status);
+      await c.locator('> summary').click();
+      await expect(c.locator('.c-when')).toHaveText(line);
+    }
   });
 
   test('no Latin honours, no honors research, no GPA', async ({ request }) => {
@@ -138,7 +175,7 @@ test.describe('about: coursework', () => {
       await expect(page).toHaveURL(/\/about\/#uta-computer-science$/);
       await expect(page.locator('[data-path-state]')).toHaveText('/uta/computer-science');
       expect(await page.title()).toMatch(/^Computer Science · About/);
-      await expect(cs.locator('.close-hint')).toContainText('click outside');
+      await expect(cs.locator('.close')).toBeVisible();
       expect(await page.locator('[data-about]').evaluate((el) => (el as HTMLElement).inert), how).toBe(true);
       await page.waitForTimeout(800);
       await closeIt();
@@ -176,17 +213,19 @@ test.describe('about: coursework', () => {
     await expect(sheet(page, 'uta-computer-science').locator('details.course[open]')).toHaveCount(0);
   });
 
-  test('a course counted by two qualifications says so in both', async ({ page }) => {
+  test('a course counted by two qualifications is simply listed in both', async ({ page }) => {
     await page.goto('/about/#uta-computer-science');
-    await expect(course(page, 'uta-computer-science', 'calculus-i').locator('.c-also')).toHaveText(/Also\s*counts toward\s*· Mathematics/);
-    await expect(course(page, 'uta-computer-science', 'general-technical-physics-i').locator('.c-also')).toHaveText(/· Physics$/);
-    await expect(course(page, 'uta-computer-science', 'operating-systems').locator('.c-also')).toHaveCount(0);
-    for (const id of ['uta-mathematics', 'uta-artificial-intelligence']) {
-      for (const also of await sheet(page, id).locator('details.course:not([data-course="discrete-mathematics"]) .c-also').all()) {
-        await expect(also).toHaveText(/· Computer Science$/);
-      }
+    for (const [c, sheets] of [
+      ['calculus-i', ['uta-computer-science', 'uta-mathematics']],
+      ['general-technical-physics-i', ['uta-computer-science', 'uta-physics']],
+      ['fundamentals-of-machine-learning', ['uta-computer-science', 'uta-artificial-intelligence']],
+    ] as const) {
+      for (const id of sheets) await expect(course(page, id, c), `${c} in ${id}`).toHaveCount(1);
     }
-    await expect(sheet(page, 'uta-artificial-intelligence').locator('.c-also')).toHaveCount(4);
+    // No note says so: a course row is its point, its name and its chevron.
+    for (const summary of await sheet(page, 'uta-computer-science').locator('details.course > summary').all()) {
+      expect(await summary.evaluate((el) => [...el.children].map((c) => c.className.split(' ')[0]))).toEqual(['dot', 'c-name', 'c-icon']);
+    }
   });
 
   test('a transferred course has no grade, only its term, and Honors credit is noted', async ({ page }) => {

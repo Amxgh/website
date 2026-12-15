@@ -12,6 +12,7 @@
  * (where the system's own back gesture lives). Navigation is an ordinary page load, so history,
  * Back and the page transition all behave as if the island had been clicked.
  */
+import { prefetch } from 'astro:prefetch';
 import { leanTowards } from './island';
 
 const ORDER = ['/', '/projects/', '/research/', '/photos/', '/about/'];
@@ -21,6 +22,7 @@ export function initSwipe() {
   const here = roomOf(location.pathname);
   if (here < 0) return; // not a room (the 404 page)
   let leaving = false;
+  prepareNeighbours(here);
 
   const go = (step: 1 | -1) => {
     if (leaving) return;
@@ -137,6 +139,20 @@ export function initSwipe() {
     },
     { passive: true },
   );
+}
+
+/** The rooms on either side are a swipe away: once this room has loaded and the browser is idle,
+    prepare them (prerendered where the browser can, fetched elsewhere; skipped on a slow or
+    data-saving connection), so a swipe lands without a pause. A room being prepared itself
+    waits until it is shown. */
+function prepareNeighbours(here: number) {
+  const run = () => {
+    for (const i of [here - 1, here + 1]) if (ORDER[i]) prefetch(ORDER[i]!, { eagerness: 'immediate' });
+  };
+  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 4000 }) : setTimeout(run, 1500));
+  const loaded = () => (document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true }));
+  if (document.prerendering) document.addEventListener('prerenderingchange', loaded, { once: true });
+  else loaded();
 }
 
 /** At the first or last room, the island leans and springs back: there is nothing further. */

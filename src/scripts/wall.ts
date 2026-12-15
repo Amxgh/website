@@ -577,6 +577,20 @@ export function initWall() {
   };
 
   // Keyboard: Tab follows each column top to bottom; arrows move across the wall.
+  // A photograph under the pointer comes forward into its own gutter: it grows by the same few
+  // pixels whatever its size (four tenths of the gap, on its longer side), so it never reaches
+  // a neighbour, and only a transform changes. Measured once per photograph, on first approach.
+  const liftOf = (link: HTMLElement) => {
+    if (link.style.getPropertyValue('--lift')) return;
+    const gap = parseFloat(getComputedStyle(colsEl).columnGap) || 12;
+    const long = Math.max(link.offsetWidth, link.offsetHeight) || 1;
+    link.style.setProperty('--lift', (1 + (2 * 0.4 * gap) / long).toFixed(4));
+  };
+  colsEl.addEventListener('pointerover', (event) => {
+    const link = (event.target as Element).closest<HTMLElement>('.tile-link');
+    if (link) liftOf(link);
+  });
+
   colsEl.addEventListener('keydown', (event) => {
     const link = (event.target as Element).closest<HTMLAnchorElement>('[data-photo-link]');
     if (!link || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -718,6 +732,8 @@ export function initWall() {
   new ResizeObserver(() => {
     const p = progress();
     measure();
+    // Sizes changed: each photograph measures its lift again when next approached.
+    for (const link of colsEl.querySelectorAll<HTMLElement>('.tile-link')) link.style.removeProperty('--lift');
     if (range > 0 && !held) scrollTo({ top: sectionTop + p * range, behavior: 'instant' });
     snap();
     if (mode === 'focus' && hero) stageFocus(hero.t);

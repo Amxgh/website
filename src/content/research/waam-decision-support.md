@@ -4,6 +4,10 @@
 title: Defect-aware decision support for wire arc additive manufacturing
 summary: Language models that read the welding literature, so a defect spotted while a part is being printed comes back as a specific, cited change to the process.
 status: under-review
+paper:
+  kind: Brief paper
+  venue: ASME Manufacturing Science and Engineering Conference (MSEC)
+  short: ASME MSEC
 start: 2025-01
 end: 2026-05
 role: Undergraduate researcher, LLM systems and NLP

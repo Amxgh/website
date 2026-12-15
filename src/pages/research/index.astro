@@ -19,7 +19,10 @@ import { publicationStatus } from '~/lib/taxonomy';
 const [{ entries, publications }, projects] = await Promise.all([getResearch(), getProjects()]);
 const relatedTo = (ids: string[]) => projects.filter((p) => ids.includes(p.id));
 type Status = (typeof entries)[number]['data']['status'];
-const statusLabel: Record<Status, string> = { ongoing: 'Ongoing', 'under-review': 'Publication under review', completed: 'Completed' };
+const statusLabels: Record<Status, string> = { ongoing: 'Ongoing', 'under-review': 'Publication under review', completed: 'Completed' };
+// A thread whose paper is under review says what kind of paper, and where: "Brief paper under review · ASME MSEC".
+const statusOf = (e: (typeof entries)[number]) =>
+  e.data.status === 'under-review' && e.data.paper ? `${e.data.paper.kind} under review · ${e.data.paper.short}` : statusLabels[e.data.status];
 const count = (status: Status) => entries.filter((e) => e.data.status === status).length;
 const span = (e: (typeof entries)[number]) =>
   e.data.status === 'ongoing' ? `Since ${formatMonth(e.data.start)}` : `${formatMonth(e.data.start)} – ${e.data.end ? formatMonth(e.data.end) : ''}`;
@@ -53,10 +56,10 @@ const readout = entries.length ? [`${entries.length} thread${entries.length === 
                   <span class="t">{t.data.title}</span>
                   <span class="meta label">
                     {t.data.status !== 'completed' && <span class="dot" aria-hidden="true" />}
-                    {statusLabel[t.data.status]} · {span(t)} · {t.data.affiliation}
+                    {statusOf(t)} · {span(t)} · {t.data.affiliation}
                   </span>
-                  <span class="go label" aria-hidden="true">
-                    Read <Icon name="arrow-right" size="1em" />
+                  <span class="go" aria-hidden="true">
+                    <Icon name="arrow-right" size="1.15em" />
                   </span>
                 </a>
               </li>
@@ -72,7 +75,7 @@ const readout = entries.length ? [`${entries.length} thread${entries.length === 
       <section class="chapter" id={t.id} aria-labelledby={`${t.id}-title`}>
         <header class="chapter-head">
           <p class="label">
-            Thread {pad2(i + 1)} · {statusLabel[t.data.status]} · {span(t)}
+            Thread {pad2(i + 1)} · {statusOf(t)} · {span(t)}
           </p>
           <h2 class="display chapter-title" id={`${t.id}-title`}>
             {t.data.title}
@@ -89,6 +92,14 @@ const readout = entries.length ? [`${entries.length} thread${entries.length === 
                 {t.data.place && `, ${t.data.place}`}
               </dd>
             </div>
+            {t.data.paper && (
+              <div>
+                <dt class="label">Paper</dt>
+                <dd>
+                  {t.data.paper.kind}, {t.data.status === 'under-review' ? 'under review at' : 'in'} the {t.data.paper.venue}
+                </dd>
+              </div>
+            )}
           </dl>
         </header>
 

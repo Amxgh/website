@@ -122,17 +122,19 @@ html:not(.js) .copy {
   transition-delay: calc(110ms + var(--i) * 42ms);
 }
 
-/* The hover cue: a quiet "copy" after the address (only where there is a pointer to hover with). */
+/* The hover cue: a small copy mark (two sheets) after the address, drawn, not written (only where
+   there is a pointer to hover with). */
 @media (hover: hover) and (pointer: fine) {
   .copy-roll::after {
-    content: 'copy' / '';
+    content: '' / '';
     position: absolute;
-    left: calc(100% + 0.7em);
+    left: calc(100% + 0.6em);
     top: 50%;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: 0.04em;
-    color: var(--fg-3);
+    width: 0.85em;
+    height: 0.85em;
+    background: var(--fg-3);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.6'/%3E%3Cpath d='M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.2'/%3E%3C/svg%3E")
+      center / contain no-repeat;
     opacity: 0;
     transform: translate(calc(-4px * var(--motion)), -50%);
     transition:

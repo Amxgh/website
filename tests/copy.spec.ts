@@ -11,6 +11,11 @@ test.describe('clipboard feedback', () => {
     const button = page.locator('.contact .copy-roll');
     await expect(button).toHaveAccessibleName(/^website@amxgh\.com, copy email address$/);
     await expect(button.locator('.copy-idle .roll')).toHaveText('website@amxgh.com');
+    // Pointed at, it shows a copy mark, never the word.
+    await button.hover();
+    expect(await button.evaluate((el) => getComputedStyle(el, '::after').content)).not.toMatch(/copy/i);
+    await expect.poll(() => button.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('1');
+    expect(await button.evaluate((el) => getComputedStyle(el, '::after').maskImage)).toMatch(/^url\(/);
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
     const before = await button.boundingBox();
     await button.click();

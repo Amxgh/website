@@ -70,7 +70,10 @@ test.describe('projects', () => {
     const sheet = page.locator('#linux-checkpoint-restart');
     await expect(sheet).toBeVisible();
     await expect(sheet.locator('.pager, [data-pager]')).toHaveCount(0);
-    await expect(sheet.locator('.sheet-close')).toContainText(/Esc/);
+    // No instructions: the close button and the pointer over the dark are the cues.
+    await expect(sheet.locator('.sheet-close')).toHaveText('');
+    await expect(sheet.locator('.close')).toBeVisible();
+    await expect(page.locator('.scrim')).toHaveCSS('cursor', 'zoom-out');
   });
 
   test('the loupe is a way in: clicking the preview opens that project', async ({ page }) => {
@@ -89,6 +92,17 @@ test.describe('projects', () => {
     await first.hover();
     await expect(first.locator('.go')).toBeVisible();
     await expect(first).toHaveCSS('cursor', 'pointer');
+  });
+
+  test('the ways in are drawn, not written: an arrow on the preview, a grid beside an area', async ({ page }) => {
+    await page.goto('/projects/');
+    const open = page.locator('[data-preview]:not([hidden]) .p-open');
+    await expect(open).toHaveText('');
+    await expect(open.locator('svg')).toHaveCount(1);
+    const area = page.locator('[data-area]').first();
+    await area.hover();
+    await expect(area.locator('.area-go')).toHaveText('');
+    await expect(area.locator('.area-go svg')).toBeVisible();
   });
 
   test('an area opens as its own view, at its own address, and Escape leaves it', async ({ page }) => {

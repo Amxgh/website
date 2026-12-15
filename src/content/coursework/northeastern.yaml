@@ -1,0 +1,76 @@
+# Coursework behind the chronology's "northeastern" entry (a file's name is the id of the entry
+# it belongs to). Sources: the owner's word for the courses and their terms (none is graded yet);
+# names, descriptions and the degree's groups from Northeastern's academic catalog, 2026–2027.
+# Rules: as in uta.yaml (docs/CONTENT.md → "Coursework"). A course under way is "in-progress",
+# one not yet begun is "enrolled"; neither has a grade until it is finished.
+school: Northeastern University
+catalog:
+  name: Northeastern University Academic Catalog, 2026–2027
+  url: https://catalog.northeastern.edu/
+qualifications:
+  - id: computer-science
+    kind: Master of Science
+    name: Computer Science
+    requirements: https://catalog.northeastern.edu/graduate/computer-information-science/computer-science/computer-science-mscs/#programrequirementstext
+    groups:
+      - name: Core
+        courses:
+          - programming-design-paradigm
+          - algorithms
+      - name: Breadth
+        courses:
+          - computer-systems
+          - machine-learning
+
+courses:
+  - id: programming-design-paradigm
+    name: Programming Design Paradigm
+    term: Fall 2026
+    status: in-progress
+    description: >-
+      Introduces modern program design paradigms. Starts with functional program design,
+      introducing the notion of a design recipe. The latter consists of two parts: a task
+      organization (ranging from the description of data to the creation of a test suite) and a
+      data-oriented approach to the organization of programs (ranging from atomic data to
+      self-referential data definitions and functions as data). The course then progresses to
+      object-oriented design, explaining how it generalizes and contrasts with functional design.
+      In addition to studying program design, students also have an opportunity to practice
+      pair-programming and public code review techniques, as found in industry today.
+  - id: computer-systems
+    name: Computer Systems
+    term: Fall 2026
+    status: in-progress
+    description: >-
+      Studies the structure, components, design, implementation, and internal operation of
+      computer systems, focusing mainly on the operating system level. Reviews computer hardware
+      and architecture including the arithmetic and logic unit, and the control unit. Covers
+      current operating system components and construction techniques including the memory and
+      memory controller, I/O device management, device drivers, memory management, file system
+      structures, and the user interface. Introduces distributed operating systems. Discusses
+      issues arising from concurrency and distribution, such as scheduling of concurrent
+      processes, interprocess communication and synchronization, resource sharing and allocation,
+      and deadlock management and resolution. Includes examples from real operating systems.
+      Exposes students to the system concepts through programming exercises.
+  - id: algorithms
+    name: Algorithms
+    term: Spring 2027
+    status: enrolled
+    description: >-
+      Presents the mathematical techniques used for the design and analysis of computer
+      algorithms. Focuses on algorithmic design paradigms and techniques for analyzing the
+      correctness, time, and space complexity of algorithms. Topics may include asymptotic
+      notation, recurrences, loop invariants, Hoare triples, sorting and searching, advanced data
+      structures, lower bounds, hashing, greedy algorithms, dynamic programming, graph
+      algorithms, and NP-completeness.
+  - id: machine-learning
+    name: Machine Learning
+    term: Spring 2027
+    status: enrolled
+    description: >-
+      Provides a broad look at a variety of techniques used in machine learning and data mining,
+      and also examines issues associated with their use. Topics include algorithms for
+      supervised learning including decision tree induction, artificial neural networks,
+      instance-based learning, probabilistic methods, and support vector machines; unsupervised
+      learning; and reinforcement learning. Also covers computational learning theory and other
+      methods for analyzing and measuring the performance of learning algorithms. Course work
+      includes a programming term project.

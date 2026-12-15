@@ -39,9 +39,6 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
       <p class="lede rise" style="--d: 260ms">
         Things I have built: close to the machine, close to the data, and for other people.
       </p>
-      <p class="cue label rise" style="--d: 420ms" data-cue>
-        Select a project to open it<span class="cue-areas"> · select an area to see it on its own</span>
-      </p>
     </header>
 
     <div class="layout" data-index>
@@ -54,8 +51,8 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
                   <span class="area-name" data-area-name>
                     {group.label}
                   </span>
-                  <span class="area-go label" aria-hidden="true">
-                    Focus <Icon name="arrow-right" size="1em" />
+                  <span class="area-go" aria-hidden="true">
+                    <Icon name="grid" size="0.62em" />
                   </span>
                 </button>
                 <span class="count label">{pad2(group.projects.length)}</span>
@@ -103,9 +100,8 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
                 </dl>
               )}
               <p class="label p-stack">{p.data.stack.join(' · ')}</p>
-              <p class="p-open">
-                <span>Open project</span>
-                <Icon name="arrow-right" size="1em" />
+              <p class="p-open" aria-hidden="true">
+                <Icon name="arrow-right" size="1.05em" />
               </p>
             </div>
           ))
@@ -175,9 +171,6 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
                 {p.data.context && ` · ${p.data.context}`}
               </p>
               <div class="sheet-close">
-                <span class="label close-hint" aria-hidden="true">
-                  <kbd>Esc</kbd> or click outside
-                </span>
                 <a class="close" href="#" data-close aria-label="Close project">
                   <Icon name="close" size="1em" />
                 </a>
@@ -349,18 +342,6 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     font-size: var(--text-lg);
   }
 
-  .cue {
-    margin-top: var(--s-4);
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-size: var(--text-readout);
-  }
-
-  /* The area half of the cue only makes sense once the area buttons work. */
-  :global(html:not(.js)) .cue-areas {
-    display: none;
-  }
-
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -416,11 +397,13 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     transition: color var(--dur-1) ease-out;
   }
 
+  /* The cue that an area opens on its own: the grid its rows will become, drawn beside it. */
   .area-go {
     display: inline-flex;
     align-items: center;
-    gap: 0.4em;
-    font-style: normal;
+    margin-left: 0.35em;
+    vertical-align: 0.12em;
+    color: var(--fg-2);
     opacity: 0;
     transform: translateX(calc(-6px * var(--motion)));
     transition:
@@ -601,13 +584,13 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     letter-spacing: -0.02em;
   }
 
+  /* The way in: an arrow in a ring, which answers when the preview is pointed at. */
   .p-open {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5em;
-    width: fit-content;
-    padding: 0.45rem 0.9rem;
-    border-radius: 999px;
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
     border: 1px solid var(--line-2);
     font-size: var(--text-sm);
     color: var(--fg-1);
@@ -862,22 +845,6 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     margin: -0.5rem -0.5rem 0 0;
   }
 
-  .close-hint {
-    text-transform: none;
-    letter-spacing: 0.02em;
-    transition: color var(--dur-2) var(--ease-out);
-  }
-
-  .sheets:has(.scrim:hover) .close-hint {
-    color: var(--fg-1);
-  }
-
-  kbd {
-    padding: 0.1em 0.45em;
-    border: 1px solid var(--line-2);
-    border-radius: 5px;
-    font-size: 0.95em;
-  }
 
   .close {
     display: grid;
@@ -1217,9 +1184,6 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
       border-radius: 18px;
     }
 
-    .close-hint {
-      display: none;
-    }
 
     .table summary {
       grid-template-columns: minmax(0, 1fr) auto;

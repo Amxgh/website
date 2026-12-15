@@ -22,7 +22,6 @@ import CopyButton from '~/components/CopyButton.astro';
       <p class="exposure" data-v-exposure hidden></p>
     </div>
     <div class="actions">
-      <p class="cue" aria-hidden="true">Scroll, drag or <kbd>Esc</kbd> to return</p>
       <div class="buttons">
         <button type="button" class="nav" data-v-step="-1" aria-label="Previous photograph">
           <Icon name="chevron-left" size="1.05em" />
@@ -193,19 +192,6 @@ import CopyButton from '~/components/CopyButton.astro';
     gap: var(--s-2);
   }
 
-  .cue {
-    font-size: var(--text-readout);
-    color: var(--fg-3);
-  }
-
-  .cue kbd {
-    font-family: var(--font-mono);
-    padding: 0.05em 0.35em;
-    border: 1px solid var(--line-2);
-    border-radius: 4px;
-    color: var(--fg-2);
-  }
-
   .buttons {
     display: flex;
     align-items: center;
@@ -275,14 +261,7 @@ import CopyButton from '~/components/CopyButton.astro';
       justify-content: space-between;
     }
 
-    .cue,
     .sep {
-      display: none;
-    }
-  }
-
-  @media (hover: none), (pointer: coarse) {
-    .cue {
       display: none;
     }
   }
