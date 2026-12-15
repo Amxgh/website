@@ -1,0 +1,219 @@
+---
+/**
+ * Memory or a file, laid out block by block in the order it grows or is written: stack frames,
+ * a checkpoint image. Each block can list its slots; a repeated block is drawn as a faint copy;
+ * what is deliberately left out stands beside it, dashed.
+ */
+import type { CollectionEntry } from 'astro:content';
+
+type Diagram = NonNullable<CollectionEntry<'projects'>['data']['deeper'][number]['diagram']>;
+
+interface Props {
+  diagram: Extract<Diagram, { kind: 'stack' }>;
+  label: string;
+}
+
+const { diagram, label } = Astro.props;
+---
+
+<div class="stack" role="group" aria-label={label}>
+  <div class="column">
+    {
+      diagram.axis && (
+        <p class="axis label" style="--i: 0">
+          {diagram.axis}
+          <svg viewBox="0 0 10 16" aria-hidden="true">
+            <path d="M5 1v13M1.5 10.5 5 14l3.5-3.5" />
+          </svg>
+        </p>
+      )
+    }
+    <ol class="blocks" role="list">
+      {
+        diagram.blocks.map((b, i) => (
+          <>
+            <li class="block" style={`--i: ${i + 1}`}>
+              <p class="head">
+                <span class="name">{b.name}</span>
+                {b.size && <span class="size">{b.size}</span>}
+              </p>
+              {b.slots && (
+                <ul class="slots" role="list">
+                  {b.slots.map((slot) => (
+                    <li>{slot}</li>
+                  ))}
+                </ul>
+              )}
+              {b.note && <p class="note">{b.note}</p>}
+            </li>
+            {b.repeat && (
+              <li class="block ghost" style={`--i: ${i + 1.5}`}>
+                <p class="repeat">{b.repeat}</p>
+              </li>
+            )}
+          </>
+        ))
+      }
+    </ol>
+  </div>
+  {
+    diagram.omitted && (
+      <div class="omitted" style={`--i: ${diagram.blocks.length + 1}`}>
+        <p class="label">{diagram.omitted.label}</p>
+        <ul role="list">
+          {diagram.omitted.items.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--s-5) var(--s-7);
+  }
+
+  .column {
+    display: grid;
+    gap: var(--s-2);
+    width: min(22rem, 100%);
+  }
+
+  .axis {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--fg-3);
+  }
+
+  .axis svg {
+    width: 0.7em;
+    height: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The blocks touch, as they do in memory or on disk. */
+  .blocks {
+    display: grid;
+  }
+
+  .block {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-2) var(--s-3) var(--s-3);
+    border: 1px solid var(--line-2);
+    background: var(--surface-1);
+  }
+
+  .block + .block {
+    border-top-color: var(--fg-4);
+  }
+
+  .block:first-child {
+    border-radius: 10px 10px 0 0;
+  }
+
+  .block:last-child {
+    border-radius: 0 0 10px 10px;
+  }
+
+  .block:only-child {
+    border-radius: 10px;
+  }
+
+  .head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .name {
+    color: var(--ink);
+  }
+
+  .size {
+    color: var(--fg-3);
+  }
+
+  .slots li {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-2);
+  }
+
+  .note {
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+  }
+
+  /* A repeated block: a faint copy that says how often. */
+  .ghost {
+    border-style: dashed;
+    border-color: var(--line-2);
+    background: transparent;
+  }
+
+  .repeat {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+    text-align: center;
+  }
+
+  /* What is deliberately not in it. */
+  .omitted {
+    display: grid;
+    gap: var(--s-2);
+    min-width: 11rem;
+  }
+
+  .omitted .label {
+    color: var(--fg-3);
+  }
+
+  .omitted ul {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .omitted li {
+    padding: 0.35rem 0.6rem;
+    border: 1px dashed var(--line-2);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+    text-decoration: line-through;
+    text-decoration-color: var(--fg-4);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.more[open]) .axis,
+    :global(.more[open]) .block,
+    :global(.more[open]) .omitted {
+      animation: develop 620ms var(--ease-out) backwards;
+      animation-delay: calc(var(--i) * 90ms);
+    }
+  }
+
+  @keyframes develop {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      translate: 0 -6px;
+    }
+  }
+</style>
