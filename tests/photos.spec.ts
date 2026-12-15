@@ -113,6 +113,40 @@ test.describe('photographs', () => {
       .toBe(true);
   });
 
+  // (The close-up is an arrival: it plays once per visit, so each of these starts a fresh one.)
+  test('a click beside the close-up steps back to the wall, and opens nothing', async ({ page }) => {
+    await page.goto('/photos/');
+    await expect(room(page)).toHaveAttribute('data-mode', 'focus');
+    await expect(page.locator('.hero')).toBeVisible();
+    const hero = (await page.locator('.hero').boundingBox())!;
+    const x = hero.x > 120 ? hero.x / 2 : hero.x + hero.width + 40;
+    await page.mouse.click(x, hero.y + hero.height / 2);
+    await expect(room(page)).toHaveAttribute('data-mode', 'wall');
+    await expect(page.locator('.hero')).toHaveCount(0, { timeout: 3000 });
+    await expect(viewer(page)).not.toHaveAttribute('open', '');
+    expect(await page.evaluate(() => location.hash)).toBe('');
+  });
+
+  test('Escape steps back from the close-up', async ({ page }) => {
+    await page.goto('/photos/');
+    await expect(room(page)).toHaveAttribute('data-mode', 'focus');
+    await expect(page.locator('.hero')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(room(page)).toHaveAttribute('data-mode', 'wall');
+    await expect(page.locator('.hero')).toHaveCount(0, { timeout: 3000 });
+    await expect(viewer(page)).not.toHaveAttribute('open', '');
+  });
+
+  test('the wall dims under the pointer with a veil, so the title behind it stays covered', async ({ page }) => {
+    await page.goto('/photos/');
+    await toWall(page);
+    const id = (await middleTile(page))!;
+    await page.locator(`.tile-link[data-id="${id}"]`).hover();
+    const other = page.locator(`.col .tile-link:not([data-id="${id}"])`).first();
+    await expect.poll(() => other.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('0.28');
+    expect(await other.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  });
+
   test('the title stays put behind the wall: the photographs scroll over it', async ({ page }) => {
     await page.goto('/photos/');
     await toWall(page);
@@ -281,6 +315,15 @@ test.describe('photographs on a phone @mobile', () => {
     await expect(room(page)).toHaveAttribute('data-mode', 'wall');
     await expect(page.locator('.hero')).toHaveCount(0, { timeout: 3000 });
     await expect(page.locator('.col')).toHaveCount(2);
+    // The columns ease after the camera pulls back; a tap aimed while they still move can land
+    // between two photographs, as it would for anyone. Aim once they are at rest.
+    await expect
+      .poll(async () => {
+        const before = await columnOffsets(page);
+        await page.waitForTimeout(250);
+        return JSON.stringify(before) === JSON.stringify(await columnOffsets(page));
+      })
+      .toBe(true);
 
     const id = (await middleTile(page))!;
     await page.locator(`.tile-link[data-id="${id}"]`).tap();
