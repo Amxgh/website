@@ -126,7 +126,7 @@ principle; it is the design philosophy, so never simplify one away):
 | **Projects** | A two-column index. On the left, projects grouped by area (serif italic headings with mono counts) and numbered 01–15; each row shows an arrow when pointed at. On the right, a sticky **loupe** framed by crop marks that previews the project under the pointer or focus, with an arrow in a ring as its way in. | On arrival, the titles **decode**: mono glyphs in the accent resolve into the real type. Opening a project (a row, a tile or the loupe) grows a wide **sheet** out of where you clicked while its title flies into the heading and the rest of the sheet rises in behind it; the index defocuses and recedes. The sheet tells the story at one level; **Look closer** holds more for those who ask, mostly as **drawings** rather than paragraphs (see "Drawings" below), and the data model as tables whose keys open on a further click. Nothing on the sheet says how to close it: the close button, and the pointer turning to a zoom-out over the dark around it (where the sheet shrinks a touch in anticipation), are the cues. An **area heading** (pointed at or focused, its name steps forward, a small grid is drawn beside it, the shape its rows will take, and the numbers of its rows light one after another, down the list) focuses that area: its rows travel into a grid of tiles while the others step aside. Addresses: `/projects/#id`, `/projects/?area=key`. |
 | **Research** | An index of **threads** (one today; each future thread is added and composed by hand), then one chapter per thread. | The WAAM thread is a **scroll story**: the frame stays put while the scroll tells it. First the problem and the field, then the pipeline's five stages, then a closing page that says the implementation is confidential and points to a related project. The scroll is laid out as **stops and journeys**: at each page's stop everything holds, fully shown, with the bar on the page's dot, for a few turns of the wheel. On a journey the bar, the drawing and the words move with the scroll, together: the page just read lifts away, the next page's drawing draws itself as far as you have scrolled, its words develop, and the bar travels on; all three arrive at once, so the words are fully legible exactly when the bar reaches the dot. A journey leaves quickly and arrives quickly, and a spring follows the scroll, so the bar snaps off one dot and onto the next; the dots change only on arrival, and reaching one is marked by a ring closing on it, like a focus point locking on. At a stop the **viewfinder locks onto the page**: corner marks close in around its words and drawing, lit in the accent for a moment, and stay while you are held there; they let go as soon as the story moves on. The bar starts low on the first page and is docked at the top for the stages; it never travels up through the page that is arriving: it fades where it waits and reappears docked. Its stages are buttons that scroll to their stop. The corner path follows the page being read. Without JavaScript the pages are simply listed. |
 | **Photos** | The immersive room: a **wall** of photographs in columns of different widths that wrap around the title. The order is shuffled on every visit. | Arrival: the **camera is in close** on one photograph near the middle, large beside the title, with its neighbours pushed out and dimmed at the edges. The first scroll, swipe or key **pulls the camera back** and the wall slides in around it; so do Escape and a click beside the photograph (a click on it opens it). Pointed at, or reached with the keyboard, a photograph comes forward **whole**, springing as it grows across its own gutter (the same distance whatever its size, a little more than the gap, so it clearly rises above its neighbours; nothing is cropped); the rest of the wall stays as it is, and in the close-up pointing changes nothing. On phones the wall is a contact sheet instead (see "Narrow screens"). Each column **drifts on its own**: the page scrolls natively, and each column travels its whole length over the same distance, so longer columns move faster; each eases after the scroll with its own lag. The title stays **behind the wall**, drifting up more slowly, so the photographs scroll over it. They start at staggered heights and land level at the bottom. Opening a photograph **pushes the wall away** as it grows to fill the screen (uncropped), then crop marks settle on it; scrolling, dragging it away, Escape or a click in the dark put it back, and the wall gathers around it. Arrows and sideways swipes step. Address: `/photos/#id`. |
-| **About** | A statement in display type, then two columns: the narrative on the left; contact and "Drawn to" on the right. Then a **chronology**: study, research and work as spans on one axis, with "now" in the accent. It stays professional and educational (no community or hobby tracks: the guild bot lives in Projects); honours such as the Dean's List and Tau Beta Pi sit in their degree's details. | The email address is the label itself: pointed at, a small copy mark appears beside it; clicked, its letters tip away and "Copied" bounces in with a small burst, then the address rolls back. The colophon says the site is the owner's idea and design, built by directing Claude Code with some prompts drafted in ChatGPT. Under the pointer (or the keys) a **row opens like a drawer**: it grows downwards, beneath each span its role develops in italic, and the row's name shows an arrow, because the name opens the track in the **lens** (below). Spans show a pointer. Selecting a span develops its story below: summary, figures and details. Planned time (a degree ending in 2028) is drawn fainter than time that has happened. Without JavaScript the chronology is a list of expandable entries; on phones it is three track rows (see "Narrow screens"). An entry with **coursework** (UT Arlington) lists its qualifications as rows in the Projects index's language (a mono kind, the name, a count, an arrow when pointed at). A row opens a **sheet** the way a project opens: it grows out of the row while the name flies into the title, and the page recedes behind it; the close button and the zoom-out pointer around it are the only cues needed. Inside, three levels, each reached by choice: the courses, in the catalog's groups (two columns when there are several); a course opens to its description from the university catalog, developing like a print, with its point lit in the accent while it is read; and **Grade** develops the grade, with its term. A course counted by two qualifications is simply listed in both. The **university core** is not worth a visitor's time, so it waits in a closed fold at the end of the sheet, and the counts leave it out. A transferred course shows "Transfer credit" and its term. One course is open at a time; a sheet opens fresh, and whatever opens near the bottom is brought into view once it has grown. The corner path follows (`~/about/uta/computer-science/operating-systems`). Address: `/about/#uta-computer-science`. Course codes never appear. |
+| **About** | A statement in display type, then two columns: the narrative on the left; contact and "Drawn to" on the right. Then a **chronology**: study, research and work as spans on one axis, with "now" in the accent. It stays professional and educational (no community or hobby tracks: the guild bot lives in Projects); honours such as the Dean's List and Tau Beta Pi sit in their degree's details. | The email address is the label itself: pointed at, a small copy mark appears beside it; clicked, its letters tip away and "Copied" bounces in with a small burst, then the address rolls back. The colophon says the site is the owner's idea and design, built by directing Claude Code with some prompts drafted in ChatGPT. Under the pointer (or the keys) a **row opens like a drawer**: it grows downwards, beneath each span its role develops in italic, and the row's name shows an arrow, because the name opens the track in the **lens** (below). Spans show a pointer. The chronology's **heading** is the word "Chronology" in the drum's italic, with its years beside it; pointed at, it steps forward and an arrow slides in, because it opens the lens at its first track (without JavaScript it is only a heading). Selecting a span develops its entry below, its **story** (what, where, when, in a sentence) on the left and its **particulars** (figures, notes, links, coursework) on the right, using the width the axis spans; while a long list of courses runs on beside it, the story stays in view. Planned time (a degree ending in 2028) is drawn fainter than time that has happened. Without JavaScript the chronology is a list of expandable entries; on phones it is three track rows (see "Narrow screens"). An entry with **coursework** (UT Arlington, Northeastern) lists its qualifications as rows: a mono kind above the name, a count and a chevron. Choosing a row **lays its courses out beneath the rows**, in place, never in a pop-out: the space opens to fit, the qualification's name flies from its row into the list's caption, the groups develop in from the top, and the row is lit (a line in the accent at its edge, its chevron turned) while the others step back. The rows never move, so another qualification is one choice away and swaps the list; the open row puts it away. Inside, three levels, each reached by choice: the courses, in the catalog's groups; a course opens to its description from the university catalog, developing like a print, with its point lit in the accent while it is read; and **Grade** develops the grade, with its term. A course counted by two qualifications is simply listed in both. The **university core** is not worth a visitor's time, so it waits in a closed fold at the end of the list, and the counts leave it out. A transferred course shows "Transfer credit" and its term. One course is open at a time; a list put away opens fresh next time, and whatever opens low down is brought into view once it has grown. The corner path follows (`~/about/uta/computer-science/operating-systems`). Address: `/about/#uta-computer-science`. Course codes never appear. |
 
 **The 404 page** says "Not found" in display type, shows the address and suggests the nearest
 room. The island is there, as everywhere.
@@ -164,28 +164,44 @@ viewfinders. On opening, the corners close in and the rows develop.
 
 ### The lens (About's centrepiece)
 
-A track's name (or its row on a phone) opens the chronology's **lens**: a viewfinder laid over
-the page rather than a sheet like Projects'. The page recedes behind a scrim; the frame is only
-four corner marks, which open out from the row that was pressed. Inside:
+A track's name (or its row on a phone), or the chronology's heading, opens the chronology's
+**lens**: a viewfinder laid over the page rather than a sheet like Projects'. The page recedes
+behind a scrim; the frame is only four corner marks, which open out from what was pressed, and
+it takes nearly the whole screen, down to the island. Inside:
 
 - **A drum of names** at the top left, like a focus ring. The track being read is in front, the
   next ones are turned away below it, and last of all comes the way back, "← About". The track
   pressed first comes first, then the others in order (pressing Research reads Research, then
   Study, then Work). Each name on the drum is a way to that track.
-- **A ruler of the years** down the left (2022 to 2029). The track in view is bracketed on it,
-  and a violet mark follows the time being read as the page scrolls.
+- **A ruler of the years** down the left (2022 to 2029). The track in view is **bracketed** on
+  it, with a cap at the bracket's end, and a violet **dot** runs the bracket's whole length as
+  the track is read, from its first year to its last.
 - **The track** down its thread: each entry beside its own stretch of the line, a **progress
   bar**. It starts at a node with the start date, fills for what has happened, and ends in an
   **end mark** with the end date beside it. An entry under way fills to a violet "now", runs
-  dashed beyond it, and ends in an open ring with its expected end, faint.
-- **The way on** at the foot of the frame: the next track's name (or "About") beside a chevron.
+  dashed beyond it, and ends in an open ring with its expected end, faint. Each entry is its
+  **story** (where, the role in display type, the organisation in italic, a sentence) beside
+  its **particulars** (figures, notes, links, and its coursework rows, whose lists lay out in
+  place here too). While the particulars run on beside it, the story is kept in view; on a
+  phone they stack, and the story scrolls on.
+- **The way on** at the foot of the frame: the next track's name (or "About") beside a ring
+  with a chevron. The ring **fills** as the track is read and is lit in the accent once the dot
+  has docked.
 - The close ring at the top right; the dark around the frame (zoom-out pointer); Escape; Back.
 
 The scroll moves through it all (the lens is its own scroll container, so the scroll is never
 taken over):
 
-- **Reading:** each track is its own page, and scrolling reads down it, then holds at its end.
-- **Turning:** further scroll turns to the next track. The drum turns a notch, the page racks
+- **Reading:** each track is its own page. Scrolling reads down it as far as it is long, and the
+  dot runs down the bracket with it. Every track takes at least a little scrolling to read
+  (about half a screen), even one with a single short entry: that is its **give**, and the dot
+  and the filling ring are what show it moving.
+- **Docked:** when the dot reaches the end of its bracket it settles onto the cap with a small
+  pulse, its halo widens, and the ring of the way on is complete and lit. This is the cue that a
+  turn is next. Scrolling on **leans** into it: the page lifts a little, the corner marks draw
+  in, the name of the way on brightens and its chevron sinks, and the next name on the drum
+  leans a little toward the front.
+- **Turning:** further scroll turns to the next track. The drum turns the rest of the notch, the page racks
   out of focus as the next focuses in from just below, its thread drawing itself with each entry
   developing (and its bar filling) as the line reaches it, the ruler's bracket glides to the new
   years, and the corner marks breathe in. All of it follows the scroll, both ways.
@@ -193,14 +209,20 @@ taken over):
   outward and fade, the scrim lifts, the drum turns to "About" and the page comes back into
   focus, still with the scroll. When the scroll reaches the end, the lens closes.
 - **Settling:** the scroll never rests between two tracks. Once it has gone a little way into a
-  turn it carries on the way it was going, and a nudge comes back. One gesture turns one page at
-  most, so a flick never skips a track or flings the lens shut (`scripts/lens.ts`). Native
-  scroll snapping does not fit here: a wheel snaps only to the nearest resting place, and the
-  next track is a whole turn away.
+  turn it carries on the way it was going, and a nudge comes back (to the lean, so the turn is
+  still one scroll away). Backing out of a lean settles back onto the dot; a pause while leaning
+  on stays where it is, so slow scrolling is never trapped. A glide's own movement never counts
+  as the visitor's direction. One gesture turns one page at most, so a flick never skips a track
+  or flings the lens shut (`scripts/lens.ts`). Native scroll snapping does not fit here: a wheel
+  snaps only to the nearest resting place, and the next track is a whole turn away.
+- **Growing pages:** a list of courses laid out in the lens makes its page longer. The lens
+  measures again and keeps the reading where it was, on the same line while the page grows
+  below it, on the dot if it shrinks past it; what opened is then brought into view.
 
-The address follows the track in view (`/about/?track=work`), and the corner path does too
-(`~/about/work`). A coursework sheet opened from the lens sits over it, with the lens receded
-behind. With reduced motion the tracks change without movement and the lens opens and closes at
+The address follows the track in view (`/about/?track=work`), with the list of courses laid out
+in it (`/about/?track=study#uta-computer-science`), and the corner path does too
+(`~/about/study/computer-science`). With reduced motion the tracks change without movement, the
+dot still runs its bracket (it is position, not motion), and the lens opens and closes at
 once.
 
 ### Narrow screens
@@ -245,9 +267,11 @@ The language survives on phones; it is composed for the phone, not shrunk from t
   down while something is open on top of the page, inside anything that scrolls sideways,
   and near a phone's screen edges. It is an extra, never the only way: the island is always
   there.
-- **Real URLs and real history.** Rooms are ordinary pages. Project sheets, areas and
-  photographs use addresses (`/projects/#id`, `/projects/?area=key`, `/photos/#id`), so Back
-  closes them and links to them can be shared. Modified clicks (open in a new tab) are never
+- **Real URLs and real history.** Rooms are ordinary pages. Project sheets, areas,
+  photographs and the chronology's tracks use addresses (`/projects/#id`, `/projects/?area=key`,
+  `/photos/#id`, `/about/?track=key`), so Back closes them and links to them can be shared. A
+  list of courses laid out in place names itself in the address (`/about/#uta-physics`) without
+  adding to history, as a disclosure should. Modified clicks (open in a new tab) are never
   intercepted.
 - **Links to other sites open in a new tab** (`target="_blank"`, `rel="noopener"`, and a
   hidden "(opens in a new tab)" for screen readers). Moving between rooms stays in the tab, so
@@ -455,6 +479,12 @@ why the reason no longer holds.
 - **Two cues at once.** A focused thing and a pointed-at thing are never lit together (§8).
 - **A panel for the lens.** About's lens is a viewfinder (corner marks over a scrim), never a
   sheet like Projects'; the rooms' centrepieces stay distinct.
+- **A pop-out for coursework.** Courses are laid out in place beneath their qualification's
+  row, beside the entry's story, on the page and in the lens. A sheet over the page left the
+  page's right half empty and hid the story it belongs to.
+- **A turn with no warning.** Every track in the lens takes some scrolling to read, and the dot
+  docking at the end of its bracket says a turn is next; a short track must never turn on the
+  first notch.
 - **Scroll-driven springs and lifts on phones.** A "loupe" that lifted the photograph passing
   the middle of the screen read as a bug and was removed; a phone's wall stays still under the
   finger.
