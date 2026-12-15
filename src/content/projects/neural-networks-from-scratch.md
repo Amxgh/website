@@ -20,17 +20,16 @@ metrics:
   - { value: "< 20", label: "rounds to stabilise" }
 deeper:
   - title: What is written by hand
-    rows:
-      - term: Forward pass
-        text: Weighted sums and activations, layer by layer, for a whole batch at once.
-      - term: Loss
-        text: Squared error against one-hot targets.
-      - term: Gradients
-        text: The chain rule, applied backwards through every layer.
-      - term: Schedule
-        text: Stochastic gradient descent with the learning rate annealed each epoch.
-      - term: Scoring
-        text: Accuracy that splits credit when several classes tie.
+    diagram:
+      kind: flow
+      across: true
+      rows:
+        - [{ text: "A batch", note: "inputs scaled" }]
+        - [{ text: "Forward, layer by layer", note: "matrix operations" }]
+        - [{ text: "Squared error", note: "against one-hot targets" }]
+        - [{ text: "Gradients, back through every layer", note: "the chain rule", tone: accent }]
+        - [{ text: "A gradient step", note: "rate 1, × 0.98 each epoch", again: "next batch" }]
+    caption: "Accuracy splits the credit when several classes tie."
 links:
   source: https://github.com/Amxgh/Python-NN-From-Scratch
 order: 2
