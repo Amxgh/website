@@ -414,6 +414,10 @@ test.describe('motion', () => {
 test.describe('swiping on a phone @mobile', () => {
   test('a firm swipe with a finger moves between rooms', async ({ page }) => {
     await page.goto('/research/');
+    // The flick is timed, so it waits for the page to be idle: in a cold browser the first room of
+    // a visit spends a moment drawing the island's glass, and a finger held up by that would be
+    // too slow to count as firm.
+    await page.evaluate(() => new Promise((done) => requestIdleCallback(() => done(null), { timeout: 4000 })));
     await page.waitForTimeout(400);
     const cdp = await page.context().newCDPSession(page);
     const y = 300;
