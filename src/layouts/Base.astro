@@ -65,6 +65,9 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
       - `returning` shortens arrival choreography after the first page of a visit;
       - `decode-pending` lets [data-decode] text play its reveal: once per page per visit,
         never on back/forward, never with reduced motion. A failsafe clears it.
+      - `prerendering` marks a room being prepared out of sight (Chromium's speculation rules):
+        its arrival waits, held on its first frame, and these decisions are made when it is
+        shown, not when it loaded.
       Between rooms:
       - the transition is typed `forward` or `backward` by the rooms' order, so the pages slide
         the way the island reads;
@@ -88,17 +91,30 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
           }
         };
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        try {
-          if (sessionStorage.getItem('visited')) root.classList.add('returning');
-          sessionStorage.setItem('visited', '1');
-          const nav = performance.getEntriesByType('navigation')[0];
-          const key = 'decoded:' + location.pathname;
-          if (!reduce && (!nav || nav.type === 'navigate') && !sessionStorage.getItem(key)) {
-            sessionStorage.setItem(key, '1');
-            root.classList.add('decode-pending');
-            setTimeout(() => root.classList.remove('decode-pending'), 3200);
-          }
-        } catch {}
+        const arrive = () => {
+          try {
+            if (sessionStorage.getItem('visited')) root.classList.add('returning');
+            sessionStorage.setItem('visited', '1');
+            const nav = performance.getEntriesByType('navigation')[0];
+            const key = 'decoded:' + location.pathname;
+            if (!reduce && (!nav || nav.type === 'navigate') && !sessionStorage.getItem(key)) {
+              sessionStorage.setItem(key, '1');
+              root.classList.add('decode-pending');
+              setTimeout(() => root.classList.remove('decode-pending'), 3200);
+            }
+          } catch {}
+        };
+        if (document.prerendering) {
+          root.classList.add('prerendering');
+          document.addEventListener(
+            'prerenderingchange',
+            () => {
+              arrive();
+              root.classList.remove('prerendering');
+            },
+            { once: true },
+          );
+        } else arrive();
 
         addEventListener('pageswap', (event) => {
           const vt = event.viewTransition;
