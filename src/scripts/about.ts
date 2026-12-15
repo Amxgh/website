@@ -5,11 +5,12 @@
  * - List mode (narrow screens; also what browsers without JavaScript get): every entry, newest
  *   first, each one expandable.
  * "now" follows today's date in the browser, so the marker never goes stale between builds.
- * A coursework sheet opened from its address asks for its entry ("chronology:select"), so the
- * entry is behind the sheet and its row is there to return to.
+ * A list of courses opened from its address asks for its entry ("chronology:select"); a change
+ * of entry is announced ("chronology:changed") so the address and the corner path can follow
+ * the list laid out in the entry shown (scripts/coursework.ts).
  *
  * Each track (study, work, research) also opens on its own, in the lens (scripts/lens.ts):
- * from its name beside the axis, or from its row on a phone.
+ * from its name beside the axis, its row on a phone, or the chronology's heading.
  *
  * On phones the page's background and interests fold away until asked for.
  */
@@ -19,7 +20,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function initAbout() {
   const root = document.querySelector<HTMLElement>('[data-chronology]');
   if (!root) return;
-  const spans = [...root.querySelectorAll<HTMLButtonElement>('[data-entry]')];
+  const spans = [...root.querySelectorAll<HTMLButtonElement>('.span[data-entry]')];
   const panels = new Map([...root.querySelectorAll<HTMLElement>('[data-entry-panel]')].map((el) => [el.dataset.entryPanel!, el]));
   const wide = matchMedia('(min-width: 48.01rem)');
   let selected = spans.find((s) => s.getAttribute('aria-pressed') === 'true')?.dataset.entry ?? spans[0]?.dataset.entry ?? '';
@@ -44,6 +45,7 @@ export function initAbout() {
   }
 
   const select = (id: string, animate = true) => {
+    const changed = id !== selected;
     selected = id;
     for (const s of spans) s.setAttribute('aria-pressed', String(s.dataset.entry === id));
     for (const [key, panel] of panels) {
@@ -60,6 +62,7 @@ export function initAbout() {
         );
       }
     }
+    if (changed) root.dispatchEvent(new CustomEvent('chronology:changed', { detail: id }));
   };
 
   const apply = () => {
