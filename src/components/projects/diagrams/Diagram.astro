@@ -23,7 +23,7 @@ interface Props {
 }
 
 const { diagram, label, caption } = Astro.props;
-const wide = (diagram.kind === 'flow' && diagram.across) || diagram.kind === 'glyphs';
+const wide = diagram.kind === 'glyphs';
 ---
 
 <figure class:list={['dia', diagram.kind, { wide }]}>
