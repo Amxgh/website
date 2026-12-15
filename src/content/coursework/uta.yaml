@@ -1,7 +1,8 @@
 # Coursework behind the chronology's "uta" entry (a file's name is the id of the entry it
-# belongs to). Sources: the owner's official transcript, which stays outside this repository,
-# and the owner's word for the final semester's grades and for what counted toward the minor
-# (Calculus III, transferred in, and Linear Algebra for Computer Science and Engineering).
+# belongs to). Sources: the owner's official and unofficial transcripts, which stay outside this
+# repository (the unofficial one itemises the transferred courses), and the owner's word for the
+# final semester's grades and for what counted toward the minor (Calculus III, transferred in,
+# and Linear Algebra for Computer Science and Engineering).
 #
 # Rules (docs/CONTENT.md → "Coursework"):
 # - Names are the catalog's titles written out in full. Course codes never appear, here or on
@@ -12,7 +13,8 @@
 #   examples of other topics. A course code inside a description becomes that course's name,
 #   and one typo is mended ("one of more" in Parallel Processing).
 # - A course counted by several qualifications is listed once and named in each of them.
-# - Grades are the transcript's; a transferred course has none.
+# - Grades are the transcript's; a transferred course shows "Transfer credit" and its term.
+# - The university core is folded away at the end of its sheet: it is there, closed.
 school: The University of Texas at Arlington
 catalog:
   name: The University of Texas at Arlington catalog, 2026–2027
@@ -63,6 +65,7 @@ qualifications:
           - general-technical-physics-i
           - general-technical-physics-ii
       - name: University core
+        folded: true
         courses:
           - rhetoric-and-composition-i
           - professional-and-technical-communication-for-science-and-engineering
@@ -70,12 +73,10 @@ qualifications:
           - government-of-the-united-states
           - state-and-local-government
           - technology-and-science-in-american-society-i
+          - history-of-the-united-states-1865-to-present
           - topics-in-literature
           - music-appreciation
           - student-success
-      - name: Honors
-        courses:
-          - honors-independent-research
   - id: physics
     kind: Second major
     name: Physics
@@ -106,6 +107,7 @@ qualifications:
           - calculus-i
           - calculus-ii
           - calculus-iii
+          - differential-equations
           - linear-algebra-for-computer-science-and-engineering
           - discrete-mathematics
   - id: artificial-intelligence
@@ -364,11 +366,20 @@ courses:
       coordinates, sequences, and series.
   - id: calculus-iii
     name: Calculus III
+    term: Summer 2025
     transfer: true
     description: >-
       Vectors, dot product, cross product, planes, quadric surfaces, partial differentiation,
       multiple integrals (with applications), line integrals, Green's Theorem, surface
       integrals, Stokes' Theorem, divergence theorem.
+  - id: differential-equations
+    name: Differential Equations
+    term: Spring 2025
+    transfer: true
+    description: >-
+      Ordinary differential equations with emphasis on the solutions and analysis of first and
+      higher order differential equations drawn from fields of physics, chemistry, geometry, and
+      engineering.
   - id: discrete-mathematics
     name: Discrete Mathematics
     term: Spring 2026
@@ -521,6 +532,15 @@ courses:
       An introduction to the major scientific discoveries and technological innovations that
       influenced the development of American society and culture from the pre-colonial period
       to the Civil War era.
+  - id: history-of-the-united-states-1865-to-present
+    name: History of the United States, 1865 to Present
+    term: Summer 2025
+    transfer: true
+    description: >-
+      An introduction to the political, social, economic, and cultural history of the United
+      States since 1865. This course is designed to help students understand and evaluate their
+      society, comprehend the historical experience, and further develop reading and writing
+      competencies and critical skills.
   - id: topics-in-literature
     name: "Topics in Literature: Python Coding for Literature"
     term: Spring 2024
@@ -549,12 +569,3 @@ courses:
       career development. Students will understand how critical thinking and study skills can
       be applied to academic content, explore chosen majors and possible career pathways, and
       connect to activities and resources on campus.
-
-  # ── Honors ──
-  - id: honors-independent-research
-    name: Honors Independent Research
-    term: Spring 2026
-    grade: A
-    description: >-
-      Individualized research conducted under the supervision of a faculty member. This is a
-      zero-credit course.
