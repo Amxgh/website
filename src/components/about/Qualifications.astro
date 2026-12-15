@@ -1,8 +1,19 @@
 ---
 /**
- * The qualifications behind a chronology entry (a degree, a second major, a minor, a
- * certificate), each a row that opens its coursework sheet (Coursework.astro). The rows speak
- * the Projects index's language: a mono kind, the name, a count, and an arrow when pointed at.
+ * The coursework behind a chronology entry, set out in place: its qualifications (a degree, a
+ * second major, a minor, a certificate) are rows, and choosing one lays its courses out beneath
+ * the rows, in the catalog's groups. The rows stay where they are, so another is one choice
+ * away; choosing the open one again puts its list away (scripts/coursework.ts).
+ *
+ * Three levels, each reached by choice: the list of courses; a course opens to its description
+ * from the university catalog; inside it, "Grade" develops the grade. A course counted by several
+ * qualifications is simply listed in each. The university core waits in a closed fold at the end.
+ * Course codes never appear. Nothing is explained in words: the chevrons, the pointer and the
+ * row lit in the accent are the cues.
+ *
+ * The same rows live in two places: the entry on the About page and its beat in the lens. Each
+ * copy has its own ids ("scope"), so a list can be open in one and not the other. Without
+ * JavaScript a row is a link to its list, which shows through :target.
  */
 import Icon from '~/components/Icon.astro';
 import { coursesOf, type Coursework } from '~/lib/content';
@@ -10,61 +21,174 @@ import { coursesOf, type Coursework } from '~/lib/content';
 interface Props {
   entry: string;
   coursework: Coursework;
+  /** Which copy this is: the entry on the page, or its beat in the lens. */
+  scope?: 'page' | 'lens';
 }
 
-const { entry, coursework: cw } = Astro.props;
+const { entry, coursework: cw, scope = 'page' } = Astro.props;
+const prefix = scope === 'lens' ? 'lens-' : '';
 // The courses worth a visitor's time: a folded group (the university core) is not counted.
-const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).reduce((n, g) => n + (g.folded ? 0 : g.courses.length), 0);
+const quals = cw.qualifications.map((q) => {
+  const groups = coursesOf(cw, q);
+  return {
+    q,
+    key: `${entry}-${q.id}`,
+    panel: `${prefix}${entry}-${q.id}`,
+    groups,
+    count: groups.reduce((n, g) => n + (g.folded ? 0 : g.courses.length), 0),
+  };
+});
 ---
 
-<section class="quals" aria-label={`Coursework at ${cw.school}`}>
-  {/* A label, not a heading: on phones the entry's own heading gives way to its summary line.
-      The section is named after its school: on phones every entry is open at once. */}
-  <p class="label" aria-hidden="true">Coursework</p>
-  <ul role="list">
+<section class="quals" data-quals aria-label={`Coursework at ${cw.school}`}>
+  {/* A label, not a heading: on phones the entry's own heading gives way to its summary line. */}
+  <p class="label q-label" aria-hidden="true">Coursework</p>
+  <ul role="list" class="q-rows">
     {
-      cw.qualifications.map((q) => (
+      quals.map(({ q, key, panel, count }) => (
         <li>
-          <a class="qual" href={`#${entry}-${q.id}`} data-coursework={`${entry}-${q.id}`} aria-haspopup="dialog">
+          <a class="qual" href={`#${key}`} data-coursework={key} aria-controls={panel}>
             <span class="label q-kind">{q.kind}</span>
             <span class="q-name" data-q-name>
               {q.name}
             </span>
-            <span class="label q-count">{count(q)} courses</span>
-            <span class="go" aria-hidden="true">
-              <Icon name="arrow-right" size="1em" />
+            <span class="label q-count">{count} courses</span>
+            <span class="q-icon" aria-hidden="true">
+              <Icon name="chevron-down" size="1em" />
             </span>
           </a>
         </li>
       ))
     }
   </ul>
+
+  <div class="q-stage" data-q-stage>
+    {
+      quals.map(({ q, key, panel, groups }) => (
+        <div class="q-panel" id={panel} role="region" aria-label={`${q.name}: courses`} data-q-panel={key} data-q-entry={entry} data-q={q.id}>
+          <p class="q-caption" aria-hidden="true">
+            <span class="q-caption-name" data-q-caption>
+              {q.name}
+            </span>
+            <em>{q.kind}</em>
+          </p>
+          {groups.map((g) => {
+            const list = (
+              <ul role="list" class="courses">
+                {g.courses.map((c) => (
+                  <li>
+                    <details class="course" name={`${panel}-course`} data-course={c.id} data-status={c.status}>
+                      <summary>
+                        <span class="dot" aria-hidden="true" />
+                        <span class="c-name">{c.name}</span>
+                        <span class="c-icon" aria-hidden="true">
+                          <Icon name="chevron-down" size="1em" />
+                        </span>
+                      </summary>
+                      <div class="c-body">
+                        <p class="c-desc">{c.description}</p>
+                        {c.status !== 'completed' ? (
+                          <p class="label c-when">
+                            {c.status === 'in-progress' ? 'In progress' : 'Enrolled'} · {c.term}
+                          </p>
+                        ) : (
+                          <details class="grade" data-grade>
+                            <summary>
+                              <span class="label">Grade</span>
+                              <span class="g-icon" aria-hidden="true">
+                                <Icon name="chevron-right" size="0.95em" />
+                              </span>
+                            </summary>
+                            <p class="g-value" data-grade-value>
+                              {c.transfer ? (
+                                <span class="label g-meta">Transfer credit{c.term && ` · ${c.term}`}</span>
+                              ) : (
+                                <>
+                                  <span class="display g-letter">{c.grade}</span>
+                                  <span class="label g-meta">
+                                    {c.term}
+                                    {c.honors && ' · Honors credit'}
+                                  </span>
+                                </>
+                              )}
+                            </p>
+                          </details>
+                        )}
+                      </div>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            );
+            return g.folded ? (
+              <details class="group fold" data-fold>
+                <summary>
+                  <span class="label">
+                    {g.name} · {g.courses.length}
+                  </span>
+                  <span class="c-icon" aria-hidden="true">
+                    <Icon name="chevron-down" size="1em" />
+                  </span>
+                </summary>
+                {list}
+              </details>
+            ) : (
+              <section class="group" aria-label={g.name ?? q.name}>
+                {g.name && (
+                  <h4 class="label group-name">
+                    {g.name} · {g.courses.length}
+                  </h4>
+                )}
+                {list}
+              </section>
+            );
+          })}
+          <footer class="q-foot label">
+            <a href={cw.catalog.url} target="_blank" rel="noopener noreferrer">
+              Descriptions: {cw.catalog.name} <Icon name="arrow-up-right" size="0.9em" />
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+            <a href={q.requirements} target="_blank" rel="noopener noreferrer">
+              The catalog’s requirements <Icon name="arrow-up-right" size="0.9em" />
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          </footer>
+        </div>
+      ))
+    }
+  </div>
 </section>
 
 <style>
   .quals {
     display: grid;
     gap: var(--s-2);
-    margin-top: var(--s-3);
   }
 
-  .quals ul {
+  /* ── The rows: kind above name, the count and a chevron at the end ── */
+  .q-rows {
     border-top: 1px solid var(--line);
   }
 
-  .quals li {
+  .q-rows li {
     border-bottom: 1px solid var(--line);
   }
 
   .qual {
+    position: relative;
     display: grid;
-    grid-template-columns: 13rem minmax(0, 1fr) auto 1.25rem;
+    grid-template-columns: minmax(0, 1fr) auto 1rem;
     align-items: baseline;
-    gap: var(--s-4);
-    padding: 0.8rem 0.75rem;
+    gap: var(--s-1) var(--s-4);
+    padding: 0.75rem 0.75rem 0.8rem;
     margin-inline: -0.75rem;
     border-radius: 10px;
     transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .q-kind {
+    grid-column: 1 / -1;
+    transition: color var(--dur-1) ease-out;
   }
 
   .q-name {
@@ -76,25 +200,50 @@ const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).redu
       transform var(--dur-3) var(--ease-out);
   }
 
-  .q-kind,
   .q-count {
+    text-align: right;
     transition: color var(--dur-1) ease-out;
   }
 
-  .q-count {
-    text-align: right;
-  }
-
-  /* The cue that the row opens something: an arrow slides in at its end. */
-  .go {
+  .q-icon {
     align-self: center;
     display: inline-flex;
-    color: var(--fg-1);
-    opacity: 0;
-    transform: translateX(calc(-6px * var(--motion)));
+    color: var(--fg-3);
     transition:
-      opacity var(--dur-2) var(--ease-out),
-      transform var(--dur-2) var(--ease-out);
+      transform var(--dur-3) var(--ease-spring),
+      color var(--dur-1) ease-out;
+  }
+
+  /* The row whose courses are laid out is lit: a line in the accent at its edge, its name in ink
+     and its chevron turned. While one is open, the others step back a little. */
+  .qual::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    scale: 1 0;
+    transition: scale var(--dur-3) var(--ease-spring);
+  }
+
+  .qual[aria-expanded='true']::before {
+    scale: 1 1;
+  }
+
+  .qual[aria-expanded='true'] .q-name {
+    color: var(--ink);
+  }
+
+  .qual[aria-expanded='true'] .q-icon {
+    transform: rotate(180deg);
+    color: var(--fg-1);
+  }
+
+  .q-rows:has(.qual[aria-expanded='true']) .qual:not([aria-expanded='true']) .q-name {
+    color: var(--fg-2);
   }
 
   .qual:hover:where(:not([data-keys] *)),
@@ -108,32 +257,362 @@ const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).redu
     transform: translateX(calc(4px * var(--motion)));
   }
 
-  .qual:hover:where(:not([data-keys] *)) .q-kind,
-  .qual:hover:where(:not([data-keys] *)) .q-count,
-  .qual:focus-visible:where(:not([data-pointer] *)) .q-kind,
-  .qual:focus-visible:where(:not([data-pointer] *)) .q-count {
+  .qual:hover:where(:not([data-keys] *)) :is(.q-kind, .q-count),
+  .qual:focus-visible:where(:not([data-pointer] *)) :is(.q-kind, .q-count) {
     color: var(--fg-2);
   }
 
-  .qual:hover:where(:not([data-keys] *)) .go,
-  .qual:focus-visible:where(:not([data-pointer] *)) .go {
-    opacity: 1;
-    transform: none;
+  .qual:hover:where(:not([data-keys] *)) .q-icon,
+  .qual:focus-visible:where(:not([data-pointer] *)) .q-icon {
+    color: var(--fg-1);
+  }
+
+  /* ── The list laid out beneath the rows ── */
+  .q-stage {
+    position: relative;
+  }
+
+  .q-panel {
+    display: none;
+    gap: var(--s-6);
+    padding-top: var(--s-5);
+  }
+
+  /* Without JavaScript a list shows by its address (:target). With it, the script owns the state
+     (data-open), because :target cannot be cleared by history.replaceState. */
+  :global(html:not(.js)) .q-panel:target,
+  .q-panel[data-open] {
+    display: grid;
+  }
+
+  /* The caption: the qualification's name (it flies here from its row) and its kind. */
+  .q-caption {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--display-s);
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .q-caption-name {
+    display: inline-block;
+  }
+
+  .q-caption em {
+    display: block;
+    margin-top: 0.2em;
+    font-size: 0.72em;
+    color: var(--fg-1);
+  }
+
+  .group {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .courses {
+    border-top: 1px solid var(--line);
+  }
+
+  /* Without a group heading, the caption above is the list's heading. */
+  .group:not(.fold, :has(.group-name)) {
+    margin-top: calc(-1 * var(--s-3));
+  }
+
+  .course {
+    border-bottom: 1px solid var(--line);
+    interpolate-size: allow-keywords;
+  }
+
+  /* A course: its point, its name, its chevron. */
+  .course > summary {
+    display: grid;
+    grid-template-columns: 0.9rem minmax(0, 1fr) 1rem;
+    align-items: baseline;
+    gap: 0.2rem var(--s-3);
+    padding: 0.7rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .course > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
+    background: var(--surface-2);
+  }
+
+  /* A point before each course; the one being read is lit in the accent. */
+  .dot {
+    grid-area: 1 / 1;
+    align-self: center;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--fg-4);
+    transition:
+      background-color var(--dur-2) var(--ease-out),
+      scale var(--dur-3) var(--ease-spring);
+  }
+
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .dot {
+    background: var(--fg-2);
+  }
+
+  .course[open] > summary .dot {
+    background: var(--accent);
+    scale: 1.4;
+  }
+
+  /* A course under way is half drawn; one not yet begun is an empty ring, like planned time on
+     the chronology. Opened, either is lit like any other. */
+  .course[data-status='in-progress'] > summary .dot,
+  .course[data-status='enrolled'] > summary .dot {
+    width: 7px;
+    height: 7px;
+    box-shadow: inset 0 0 0 1px var(--fg-2);
+  }
+
+  .course[data-status='in-progress'] > summary .dot {
+    background: linear-gradient(90deg, var(--fg-2) 50%, transparent 50%);
+  }
+
+  .course[data-status='enrolled'] > summary .dot {
+    background: transparent;
+  }
+
+  .course[data-status][open] > summary .dot {
+    background: var(--accent);
+    box-shadow: none;
+  }
+
+  .c-name {
+    grid-area: 1 / 2;
+    color: var(--fg-1);
+    letter-spacing: -0.005em;
+    transition:
+      color var(--dur-1) ease-out,
+      transform var(--dur-3) var(--ease-out);
+  }
+
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .c-name,
+  .course[open] > summary .c-name {
+    color: var(--ink);
+  }
+
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .c-name {
+    transform: translateX(calc(3px * var(--motion)));
+  }
+
+  .c-icon {
+    grid-area: 1 / 3;
+  }
+
+  .c-icon,
+  .g-icon {
+    align-self: center;
+    display: inline-flex;
+    color: var(--fg-3);
+    transition:
+      transform var(--dur-3) var(--ease-spring),
+      color var(--dur-1) ease-out;
+  }
+
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .c-icon {
+    color: var(--fg-1);
+  }
+
+  .course[open] > summary .c-icon {
+    transform: rotate(180deg);
+  }
+
+  /* Opening and closing slide where the browser can animate to auto height. */
+  .course::details-content,
+  .grade::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 420ms var(--ease-out),
+      content-visibility 420ms allow-discrete;
+  }
+
+  .course[open]::details-content,
+  .grade[open]::details-content {
+    block-size: auto;
+  }
+
+  .c-body {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-1) 0 var(--s-4) calc(0.9rem + var(--s-3));
+  }
+
+  .c-desc {
+    max-width: 62ch;
+    font-size: var(--text-md);
+    line-height: 1.65;
+    color: var(--fg-2);
+  }
+
+  .c-when {
+    color: var(--fg-3);
+  }
+
+  /* The grade: one more choice, and it develops like a print. */
+  .grade {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+    interpolate-size: allow-keywords;
+  }
+
+  .grade > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: fit-content;
+    padding: 0.35rem 0.7rem 0.35rem 0.75rem;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    cursor: pointer;
+    list-style: none;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .grade > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .grade > summary .label {
+    color: var(--fg-2);
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .grade > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
+    background: var(--surface-2);
+    border-color: var(--fg-4);
+  }
+
+  .grade > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .label,
+  .grade[open] > summary .label {
+    color: var(--fg-1);
+  }
+
+  .grade[open] > summary .g-icon {
+    transform: rotate(180deg);
+  }
+
+  .g-value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--s-3);
+  }
+
+  .g-letter {
+    font-size: 2.1rem;
+    line-height: 1;
+  }
+
+  .g-meta {
+    color: var(--fg-3);
+  }
+
+  /* The university core: kept, but folded away at the end, a single row until asked for. */
+  .fold {
+    interpolate-size: allow-keywords;
+  }
+
+  .fold > summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-3);
+    padding: 0.6rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
+    background: var(--surface-2);
+  }
+
+  .fold > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .label,
+  .fold[open] > summary .label {
+    color: var(--fg-2);
+  }
+
+  .fold[open] > summary .c-icon {
+    transform: rotate(180deg);
+  }
+
+  .fold::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 520ms var(--ease-out),
+      content-visibility 520ms allow-discrete;
+  }
+
+  .fold[open]::details-content {
+    block-size: auto;
+  }
+
+  /* With reduced motion the state still changes (the line, the chevrons, the point), at once. */
+  @media (prefers-reduced-motion: reduce) {
+    .course::details-content,
+    .grade::details-content,
+    .fold::details-content,
+    .qual::before {
+      transition: none;
+    }
+
+    .q-icon,
+    .c-icon,
+    .g-icon,
+    .dot {
+      transition-property: color, background-color;
+    }
+  }
+
+  .q-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line);
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  .q-foot a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    color: var(--fg-3);
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .q-foot a:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
+    color: var(--fg-1);
   }
 
   @media (max-width: 40rem) {
-    .qual {
-      grid-template-columns: minmax(0, 1fr) auto 1rem;
-      row-gap: var(--s-1);
-    }
-
-    .q-kind {
-      grid-column: 1 / -1;
-    }
-
-    .go {
-      opacity: 0.5;
-      transform: none;
+    .c-body {
+      padding-left: 0;
     }
   }
 </style>
