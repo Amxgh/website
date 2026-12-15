@@ -9,7 +9,8 @@
  *   another. They start at staggered heights and land together at the bottom.
  * - On arrival the camera is in close on the photograph nearest the middle, with the rest of
  *   the wall pushed back into the dark around it. The first scroll, swipe or key pulls the
- *   camera back and the wall slides in around it.
+ *   camera back and the wall slides in around it; so do Escape and a click anywhere but the
+ *   photograph (which opens it).
  * - Opening a photograph (scripts/viewer.ts) pushes the others away; closing draws them back.
  *
  * Without JavaScript the photographs are a plain masonry of CSS columns. With reduced motion
@@ -540,8 +541,26 @@ export function initWall() {
     },
     { passive: true },
   );
+  // The close-up reads as something to close: a click beside the photograph steps back too
+  // (on the photograph itself it opens it), and so does Escape.
+  frame.addEventListener(
+    'click',
+    (event) => {
+      if (mode !== 'focus' || !hero || event.target === hero.img) return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      event.stopPropagation(); // not an open of the photograph that happened to be under it
+      leaveFocus();
+    },
+    true,
+  );
   document.addEventListener('keydown', (event) => {
     if (mode !== 'focus' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+      event.preventDefault();
+      leaveFocus();
+      return;
+    }
     const el = event.target as HTMLElement;
     if (el.closest('input, textarea, [contenteditable], a, button, dialog[open]')) return;
     if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'End'].includes(event.key)) {
