@@ -221,7 +221,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     width: min(54rem, calc(100vw - 2 * var(--s-6)));
   }
 
-  .sheets:has(.scrim:hover) .sheet {
+  .sheets:has(.scrim:hover:where(:not([data-keys] *))) .sheet {
     scale: 0.988;
   }
 
@@ -279,7 +279,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
       background-color var(--dur-2) var(--ease-out);
   }
 
-  .close:is(:hover, :focus-visible) {
+  .close:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     color: var(--ink);
     background: var(--surface-2);
   }
@@ -335,11 +335,11 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     display: none;
   }
 
-  .fold > summary:is(:hover, :focus-visible) {
+  .fold > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     background: var(--surface-2);
   }
 
-  .fold > summary:is(:hover, :focus-visible) .label,
+  .fold > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .label,
   .fold[open] > summary .label {
     color: var(--fg-2);
   }
@@ -417,7 +417,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     display: none;
   }
 
-  .course > summary:is(:hover, :focus-visible) {
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     background: var(--surface-2);
   }
 
@@ -433,7 +433,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
       scale var(--dur-3) var(--ease-spring);
   }
 
-  .course > summary:is(:hover, :focus-visible) .dot {
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .dot {
     background: var(--fg-2);
   }
 
@@ -476,12 +476,12 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
       transform var(--dur-3) var(--ease-out);
   }
 
-  .course > summary:is(:hover, :focus-visible) .c-name,
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .c-name,
   .course[open] > summary .c-name {
     color: var(--ink);
   }
 
-  .course > summary:is(:hover, :focus-visible) .c-name {
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .c-name {
     transform: translateX(calc(3px * var(--motion)));
   }
 
@@ -507,7 +507,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
       color var(--dur-1) ease-out;
   }
 
-  .course > summary:is(:hover, :focus-visible) .c-icon {
+  .course > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .c-icon {
     color: var(--fg-1);
   }
 
@@ -576,12 +576,12 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     transition: color var(--dur-1) ease-out;
   }
 
-  .grade > summary:is(:hover, :focus-visible) {
+  .grade > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     background: var(--surface-2);
     border-color: var(--fg-4);
   }
 
-  .grade > summary:is(:hover, :focus-visible) .label,
+  .grade > summary:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .label,
   .grade[open] > summary .label {
     color: var(--fg-1);
   }
@@ -630,7 +630,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     transition: color var(--dur-1) ease-out;
   }
 
-  .sheet-foot a:is(:hover, :focus-visible) {
+  .sheet-foot a:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     color: var(--fg-1);
   }
 
