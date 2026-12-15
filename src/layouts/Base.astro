@@ -33,6 +33,8 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
     {(noindex || fixtureBuild) && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
+    {/* The site is dark by design: asks Dark Reader (and extensions that honour it) to leave it as it is. */}
+    <meta name="darkreader-lock" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
@@ -171,8 +173,10 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
 </html>
 
 <script>
+  import { initQuietLinks } from '~/scripts/quiet-links';
   import { initSwipe } from '~/scripts/swipe';
   initSwipe();
+  initQuietLinks();
 </script>
 
 <style>
