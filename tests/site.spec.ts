@@ -1,6 +1,45 @@
 import { expect, test } from '@playwright/test';
 import { ROOMS, STATES } from './rooms';
 
+test.describe('links under the mouse', () => {
+  test('hovering a link sets its address aside, so the browser shows none; leaving gives it back', async ({ page }) => {
+    await page.goto('/about/');
+    const link = page.locator('.island a[data-room="projects"]');
+    await link.hover();
+    await expect(link).not.toHaveAttribute('href');
+    await expect(link).toHaveAttribute('data-quiet-href', '/projects/');
+    // Still a link, with a link's pointer.
+    await expect(link).toHaveRole('link');
+    await expect(link).toHaveCSS('cursor', 'pointer');
+    await page.mouse.move(5, 300);
+    await expect(link).toHaveAttribute('href', '/projects/');
+    await expect(link).not.toHaveAttribute('data-quiet-href');
+  });
+
+  test('a plain click still follows the link', async ({ page }) => {
+    await page.goto('/about/');
+    await page.locator('.island a[data-room="projects"]').click();
+    await expect(page).toHaveURL(/\/projects\/$/);
+  });
+
+  test('a modified click gets the real link: a new tab', async ({ page, context }) => {
+    await page.goto('/about/');
+    const opened = context.waitForEvent('page');
+    await page.locator('.island a[data-room="research"]').click({ modifiers: ['Control'] });
+    await expect(await opened).toHaveURL(/\/research\/$/);
+    await expect(page).toHaveURL(/\/about\/$/);
+  });
+
+  test('the keyboard always finds ordinary links', async ({ page }) => {
+    await page.goto('/about/');
+    const link = page.locator('.island a[data-room="photos"]');
+    await link.hover();
+    await expect(link).not.toHaveAttribute('href');
+    await page.keyboard.press('Shift');
+    await expect(link).toHaveAttribute('href', '/photos/');
+  });
+});
+
 test.describe('five rooms', () => {
   test('the island lists exactly the five rooms and marks the current one', async ({ page }) => {
     for (const room of ROOMS) {
@@ -21,6 +60,13 @@ test.describe('five rooms', () => {
       // The corner is a path to where you are; the name is not repeated there.
       if (room.key !== 'home') await expect(page.locator('.tl')).toContainText(`/${room.key}`);
       await expect(page.locator('.tl')).not.toContainText('Modgekar');
+    }
+  });
+
+  test('every room asks Dark Reader to leave its dark design alone', async ({ page }) => {
+    for (const room of ROOMS) {
+      await page.goto(room.path);
+      await expect(page.locator('head meta[name="darkreader-lock"]')).toHaveCount(1);
     }
   });
 
