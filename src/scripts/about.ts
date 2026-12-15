@@ -1,6 +1,6 @@
 /**
  * About chronology. Two presentations of the same entries:
- * - Axis mode (wide screens): study, work, research and community as spans on one time axis.
+ * - Axis mode (wide screens): study, research and work as spans on one time axis.
  *   Selecting a span (click, Enter/Space) develops its details below; ←/→ move between spans.
  * - List mode (narrow screens; also what browsers without JavaScript get): every entry, newest
  *   first, each one expandable.
