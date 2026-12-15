@@ -12,7 +12,7 @@ import Qualifications from '~/components/about/Qualifications.astro';
 import CopyButton from '~/components/CopyButton.astro';
 import Icon from '~/components/Icon.astro';
 import { getCoursework, getPage, getTimeline } from '~/lib/content';
-import { formatSpan, yearFraction, pad2 } from '~/lib/format';
+import { formatMonth, formatSpan, yearFraction, pad2 } from '~/lib/format';
 import { trackLabel } from '~/lib/taxonomy';
 import { site } from '~/site.config';
 
@@ -60,6 +60,9 @@ const roomOf = (t: (typeof timeline)[number]) => {
     .sort((a, b) => a - b)[0];
   return ((next ?? 100) - left - 1) / width;
 };
+// For the lens: whether an entry has ended (by the build date; the browser refreshes it), and how
+// much of it has happened, for its progress bar.
+const endedOf = (t: (typeof timeline)[number]) => t.data.end !== 'present' && yearFraction(t.data.end) <= nowFraction;
 const studied = timeline
   .filter((t) => coursework.has(t.id))
   .map((t) => ({ entry: t.id, years: yearsOf(t.data.start, t.data.end), coursework: coursework.get(t.id)! }));
@@ -141,7 +144,7 @@ const studied = timeline
         {
           tracks.map((track) => (
             <div class="track" data-track={track}>
-              <button class="track-name label" type="button" data-open-track={track} aria-controls={`track-${track}`} aria-expanded="false">
+              <button class="track-name label" type="button" data-open-track={track} aria-haspopup="dialog" aria-expanded="false">
                 {trackLabel[track]}
                 <span class="track-go" aria-hidden="true"><Icon name="arrow-right" size="1em" /></span>
               </button>
@@ -184,7 +187,7 @@ const studied = timeline
         {
           tracks.map((track) => (
             <li>
-              <button class="track-row" type="button" data-open-track={track} aria-controls={`track-${track}`} aria-expanded="false">
+              <button class="track-row" type="button" data-open-track={track} aria-haspopup="dialog" aria-expanded="false">
                 <span class="tr-name" data-track-name>
                   {trackLabel[track]}
                 </span>
@@ -256,76 +259,6 @@ const studied = timeline
       </div>
       </div>
 
-      {/* A track on its own: its entries in order down a thread that draws itself through
-          time (scripts/about.ts). Address: /about/?track=<key>. */}
-      {
-        tracks.map((track) => (
-          <section class="track-view" id={`track-${track}`} data-track-view={track} aria-labelledby={`track-${track}-title`} hidden>
-            <button type="button" class="track-back label" data-close-track>
-              <Icon name="arrow-left" size="1em" /> Chronology
-            </button>
-            <h3 class="track-title" id={`track-${track}-title`} tabindex="-1">
-              {trackLabel[track]}
-            </h3>
-            <p class="label track-years">{trackYears(track)}</p>
-            <div class="thread">
-              <span class="thread-line" aria-hidden="true" />
-              <ol role="list">
-              {inTrack(track).map((t) => (
-                <li class="beat" style={`--split: ${split(t.data.start, t.data.end).toFixed(2)}%`} data-beat data-from={yearFraction(t.data.start).toFixed(4)} data-to={t.data.end === 'present' ? undefined : yearFraction(t.data.end).toFixed(4)}>
-                  <span class="label beat-year">{t.data.start.slice(0, 4)}</span>
-                  <span class="beat-rail" aria-hidden="true">
-                    <span class="beat-node" />
-                    <span class="beat-bar" />
-                  </span>
-                  <div class="beat-body">
-                    <p class="label beat-meta">
-                      {formatSpan(t.data.start, t.data.end)}
-                      {t.data.place && ` · ${t.data.place}`}
-                    </p>
-                    <h4 class="beat-title">
-                      {t.data.title} <em>{t.data.org}</em>
-                    </h4>
-                    <p class="beat-summary">{t.data.summary}</p>
-                    {t.data.metrics.length > 0 && (
-                      <dl class="figures">
-                        {t.data.metrics.map((m) => (
-                          <div>
-                            <dt class="label">{m.label}</dt>
-                            <dd>{m.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                    {t.data.details.length > 0 && (
-                      <ol role="list" class="entry-details">
-                        {t.data.details.map((d, k) => (
-                          <li>
-                            <span class="label">{pad2(k + 1)}</span>
-                            <p>{d}</p>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                    {t.data.project && (
-                      <a class="label entry-link" href={`/projects/#${t.data.project}`}>
-                        The project <Icon name="arrow-right" size="1em" />
-                      </a>
-                    )}
-                    {t.data.track === 'research' && (
-                      <a class="label entry-link" href="/research/">
-                        The research <Icon name="arrow-right" size="1em" />
-                      </a>
-                    )}
-                    {coursework.has(t.id) && <Qualifications entry={t.id} coursework={coursework.get(t.id)!} />}
-                  </div>
-                </li>
-              ))}
-              </ol>
-            </div>
-          </section>
-        ))
-      }
     </section>
 
     <p class="colophon label">
@@ -337,13 +270,157 @@ const studied = timeline
     </p>
   </div>
 
+  {/* The lens: the chronology's tracks one at a time, over the page, read by scrolling from one
+      to the next and back out to About (scripts/lens.ts). Address: /about/?track=<key>. */}
+  <div class="chrono-lens" data-chrono-lens hidden role="dialog" aria-modal="true" aria-label="Chronology" tabindex="-1" data-start={startYear} data-end={endYear}>
+    <div class="lens-track" data-lens-track>
+      <div class="lens-stage" data-lens-stage>
+        <div class="lens-scrim" data-lens-scrim aria-hidden="true"></div>
+        <div class="lens-frame" data-lens-frame>
+          <span class="lens-corner lc-tl" data-corner aria-hidden="true"></span>
+          <span class="lens-corner lc-tr" data-corner aria-hidden="true"></span>
+          <span class="lens-corner lc-bl" data-corner aria-hidden="true"></span>
+          <span class="lens-corner lc-br" data-corner aria-hidden="true"></span>
+
+          <div class="lens-head">
+            <ol role="list" class="drum" data-drum aria-label="Tracks">
+              {
+                tracks.map((track) => (
+                  <li class="drum-slot" data-drum-slot={track}>
+                    <button type="button" class="drum-item" data-lens-go={track}>
+                      {trackLabel[track]}
+                    </button>
+                  </li>
+                ))
+              }
+              <li class="drum-slot" data-drum-slot="about">
+                <button type="button" class="drum-item drum-return" data-lens-go="about">
+                  <Icon name="arrow-left" size="0.55em" /> About
+                </button>
+              </li>
+            </ol>
+            <button type="button" class="lens-close" data-lens-close aria-label="Close the chronology">
+              <Icon name="close" size="1em" />
+            </button>
+          </div>
+
+          <div class="lens-body">
+            <div class="ruler" aria-hidden="true">
+              <span class="ruler-line"></span>
+              {years.map((y) => <span class="ruler-tick label" style={`--y: ${pos(y).toFixed(3)}%`}>{y}</span>)}
+              <span class="ruler-bracket" data-ruler-bracket></span>
+              <span class="ruler-mark" data-ruler-mark></span>
+            </div>
+            <div class="lens-view" data-lens-view>
+              {
+                tracks.map((track) => (
+                  <section class="lens-page" data-lens-page={track} aria-labelledby={`lens-${track}`} hidden>
+                    <h2 class="sr-only" id={`lens-${track}`}>
+                      {trackLabel[track]}
+                    </h2>
+                    <p class="label page-years">
+                      {trackYears(track)} · {inTrack(track).length === 1 ? 'one entry' : `${inTrack(track).length} entries`}
+                    </p>
+                    <div class="thread">
+                      <ol role="list">
+                        {inTrack(track).map((t) => (
+                          <li
+                            class="beat"
+                            data-beat
+                            data-from={yearFraction(t.data.start).toFixed(4)}
+                            data-to={t.data.end === 'present' ? undefined : yearFraction(t.data.end).toFixed(4)}
+                            data-ended={endedOf(t) ? '' : undefined}
+                            style={`--fill: ${split(t.data.start, t.data.end).toFixed(2)}%`}
+                          >
+                            <span class="beat-dates">
+                              <span class="label beat-start">{formatMonth(t.data.start)}</span>
+                              <span class="label beat-end">
+                                {endedOf(t) ? (
+                                  formatMonth(t.data.end)
+                                ) : (
+                                  <>
+                                    <span class="sr-only">expected </span>
+                                    {t.data.end === 'present' ? 'ongoing' : formatMonth(t.data.end)}
+                                  </>
+                                )}
+                              </span>
+                            </span>
+                            <span class="beat-rail" aria-hidden="true">
+                              <span class="beat-node" />
+                              <span class="beat-track">
+                                <span class="beat-fill" />
+                              </span>
+                              <span class="beat-now">
+                                <span class="label">now</span>
+                              </span>
+                              <span class="beat-cap" />
+                            </span>
+                            <div class="beat-body">
+                              {t.data.place && <p class="label beat-place">{t.data.place}</p>}
+                              <h3 class="beat-title">
+                                {t.data.title} <em>{t.data.org}</em>
+                              </h3>
+                              <p class="beat-summary">{t.data.summary}</p>
+                              {t.data.metrics.length > 0 && (
+                                <dl class="figures">
+                                  {t.data.metrics.map((m) => (
+                                    <div>
+                                      <dt class="label">{m.label}</dt>
+                                      <dd>{m.value}</dd>
+                                    </div>
+                                  ))}
+                                </dl>
+                              )}
+                              {t.data.details.length > 0 && (
+                                <ol role="list" class="entry-details">
+                                  {t.data.details.map((d, k) => (
+                                    <li>
+                                      <span class="label">{pad2(k + 1)}</span>
+                                      <p>{d}</p>
+                                    </li>
+                                  ))}
+                                </ol>
+                              )}
+                              {t.data.project && (
+                                <a class="label entry-link" href={`/projects/#${t.data.project}`}>
+                                  The project <Icon name="arrow-right" size="1em" />
+                                </a>
+                              )}
+                              {t.data.track === 'research' && (
+                                <a class="label entry-link" href="/research/">
+                                  The research <Icon name="arrow-right" size="1em" />
+                                </a>
+                              )}
+                              {coursework.has(t.id) && <Qualifications entry={t.id} coursework={coursework.get(t.id)!} />}
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </section>
+                ))
+              }
+            </div>
+          </div>
+
+          <button type="button" class="lens-next" data-lens-next>
+            <span class="label lens-next-name" data-lens-next-name></span>
+            <span class="lens-next-ring" aria-hidden="true"><Icon name="chevron-down" size="1em" /></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <Coursework items={studied} />
 </Base>
 
 <script>
   import { initAbout } from '~/scripts/about';
   import { initCoursework } from '~/scripts/coursework';
+  import { initLens } from '~/scripts/lens';
   initAbout();
+  initLens();
   initCoursework();
 </script>
 
@@ -986,95 +1063,365 @@ const studied = timeline
     transform: translateX(calc(3px * var(--motion)));
   }
 
-  /* ── A track on its own ──
-     Its entries in order down a thread: the years on the left, the line of time, and each entry
-     beside the stretch of the line that is its own (solid for what has happened, fainter for
-     what is planned). The view arrives drawn by scripts/about.ts. */
-  .track-view[hidden] {
+  /* ── The lens: the chronology's tracks, one at a time (scripts/lens.ts) ──
+     A viewfinder laid over the page rather than a sheet: the page recedes behind a scrim, and
+     the frame is only four corner marks, a drum of the tracks' names that turns like a focus
+     ring, a ruler of the years and the track itself down its thread. */
+  :global(html.lens-open) .about {
+    filter: blur(calc(var(--recede, 1) * 5px)) brightness(calc(1 - var(--recede, 1) * 0.42));
+    scale: calc(1 - var(--recede, 1) * 0.025);
+  }
+
+  /* While the scroll lets the lens go, the page follows the scroll exactly. */
+  :global(html.lens-scrub) .about {
+    transition: none;
+  }
+
+  .chrono-lens {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .chrono-lens::-webkit-scrollbar {
     display: none;
   }
 
-  .track-view {
-    margin-left: 7rem;
-    max-width: 52rem;
-    scroll-margin-top: var(--s-8);
+  .chrono-lens[hidden] {
+    display: none;
   }
 
-  .track-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45em;
-    padding-block: var(--s-2);
-    color: var(--fg-3);
-    cursor: pointer;
-    transition: color var(--dur-1) ease-out;
-  }
-
-  .track-back :global(svg) {
-    transition: transform var(--dur-3) var(--ease-spring);
-  }
-
-  .track-back:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
-    color: var(--ink);
-  }
-
-  .track-back:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) :global(svg) {
-    transform: translateX(calc(-3px * var(--motion)));
-  }
-
-  .track-title {
-    margin-top: var(--s-4);
-    font-family: var(--font-display);
-    font-style: italic;
-    font-weight: 300;
-    font-size: var(--display-m);
-    line-height: 1.05;
-    letter-spacing: -0.015em;
-    color: var(--ink);
-    transform-origin: left top;
-  }
-
-  .track-title:focus {
+  .chrono-lens:focus {
     outline: none;
   }
 
-  .track-years {
-    margin-top: var(--s-2);
-  }
-
-  .thread {
-    --year: 3.25rem;
-    --rail: 2rem;
+  .lens-track {
     position: relative;
-    margin-top: var(--s-7);
   }
 
-  /* The line of time, through the whole track. */
-  .thread-line {
+  .lens-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .lens-scrim {
     position: absolute;
-    left: calc(var(--year) + var(--rail) / 2);
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 93%, transparent);
+    opacity: var(--scrim, 1);
+    cursor: zoom-out;
+  }
+
+  .lens-frame {
+    position: absolute;
+    inset: 4.75rem var(--edge) calc(var(--island-clear) - var(--s-2));
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    pointer-events: none;
+  }
+
+  .lens-head,
+  .lens-body,
+  .lens-next {
+    pointer-events: auto;
+    opacity: calc(1 - var(--fade, 0));
+  }
+
+  /* A coursework sheet opened from a track: the lens waits behind it, receded. */
+  :global(html.sheet-open) .lens-frame {
+    filter: blur(4px) brightness(0.6);
+    scale: 0.98;
+  }
+
+  .lens-frame {
+    transition:
+      filter 520ms var(--ease-out),
+      scale 760ms var(--ease-spring);
+  }
+
+  /* The corner marks: they breathe in as the lens refocuses between tracks, and open out and
+     fade as it lets go. */
+  .lens-corner {
+    --d: calc(var(--breathe, 0) * 8px - var(--release, 0) * 28px);
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 0 solid var(--fg-2);
+    opacity: calc(1 - var(--release, 0));
+    pointer-events: none;
+  }
+
+  .lens-corner.lc-tl {
+    left: 0;
+    top: 0;
+    border-width: 1px 0 0 1px;
+    translate: var(--d) var(--d);
+  }
+
+  .lens-corner.lc-tr {
+    right: 0;
+    top: 0;
+    border-width: 1px 1px 0 0;
+    translate: calc(-1 * var(--d)) var(--d);
+  }
+
+  .lens-corner.lc-bl {
+    left: 0;
+    bottom: 0;
+    border-width: 0 0 1px 1px;
+    translate: var(--d) calc(-1 * var(--d));
+  }
+
+  .lens-corner.lc-br {
+    right: 0;
+    bottom: 0;
+    border-width: 0 1px 1px 0;
+    translate: calc(-1 * var(--d)) calc(-1 * var(--d));
+  }
+
+  .lens-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-5);
+    padding: var(--s-5) var(--s-6) 0;
+  }
+
+  /* The drum: the tracks' names on a ring around a level axis, turned by the scroll. The one in
+     front is the track being read; the next turn away below it; the last is the way back. */
+  .drum {
+    position: relative;
+    width: min(30rem, 62vw);
+    height: calc(var(--display-m) * 3.1);
+    font-size: var(--display-m);
+    perspective: 900px;
+    perspective-origin: 0 50%;
+  }
+
+  .drum-slot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    margin-top: -0.6em;
+    height: 1.2em;
+    display: flex;
+    align-items: center;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Tall enough to stay a comfortable target when turned away, short enough not to reach the
+     name in front. */
+  .drum-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 1.3em;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 300;
+    font-size: 1em;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    white-space: nowrap;
+    opacity: var(--o, 1);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+
+  .drum-slot:not([data-front]) .drum-item:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
+    opacity: max(var(--o, 1), 0.85);
+  }
+
+  /* Reached with the keys, a name is underlined in the accent (the one in front included). */
+  .drum-item:focus-visible:where(:not([data-pointer] *)) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.16em;
+  }
+
+  .drum-slot[data-front] .drum-item {
+    cursor: default;
+  }
+
+  .drum-return {
+    color: var(--fg-1);
+  }
+
+  .lens-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    color: var(--fg-2);
+    cursor: pointer;
+    transition:
+      color var(--dur-1) ease-out,
+      border-color var(--dur-2) var(--ease-out);
+  }
+
+  .lens-close :global(svg) {
+    transition: transform var(--dur-3) var(--ease-spring);
+  }
+
+  .lens-close:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
+    color: var(--ink);
+    border-color: var(--fg-3);
+  }
+
+  .lens-close:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) :global(svg) {
+    transform: rotate(calc(90deg * var(--motion)));
+  }
+
+  .lens-body {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: var(--s-6);
+    min-height: 0;
+    padding: var(--s-5) var(--s-6) calc(var(--s-3) + 3.5rem);
+  }
+
+  /* The ruler of years: the whole chronology, with the track in view bracketed on it and the
+     reading marked in the accent. */
+  .ruler {
+    position: relative;
+    margin-block: var(--s-3) var(--s-2);
+  }
+
+  .ruler-line {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--line-2);
+  }
+
+  .ruler-tick {
+    position: absolute;
+    right: 0.7rem;
+    top: var(--y);
+    translate: 0 -50%;
+    color: var(--fg-3);
+  }
+
+  .ruler-tick::after {
+    content: '';
+    position: absolute;
+    left: calc(100% + 0.3rem);
+    top: 50%;
+    width: 0.4rem;
+    height: 1px;
+    background: var(--line-2);
+  }
+
+  .ruler-bracket {
+    position: absolute;
+    right: -1px;
+    top: var(--b0, 0%);
+    height: calc(var(--b1, 0%) - var(--b0, 0%));
+    width: 3px;
+    border-radius: 3px;
+    background: var(--fg-1);
+  }
+
+  .ruler-mark {
+    position: absolute;
+    right: -4px;
+    top: var(--m, 0%);
+    width: 9px;
+    height: 9px;
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* The pages: one at a time, each moved by the script with the scroll. Their edges soften into
+     the dark as they pass. */
+  .lens-view {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 var(--s-4), #000 calc(100% - var(--s-6)), transparent);
+  }
+
+  .lens-page {
+    position: absolute;
+    inset: 0 0 auto;
+    max-width: 46rem;
+    padding-bottom: var(--s-6);
+    transform-origin: 50% 0;
+    will-change: transform, opacity, filter;
+  }
+
+  .page-years {
+    margin-bottom: var(--s-6);
+  }
+
+  /* The thread: a hairline of time through the whole track, drawn as far as --draw. */
+  .thread {
+    --dates: 5.5rem;
+    --rail: 1.75rem;
+    position: relative;
+  }
+
+  .thread::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--dates) + var(--rail) / 2);
     top: 0.6rem;
-    bottom: var(--s-5);
+    bottom: var(--s-7);
     width: 1px;
     background: var(--line-2);
     transform-origin: top;
+    transform: scaleY(var(--draw, 1));
   }
 
+  /* An entry develops as the line reaches it (--b, 0 to 1), and its bar fills as it does. */
   .beat {
     position: relative;
     display: grid;
-    grid-template-columns: var(--year) var(--rail) minmax(0, 1fr);
+    grid-template-columns: var(--dates) var(--rail) minmax(0, 1fr);
     padding-bottom: var(--s-8);
+    opacity: var(--b, 1);
+    filter: blur(calc((1 - var(--b, 1)) * 6px));
+    translate: 0 calc((1 - var(--b, 1)) * 10px);
   }
 
   .beat:last-child {
-    padding-bottom: var(--s-5);
+    padding-bottom: 0;
   }
 
-  .beat-year {
-    padding-top: 0.3rem;
+  .beat-dates {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0.3rem var(--s-3) 0.2rem 0;
     text-align: right;
-    color: var(--fg-2);
+  }
+
+  .beat-start,
+  .beat-end {
+    color: var(--fg-1);
+  }
+
+  .beat:not([data-ended]) .beat-end {
+    color: var(--fg-3);
   }
 
   .beat-rail {
@@ -1084,26 +1431,92 @@ const studied = timeline
   .beat-node {
     position: absolute;
     left: 50%;
-    top: 0.5rem;
-    width: 9px;
-    height: 9px;
-    border: 1px solid var(--fg-2);
+    top: 0.45rem;
+    width: 11px;
+    height: 11px;
+    translate: -50% 0;
+    border: 1.5px solid var(--fg-1);
     border-radius: 50%;
     background: var(--bg);
-    translate: -50% 0;
+    z-index: 1;
   }
 
-  /* The entry's own stretch of time, the span from the chronology turned upright. */
-  .beat-bar {
+  /* The bar is the entry's progress: the whole span is its track, faint; what has happened is
+     filled. */
+  .beat-track {
     position: absolute;
     left: 50%;
-    top: calc(0.5rem + 13px);
-    bottom: var(--s-5);
+    top: calc(0.45rem + 11px);
+    bottom: 0.75rem;
     width: 3px;
-    border-radius: 3px;
     translate: -50% 0;
-    background: linear-gradient(var(--fg-3) var(--split, 100%), color-mix(in srgb, var(--fg-3) 30%, transparent) var(--split, 100%));
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--fg-3) 26%, transparent);
+  }
+
+  .beat:not([data-ended]) .beat-track {
+    background: repeating-linear-gradient(color-mix(in srgb, var(--fg-3) 45%, transparent) 0 4px, transparent 4px 8px);
+  }
+
+  .beat-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--fill, 100%);
+    border-radius: 3px;
+    background: var(--fg-1);
     transform-origin: top;
+    scale: 1 var(--b, 1);
+  }
+
+  /* The end: a bar across the rail, level with the end date. */
+  .beat-cap {
+    position: absolute;
+    left: 50%;
+    bottom: 0.5rem;
+    width: 17px;
+    height: 2px;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: var(--fg-1);
+    opacity: var(--b, 1);
+  }
+
+  /* Not ended yet: an open ring where it is meant to end, and "now" on the bar. */
+  .beat:not([data-ended]) .beat-cap {
+    width: 11px;
+    height: 11px;
+    bottom: 0.3rem;
+    border: 1px dashed var(--fg-3);
+    border-radius: 50%;
+    background: var(--bg);
+  }
+
+  .beat-now {
+    display: none;
+  }
+
+  .beat:not([data-ended]) .beat-now {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: var(--fill, 0%);
+    width: 9px;
+    height: 9px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    opacity: var(--b, 1);
+  }
+
+  .beat-now .label {
+    position: absolute;
+    right: calc(100% + 1rem);
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--accent);
   }
 
   .beat-body {
@@ -1130,9 +1543,79 @@ const studied = timeline
     font-size: var(--text-lg);
   }
 
-  /* While a track is open the rest of the chronology waits, out of sight. */
-  .chronology[data-track-open] .timeline {
-    display: none;
+  /* The way on: the next track's name (or About) above a chevron, at the foot of the frame. */
+  .lens-next {
+    position: absolute;
+    left: 50%;
+    bottom: var(--s-3);
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    color: var(--fg-3);
+    opacity: calc((1 - var(--away, 0)) * (1 - var(--fade, 0)));
+    cursor: pointer;
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .lens-next-ring {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    background: var(--bg);
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      transform var(--dur-3) var(--ease-spring);
+  }
+
+  .lens-next:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
+    color: var(--ink);
+  }
+
+  .lens-next:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .lens-next-ring {
+    border-color: var(--fg-3);
+    transform: translateY(calc(3px * var(--motion)));
+  }
+
+  @media (max-width: 48rem) {
+    .lens-frame {
+      inset: 3.5rem var(--s-3) calc(var(--island-clear) - var(--s-4));
+    }
+
+    .lens-head {
+      padding: var(--s-4) var(--s-4) 0;
+    }
+
+    .drum {
+      width: 68vw;
+      height: calc(var(--display-m) * 2.8);
+    }
+
+    .lens-body {
+      grid-template-columns: 0.75rem minmax(0, 1fr);
+      gap: var(--s-3);
+      padding: var(--s-4) var(--s-4) calc(var(--s-3) + 3.25rem);
+    }
+
+    .ruler-tick {
+      display: none;
+    }
+
+    .thread {
+      --dates: 4rem;
+      --rail: 1.25rem;
+    }
+
+    .beat-dates {
+      padding-right: var(--s-2);
+    }
+
+    .beat-now .label {
+      right: calc(100% + 0.6rem);
+    }
   }
 
   /* List mode: every entry, newest first, each one expandable. Narrow screens get it... */
@@ -1213,15 +1696,6 @@ const studied = timeline
       margin-bottom: var(--s-4);
     }
 
-
-    .track-view {
-      margin-left: 0;
-    }
-
-    .thread {
-      --year: 2.4rem;
-      --rail: 1.5rem;
-    }
   }
 
   /* ...and so does any browser without JavaScript, where the axis could not be used. */
