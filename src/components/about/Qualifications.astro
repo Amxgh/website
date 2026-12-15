@@ -17,9 +17,10 @@ const { entry, coursework: cw } = Astro.props;
 const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).reduce((n, g) => n + (g.folded ? 0 : g.courses.length), 0);
 ---
 
-<section class="quals" aria-labelledby={`${entry}-coursework`}>
-  {/* A label, not a heading: on phones the entry's own heading gives way to its summary line. */}
-  <p class="label" id={`${entry}-coursework`}>Coursework</p>
+<section class="quals" aria-label={`Coursework at ${cw.school}`}>
+  {/* A label, not a heading: on phones the entry's own heading gives way to its summary line.
+      The section is named after its school: on phones every entry is open at once. */}
+  <p class="label" aria-hidden="true">Coursework</p>
   <ul role="list">
     {
       cw.qualifications.map((q) => (
