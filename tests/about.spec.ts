@@ -76,15 +76,50 @@ test.describe('about: coursework', () => {
       els.map((el) => ['.q-kind', '.q-name', '.q-count'].map((s) => el.querySelector(s)!.textContent!.trim()).join(' / ')),
     );
     expect(seen).toEqual([
-      'Honors Bachelor of Science / Computer Science / 41 courses',
+      'Honors Bachelor of Science / Computer Science / 31 courses',
       'Second major / Physics / 12 courses',
-      'Minor / Mathematics / 5 courses',
+      'Minor / Mathematics / 6 courses',
       'Undergraduate certificate / Fundamentals of Artificial Intelligence / 4 courses',
     ]);
+    // The count is what a visitor sees: the folded university core is not part of it.
     for (const row of await rows.all()) {
       const id = (await row.getAttribute('data-coursework'))!;
-      await expect(sheet(page, id).locator('details.course')).toHaveCount(Number((await row.textContent())!.match(/(\d+) courses/)![1]));
+      const shown = await sheet(page, id).evaluate((el) => [...el.querySelectorAll('details.course')].filter((c) => !c.closest('details.fold')).length);
+      expect(shown, id).toBe(Number((await row.textContent())!.match(/(\d+) courses/)![1]));
     }
+  });
+
+  test('the university core waits, closed, at the end of the sheet', async ({ page }) => {
+    await page.goto('/about/#uta-computer-science');
+    const cs = sheet(page, 'uta-computer-science');
+    const fold = cs.locator('details.fold');
+    await expect(fold).toHaveCount(1);
+    await expect(fold).not.toHaveAttribute('open', '');
+    await expect(fold.locator('> summary')).toHaveText(/University core · 10/);
+    expect(await fold.evaluate((el) => el === el.closest('.column')!.lastElementChild && el.closest('.column') === el.closest('.columns')!.lastElementChild)).toBe(true);
+    await expect(cs.locator('.sheet-summary')).toContainText('31 courses, with the university core folded away at the end');
+    const music = course(page, 'uta-computer-science', 'music-appreciation');
+    await expect(music).toBeHidden();
+    await fold.locator('> summary').click();
+    await expect(music).toBeVisible();
+
+    // A course opened at the bottom of the sheet, and then its grade, come fully into view.
+    await music.locator('> summary').click();
+    await music.locator('details.grade > summary').click();
+    await expect(music.locator('[data-grade-value]')).toHaveText(/A\s*Fall 2023/);
+    await expect
+      .poll(async () => {
+        const [c, s] = await Promise.all([music.boundingBox(), cs.boundingBox()]);
+        return c!.y >= s!.y && c!.y + c!.height <= s!.y + s!.height;
+      })
+      .toBe(true);
+  });
+
+  test('no Latin honours, no honors research, no GPA', async ({ request }) => {
+    const html = await (await request.get('/about/')).text();
+    expect(html).not.toMatch(/cum laude/i);
+    expect(html).not.toMatch(/honors independent research/i);
+    expect(html).not.toMatch(/\bGPA\b|grade point/i);
   });
 
   test('a qualification opens its sheet; Escape, outside, the close button and Back close it', async ({ page }) => {
@@ -154,12 +189,28 @@ test.describe('about: coursework', () => {
     await expect(sheet(page, 'uta-artificial-intelligence').locator('.c-also')).toHaveCount(4);
   });
 
-  test('a transferred course has no grade, and Honors credit is noted', async ({ page }) => {
+  test('a transferred course has no grade, only its term, and Honors credit is noted', async ({ page }) => {
     await page.goto('/about/#uta-mathematics');
-    const calc = course(page, 'uta-mathematics', 'calculus-iii');
-    await calc.locator('> summary').click();
-    await calc.locator('details.grade > summary').click();
-    await expect(calc.locator('[data-grade-value]')).toHaveText('Transfer credit');
+    const transferred: Array<[string, string]> = [
+      ['calculus-iii', 'Summer 2025'],
+      ['differential-equations', 'Spring 2025'],
+    ];
+    for (const [id, term] of transferred) {
+      const c = course(page, 'uta-mathematics', id);
+      await c.locator('> summary').click();
+      await c.locator('details.grade > summary').click();
+      await expect(c.locator('[data-grade-value]')).toHaveText(`Transfer credit · ${term}`);
+    }
+    await page.keyboard.press('Escape');
+
+    await page.locator('[data-coursework="uta-computer-science"]').click();
+    const cs = sheet(page, 'uta-computer-science');
+    await cs.locator('details.fold > summary').click();
+    const history = course(page, 'uta-computer-science', 'history-of-the-united-states-1865-to-present');
+    await expect(history.locator('.c-name')).toHaveText('History of the United States, 1865 to Present');
+    await history.locator('> summary').click();
+    await history.locator('details.grade > summary').click();
+    await expect(history.locator('[data-grade-value]')).toHaveText('Transfer credit · Summer 2025');
     await page.keyboard.press('Escape');
 
     await page.locator('[data-coursework="uta-artificial-intelligence"]').click();
