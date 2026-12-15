@@ -52,7 +52,12 @@ export function initCoursework() {
     for (const a of [...running]) a.finish();
   };
 
-  const rowOf = (id: string) => document.querySelector<HTMLElement>(`[data-coursework="${id}"]`);
+  // A qualification's row can appear twice (in its entry and in its track's view): the one
+  // that is on the page now.
+  const rowOf = (id: string) => {
+    const rows = [...document.querySelectorAll<HTMLElement>(`[data-coursework="${id}"]`)];
+    return rows.find((r) => r.getClientRects().length > 0) ?? rows[0] ?? null;
+  };
   const titleOf = (id: string) => sheets.get(id)?.querySelector<HTMLElement>('[data-cw-title]') ?? null;
   const partsOf = (sheet: HTMLElement) => [...sheet.querySelectorAll<HTMLElement>('.sheet-head, .sheet-title em, .sheet-summary, .group, .sheet-foot')];
   const visible = (r: DOMRect) => r.bottom > 0 && r.top < innerHeight && r.width > 0;
