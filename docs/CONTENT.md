@@ -198,7 +198,7 @@ start: 2026                      # year
 end: present                     # a year or "present"; omit for single-year work
 kind: coursework                 # personal (default) | coursework | research
 context: Northeastern University # optional: where it was made
-role: Most active contributor    # optional: for shared work
+role: Most active contributor    # optional: your part in shared work, or how it was built
 team: Individual project         # optional: who else was involved
 stack: [C, POSIX]
 highlights:                      # two to four concrete points, shown in the sheet
@@ -289,7 +289,7 @@ stages:                          # the system, stage by stage, at the level you 
 closing:                         # the last page: what can be shared, and where to go next
   title: The rest stays in the lab
   body: One paragraph.
-related: [thermal-weld-classification]   # project ids, linked from the last page
+related: [thermal-weld-classification]   # project ids, linked from the last page (on phones, after the story)
 order: 1
 ---
 ```
