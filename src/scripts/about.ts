@@ -5,6 +5,8 @@
  * - List mode (narrow screens; also what browsers without JavaScript get): every entry, newest
  *   first, each one expandable.
  * "now" follows today's date in the browser, so the marker never goes stale between builds.
+ * A coursework sheet opened from its address asks for its entry ("chronology:select"), so the
+ * entry is behind the sheet and its row is there to return to.
  */
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -67,6 +69,15 @@ export function initAbout() {
   };
   apply();
   wide.addEventListener('change', apply);
+
+  root.addEventListener('chronology:select', (event) => {
+    const id = (event as CustomEvent<string>).detail;
+    const panel = panels.get(id);
+    if (!panel) return;
+    if (wide.matches) select(id, false);
+    const list = panel.querySelector<HTMLDetailsElement>('details.entry-mobile');
+    if (list) list.open = true;
+  });
 
   spans.forEach((span, i) => {
     span.addEventListener('click', () => select(span.dataset.entry!));
