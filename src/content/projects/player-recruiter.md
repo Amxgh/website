@@ -15,12 +15,15 @@ highlights:
   - Shows candidates in buckets (meets requirements, guildless and meets requirements, errors) with copy-to-clipboard.
 deeper:
   - title: From lobby to shortlist
-    steps:
-      - Read the newest chat log on the player’s own machine.
-      - Find the lobby’s player list and clean up the names.
-      - Look each player up through the Mojang and Hypixel APIs.
-      - Score them against the guild’s configurable requirements.
-      - Sort them into buckets in the desktop window.
+    diagram:
+      kind: flow
+      across: true
+      rows:
+        - [{ text: "The latest chat log", note: "read locally" }]
+        - [{ text: "Player names, cleaned up" }]
+        - [{ text: "Each player looked up", note: "Mojang · Hypixel" }]
+        - [{ text: "Checked against the guild's thresholds", tone: accent }]
+        - out: ["Meets requirements", "Guildless and meets requirements", "Errors"]
 links:
   source: https://github.com/MiscGuild/PlayerRecruiter
 order: 3
