@@ -1,0 +1,133 @@
+---
+/**
+ * The qualifications behind a chronology entry (a degree, a second major, a minor, a
+ * certificate), each a row that opens its coursework sheet (Coursework.astro). The rows speak
+ * the Projects index's language: a mono kind, the name, a count, and an arrow when pointed at.
+ */
+import Icon from '~/components/Icon.astro';
+import { coursesOf, type Coursework } from '~/lib/content';
+
+interface Props {
+  entry: string;
+  coursework: Coursework;
+}
+
+const { entry, coursework: cw } = Astro.props;
+const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).reduce((n, g) => n + g.courses.length, 0);
+---
+
+<section class="quals" aria-labelledby={`${entry}-coursework`}>
+  {/* A label, not a heading: on phones the entry's own heading gives way to its summary line. */}
+  <p class="label" id={`${entry}-coursework`}>Coursework</p>
+  <ul role="list">
+    {
+      cw.qualifications.map((q) => (
+        <li>
+          <a class="qual" href={`#${entry}-${q.id}`} data-coursework={`${entry}-${q.id}`} aria-haspopup="dialog">
+            <span class="label q-kind">{q.kind}</span>
+            <span class="q-name" data-q-name>
+              {q.name}
+            </span>
+            <span class="label q-count">{count(q)} courses</span>
+            <span class="go" aria-hidden="true">
+              <Icon name="arrow-right" size="1em" />
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .quals {
+    display: grid;
+    gap: var(--s-2);
+    margin-top: var(--s-3);
+  }
+
+  .quals ul {
+    border-top: 1px solid var(--line);
+  }
+
+  .quals li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .qual {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr) auto 1.25rem;
+    align-items: baseline;
+    gap: var(--s-4);
+    padding: 0.8rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: 10px;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .q-name {
+    font-size: 1.0625rem;
+    color: var(--fg-1);
+    letter-spacing: -0.005em;
+    transition:
+      color var(--dur-1) ease-out,
+      transform var(--dur-3) var(--ease-out);
+  }
+
+  .q-kind,
+  .q-count {
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .q-count {
+    text-align: right;
+  }
+
+  /* The cue that the row opens something: an arrow slides in at its end. */
+  .go {
+    align-self: center;
+    display: inline-flex;
+    color: var(--fg-1);
+    opacity: 0;
+    transform: translateX(calc(-6px * var(--motion)));
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+  }
+
+  .qual:hover {
+    background: var(--surface-2);
+  }
+
+  .qual:hover .q-name {
+    color: var(--ink);
+    transform: translateX(calc(4px * var(--motion)));
+  }
+
+  .qual:hover .q-kind,
+  .qual:hover .q-count {
+    color: var(--fg-2);
+  }
+
+  .qual:hover .go,
+  .qual:focus-visible .go {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (max-width: 40rem) {
+    .qual {
+      grid-template-columns: minmax(0, 1fr) auto 1rem;
+      row-gap: var(--s-1);
+    }
+
+    .q-kind {
+      grid-column: 1 / -1;
+    }
+
+    .go {
+      opacity: 0.5;
+      transform: none;
+    }
+  }
+</style>
