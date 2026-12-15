@@ -19,16 +19,15 @@ metrics:
   - { value: "119", label: "deepest recursion" }
 deeper:
   - title: The recursion
-    diagram:
-      kind: flow
-      rows:
-        - [{ text: "`collatz(n)`" }]
-        - [{ text: "`f(n, 1)`", note: "x counts the terms" }]
-        - out:
-            - { text: "n = 1", note: "returns x", tone: accent }
-            - { text: "n even", note: "`f(n ÷ 2, x + 1)`", again: "f again" }
-            - { text: "n odd", note: "`f(3n + 1, x + 1)`", again: "f again" }
-    caption: "At 1, x is the length of the sequence. For n up to 99 the calls reach 119 deep."
+    rows:
+      - term: "collatz(n)"
+        text: "Calls f(n, 1)."
+      - term: "f(1, x)"
+        text: "Returns x, the terms counted."
+      - term: "f(n, x), n even"
+        text: "Returns f(n ÷ 2, x + 1)."
+      - term: "f(n, x), n odd"
+        text: "Returns f(3n + 1, x + 1)."
   - title: Stack frames
     diagram:
       kind: stack
