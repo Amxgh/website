@@ -75,6 +75,7 @@ export function coursesOf(cw: Coursework, qualification: Coursework['qualificati
   const counted = (id: string) => cw.qualifications.filter((q) => q.id !== qualification.id && q.groups.some((g) => g.courses.includes(id)));
   return qualification.groups.map((g) => ({
     name: g.name,
+    folded: g.folded,
     courses: g.courses.map((id) => ({ ...byId.get(id)!, also: counted(id) })),
   }));
 }
