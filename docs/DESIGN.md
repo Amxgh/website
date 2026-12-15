@@ -74,11 +74,10 @@ Rules:
   area headings are serif italic for this reason.
 - **Comfortable, not dim.** Body text stays at `--fg-2`, at 8.5 : 1.
 - **Photographs are never recoloured.** Around the arrival close-up the rest of the wall is
-  dimmed by opacity, and it comes back to full strength when the camera pulls back. Under the
-  pointer the rest of the wall dims with a veil of the page's black laid over each photograph,
-  never by making it see-through, so the title behind the wall stays covered. The dark goes
-  down at once and comes up slowly, after a pause: a pointer sweeping across the wall, over gaps
-  and empty space, is on a photograph again before it starts, so the wall never flashes.
+  dimmed by opacity, and it comes back to full strength when the camera pulls back. Nothing
+  else on the wall ever dims: the photograph you point at comes forward on its own, and the
+  rest stay exactly as they are, so a pointer sweeping across the wall changes nothing but
+  what it touches.
 - **Dark by design, and it says so.** `<meta name="color-scheme" content="dark">`, and
   `<meta name="darkreader-lock">` (Dark Reader's documented opt-out), so extensions that darken
   pages leave this one as designed.
@@ -111,9 +110,9 @@ not one template with different text.
 | Room | Composition | Its own interaction |
 | --- | --- | --- |
 | **Home** | A title card. The name is set very large and low on the page (the surname in italic, offset); one line beneath it; profiles at the bottom right; nothing else. | The name develops in reading order on arrival. Pointing at or focusing a room in the island rewrites the line to say what that room holds. With a mouse, a **focus pull** keeps letters near the pointer sharp while the rest soften slightly. |
-| **Projects** | A two-column index. On the left, projects grouped by area (serif italic headings with mono counts) and numbered 01–15; each row shows an arrow when pointed at. On the right, a sticky **loupe** framed by crop marks that previews the project under the pointer or focus, with an arrow in a ring as its way in. | On arrival, the titles **decode**: mono glyphs in the accent resolve into the real type. Opening a project (a row, a tile or the loupe) grows a wide **sheet** out of where you clicked while its title flies into the heading and the rest of the sheet rises in behind it; the index defocuses and recedes. The sheet tells the story at one level; **Look closer** holds more for those who ask, mostly as **drawings** rather than paragraphs (see "Drawings" below), and the data model as tables whose keys open on a further click. Nothing on the sheet says how to close it: the close button, and the pointer turning to a zoom-out over the dark around it (where the sheet shrinks a touch in anticipation), are the cues. An **area heading** (pointed at, a small grid is drawn beside it: the shape its rows will take) focuses that area: its rows travel into a grid of tiles while the others step aside. Addresses: `/projects/#id`, `/projects/?area=key`. |
+| **Projects** | A two-column index. On the left, projects grouped by area (serif italic headings with mono counts) and numbered 01–15; each row shows an arrow when pointed at. On the right, a sticky **loupe** framed by crop marks that previews the project under the pointer or focus, with an arrow in a ring as its way in. | On arrival, the titles **decode**: mono glyphs in the accent resolve into the real type. Opening a project (a row, a tile or the loupe) grows a wide **sheet** out of where you clicked while its title flies into the heading and the rest of the sheet rises in behind it; the index defocuses and recedes. The sheet tells the story at one level; **Look closer** holds more for those who ask, mostly as **drawings** rather than paragraphs (see "Drawings" below), and the data model as tables whose keys open on a further click. Nothing on the sheet says how to close it: the close button, and the pointer turning to a zoom-out over the dark around it (where the sheet shrinks a touch in anticipation), are the cues. An **area heading** (pointed at or focused, its name steps forward, a small grid is drawn beside it, the shape its rows will take, and the numbers of its rows light one after another, down the list) focuses that area: its rows travel into a grid of tiles while the others step aside. Addresses: `/projects/#id`, `/projects/?area=key`. |
 | **Research** | An index of **threads** (one today; each future thread is added and composed by hand), then one chapter per thread. | The WAAM thread is a **scroll story**: the frame stays put while the scroll tells it. First the problem and the field, then the pipeline's five stages, then a closing page that says the implementation is confidential and points to a related project. The scroll is laid out as **stops and journeys**: at each page's stop everything holds, fully shown, with the bar on the page's dot, for a few turns of the wheel. On a journey the bar, the drawing and the words move with the scroll, together: the page just read lifts away, the next page's drawing draws itself as far as you have scrolled, its words develop, and the bar travels on; all three arrive at once, so the words are fully legible exactly when the bar reaches the dot. A journey leaves quickly and arrives quickly, and a spring follows the scroll, so the bar snaps off one dot and onto the next; the dots change only on arrival, and reaching one is marked by a ring closing on it, like a focus point locking on. At a stop the **viewfinder locks onto the page**: corner marks close in around its words and drawing, lit in the accent for a moment, and stay while you are held there; they let go as soon as the story moves on. The bar starts low on the first page and is docked at the top for the stages; it never travels up through the page that is arriving: it fades where it waits and reappears docked. Its stages are buttons that scroll to their stop. The corner path follows the page being read. Without JavaScript the pages are simply listed. |
-| **Photos** | The immersive room: a **wall** of photographs in columns of different widths that wrap around the title. The order is shuffled on every visit. | Arrival: the **camera is in close** on one photograph near the middle, large beside the title, with its neighbours pushed out and dimmed at the edges. The first scroll, swipe or key **pulls the camera back** and the wall slides in around it; so do Escape and a click beside the photograph (a click on it opens it). Pointed at, a photograph comes forward **whole**: it grows a few pixels into its own gutter (the same few pixels whatever its size, measured so it never reaches a neighbour; nothing is cropped) while the rest of the wall dims. Each column **drifts on its own**: the page scrolls natively, and each column travels its whole length over the same distance, so longer columns move faster; each eases after the scroll with its own lag. The title stays **behind the wall**, drifting up more slowly, so the photographs scroll over it. They start at staggered heights and land level at the bottom. Opening a photograph **pushes the wall away** as it grows to fill the screen (uncropped), then crop marks settle on it; scrolling, dragging it away, Escape or a click in the dark put it back, and the wall gathers around it. Arrows and sideways swipes step. Address: `/photos/#id`. |
+| **Photos** | The immersive room: a **wall** of photographs in columns of different widths that wrap around the title. The order is shuffled on every visit. | Arrival: the **camera is in close** on one photograph near the middle, large beside the title, with its neighbours pushed out and dimmed at the edges. The first scroll, swipe or key **pulls the camera back** and the wall slides in around it; so do Escape and a click beside the photograph (a click on it opens it). Pointed at, or reached with the keyboard, a photograph comes forward **whole**, springing as it grows across its own gutter (the same distance whatever its size, a little more than the gap, so it clearly rises above its neighbours; nothing is cropped); the rest of the wall stays as it is, and in the close-up pointing changes nothing. On a touch screen the scroll is the pointer: the photograph passing the middle of the screen lifts the same way and sets down as it moves on, a **loupe** that holds one photograph to a column at a time and moves only while the wall does. Each column **drifts on its own**: the page scrolls natively, and each column travels its whole length over the same distance, so longer columns move faster; each eases after the scroll with its own lag. The title stays **behind the wall**, drifting up more slowly, so the photographs scroll over it. They start at staggered heights and land level at the bottom. Opening a photograph **pushes the wall away** as it grows to fill the screen (uncropped), then crop marks settle on it; scrolling, dragging it away, Escape or a click in the dark put it back, and the wall gathers around it. Arrows and sideways swipes step. Address: `/photos/#id`. |
 | **About** | A statement in display type, then two columns: the narrative on the left; contact and "Drawn to" on the right. Then a **chronology**: study, research and work as spans on one axis, with "now" in the accent. It stays professional and educational (no community or hobby tracks: the guild bot lives in Projects); honours such as the Dean's List and Tau Beta Pi sit in their degree's details. | The email address is the label itself: pointed at, a small copy mark appears beside it; clicked, its letters tip away and "Copied" bounces in with a small burst, then the address rolls back. The colophon says the site is the owner's idea and design, built by directing Claude Code with some prompts drafted in ChatGPT. Selecting a span develops its story below: summary, figures and details. Planned time (a degree ending in 2028) is drawn fainter than time that has happened. On phones and without JavaScript, the chronology is a list of expandable entries. An entry with **coursework** (UT Arlington) lists its qualifications as rows in the Projects index's language (a mono kind, the name, a count, an arrow when pointed at). A row opens a **sheet** the way a project opens: it grows out of the row while the name flies into the title, and the page recedes behind it; the close button and the zoom-out pointer around it are the only cues needed. Inside, three levels, each reached by choice: the courses, in the catalog's groups (two columns when there are several); a course opens to its description from the university catalog, developing like a print, with its point lit in the accent while it is read; and **Grade** develops the grade, with its term. A course counted by two qualifications is simply listed in both. The **university core** is not worth a visitor's time, so it waits in a closed fold at the end of the sheet, and the counts leave it out. A transferred course shows "Transfer credit" and its term. One course is open at a time; a sheet opens fresh, and whatever opens near the bottom is brought into view once it has grown. The corner path follows (`~/about/uta/computer-science/operating-systems`). Address: `/about/#uta-computer-science`. Course codes never appear. |
 
 **The 404 page** says "Not found" in display type, shows the address and suggests the nearest
@@ -157,8 +156,13 @@ The language survives on phones; it is not a shrunken desktop.
 - The island tightens to fit and keeps every room.
 - Projects open as full sheets.
 - Research's story puts each page's drawing above its words; About uses its list mode.
-- The photo wall has two columns; the close-up sits below the title; the viewer puts the
-  caption under the photograph.
+- The photo wall has two columns of clearly different widths (the narrow one starts lower and
+  drifts slower, so the parallax reads), and the loupe lifts the photograph passing the middle
+  of the screen; the close-up sits below the title; the viewer puts the caption under the
+  photograph.
+- Research's related project follows the story as its own card rather than squeezing into the
+  story's last page: the story holds its last page a little longer while the card rises into
+  the empty foot of the frame, comes to rest just under the words, and then both scroll on.
 
 ## 6. Navigation
 
@@ -259,10 +263,17 @@ Principles:
   focus point locking on: once per arrival, not while the bar races past, and not with reduced
   motion.
 - **Rows** shift 4 px, their number turns to the accent and an arrow appears, on hover or focus.
+- **Area headings** (Projects) step forward and draw their grid, and the numbers of their rows
+  light one after another: the shape and the members of what will open.
 - **The island** grows slightly under the pointer; its drop lifts and swells while pressed
   (with a small jelly overshoot), can be dragged along the island to choose a room, and keeps
   a glint on its rim turned towards the pointer.
-- **Focus** is a visible 1.5 px ink outline everywhere. It is never removed.
+- **Focus** is never a ring. Everything that takes focus shows it with its own designed cue,
+  usually the one it shows under the pointer (`:is(:hover, :focus-visible)`): rows shift and
+  light, the island grows and its drop swells, a photograph lifts, links brighten over an
+  accent underline, a chronology span's bar thickens. Focus handed back when something opened
+  with the pointer closes (`returnFocus()` in `scripts/focus.ts`) stays put quietly until the
+  keyboard is used, so a closed photograph or sheet never comes back marked.
 - **Selection** uses the deep violet.
 
 ## 9. Accessibility
@@ -278,6 +289,8 @@ Principles:
     returns focus to the photograph's place on the wall, which is brought into view.
 - Keyboard: Tab follows each photo column top to bottom and arrow keys move across the wall;
   the focused photograph is always scrolled into view.
+- Focus is shown by designed cues, never an outline (§8). `a11y.spec.ts` tabs through every
+  room and an open sheet and checks that each stop changes visibly, with no outline.
 - **Without JavaScript nothing pretends to work.** Project sheets open through `:target`,
   Research lists every page of its story, About uses its list mode, and Photos is a plain
   masonry of every photograph. Controls that need a script (copy buttons) are not shown;
@@ -365,6 +378,7 @@ The prototypes, rendered captures, the critique and every round of renders are i
 Each of these has been considered and rejected. If you want one, first explain in this file
 why the reason no longer holds.
 
+- **Focus rings** or outlines, on anything. Focus is shown with the element's own cue (§8).
 - **Instructions.** No text that tells a visitor what to do: "Esc or click outside", "Scroll
   or Esc to step back", "Select a project to open it", "Open project", "Focus", the word "copy"
   beside the email, notes such as "Also counts toward…", or sentences explaining how a sheet
