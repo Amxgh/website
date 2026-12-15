@@ -62,14 +62,41 @@ function initStory(story: HTMLElement) {
     pane.style.setProperty('--kmax', String(beats));
   }
 
+  /* On phones the related projects follow the story (Related.astro). The last page's words end
+     well above the foot of the frame, so the story holds its last page a little longer (--coda)
+     while the card rises into that empty foot, coming to rest just under the words; then both
+     scroll on together. The page is no longer: the card is pulled up by the same distance. */
+  const after = story.nextElementSibling instanceof HTMLElement && story.nextElementSibling.classList.contains('after-story') ? story.nextElementSibling : null;
+  const lastWords = panes.at(-1)?.querySelector<HTMLElement>('.words') ?? null;
+  let coda = 0;
+  const fitCoda = () => {
+    let x = 0;
+    const frame = story.querySelector<HTMLElement>('.frame');
+    if (after && lastWords && frame && getComputedStyle(after).display !== 'none') {
+      let bottom = lastWords.offsetHeight; // where the words end in the frame (transforms aside)
+      let el: HTMLElement | null = lastWords;
+      while (el && el !== frame) {
+        bottom += el.offsetTop;
+        el = el.offsetParent as HTMLElement | null;
+      }
+      const gap = parseFloat(getComputedStyle(after).paddingTop) || 16;
+      if (el === frame) x = Math.max(0, Math.round(frame.clientHeight - bottom - gap));
+    }
+    if (x === coda) return;
+    coda = x;
+    story.style.setProperty('--coda', `${x}px`);
+    if (after) after.style.marginTop = x ? `${-x}px` : '';
+  };
+
   let half = 0.18; // half a stop, as a share of the distance from one stop to the next
   let span = 1;
   const measure = () => {
+    fitCoda();
     const css = getComputedStyle(story);
     const travel = parseFloat(css.getPropertyValue('--travel')) || 62;
     const dwell = parseFloat(css.getPropertyValue('--dwell')) || 34;
     half = dwell / (travel + dwell) / 2;
-    span = Math.max(1, story.offsetHeight - innerHeight);
+    span = Math.max(1, story.offsetHeight - innerHeight - coda);
   };
 
   /** Where the scroll has reached, in pages (whole numbers are stops), and how far through the
@@ -232,7 +259,7 @@ function initStory(story: HTMLElement) {
   /* ── The corner path follows the page being read ── */
   let inView = false;
   const follow = (raw: number) => {
-    const nowInView = raw > -0.02 && raw < 1.02;
+    const nowInView = raw > -0.02 && raw < 1.02 + coda / span; // the coda is still the last page
     if (nowInView || inView !== nowInView) setPathState(nowInView ? [story.dataset.story!, panes[current]?.dataset.slug ?? ''] : null);
     inView = nowInView;
   };
