@@ -1,37 +1,59 @@
 /**
- * Focus that comes back to where the visitor was (a photograph closed, a sheet closed) returns
- * quietly to someone using a pointer: the keyboard's ring is for those finding their way with the
- * keyboard, and on a mouse it reads as a stray border. Whether a thing was opened with the
- * keyboard is decided when it opens; the ring returns as soon as the visitor presses a key.
+ * One cue at a time. Everything that takes focus shows it with its own designed cue, usually the
+ * one it gives the pointer, so a visitor using both the keys and a pointer could see two things
+ * lit at once: the one focused and the one pointed at. The page remembers which was used last
+ * (`data-keys` or `data-pointer` on <html>) and only that one's cues show: in CSS, hover cues are
+ * written `:hover:where(:not([data-keys] *))` and focus cues
+ * `:focus-visible:where(:not([data-pointer] *))`. Moving the pointer quiets the focus cue (focus
+ * stays where it was, for the next Tab); a key quiets the hover cue. Without JavaScript neither
+ * is set, and both show. Escape is not taken as a change of hands, so a photograph or sheet
+ * opened with a click and closed with Escape comes back quietly.
  */
 
-let keyboard = false;
-let watching = false;
+type Input = '' | 'keys' | 'pointer';
+let input: Input = '';
+let started = false;
 
-/** Whether the visitor's last act was on the keyboard (rather than a mouse, finger or pen). */
-export function usingKeyboard() {
-  if (!watching) {
-    watching = true;
-    addEventListener(
-      'keydown',
-      (event) => {
-        if (!event.metaKey && !event.ctrlKey && !event.altKey) keyboard = true;
-      },
-      true,
-    );
-    addEventListener('pointerdown', () => (keyboard = false), true);
-  }
-  return keyboard;
+const set = (next: Input) => {
+  if (next === input) return;
+  input = next;
+  const root = document.documentElement;
+  root.toggleAttribute('data-keys', next === 'keys');
+  root.toggleAttribute('data-pointer', next === 'pointer');
+};
+
+const quietKeys = new Set(['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock']);
+
+export function initInput() {
+  if (started) return;
+  started = true;
+  addEventListener(
+    'keydown',
+    (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || quietKeys.has(event.key)) return;
+      set('keys');
+    },
+    true,
+  );
+  addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') set('pointer');
+    },
+    { capture: true, passive: true },
+  );
+  addEventListener('pointerdown', () => set('pointer'), { capture: true, passive: true });
 }
 
-/** Give focus back to `el`; without its ring unless what closed was opened with the keyboard. */
+/** Whether the visitor's last move was with the keys (rather than a mouse, finger or pen). */
+export function usingKeyboard() {
+  initInput();
+  return input === 'keys';
+}
+
+/** Give focus back to `el`, quietly unless what closed was opened with the keys. */
 export function returnFocus(el: HTMLElement | null | undefined, openedWithKeyboard: boolean) {
   if (!el) return;
-  if (!openedWithKeyboard) {
-    el.setAttribute('data-quiet-focus', '');
-    const speak = () => el.removeAttribute('data-quiet-focus');
-    el.addEventListener('blur', speak, { once: true });
-    el.addEventListener('keydown', speak, { once: true });
-  }
+  if (!openedWithKeyboard) set('pointer');
   el.focus({ preventScroll: true });
 }
