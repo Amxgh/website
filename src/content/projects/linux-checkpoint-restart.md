@@ -19,20 +19,32 @@ metrics:
   - { value: "336", label: "lines of C" }
 deeper:
   - title: The life of a checkpoint
-    steps:
-      - "A launcher starts the target with the checkpoint library preloaded; the library prints the PID."
-      - "Later, kill -12 <PID> delivers SIGUSR2 to the running program."
-      - The handler saves the registers and FS base, then writes each readable memory segment to the image.
-      - The restarter reads the image, maps every segment back to its original address and jumps back in with setcontext.
+    diagram:
+      kind: flow
+      lanes: [The program, Another shell]
+      rows:
+        - [{ text: "Starts with the library preloaded", note: "`LD_PRELOAD` · prints its PID" }]
+        - [{ text: "A handler is installed before main", note: "for `SIGUSR2`" }]
+        - [{ text: "Runs as usual, unmodified" }]
+        - - { text: "Saves the registers and FS base", note: "`getcontext` · `arch_prctl`" }
+          - { text: "`kill -12 <PID>`", note: "sends `SIGUSR2`", tone: accent, send: left, end: true }
+        - [{ text: "Writes every readable segment", note: "listed in `/proc/self/maps`" }]
+        - span: { text: "The checkpoint image", tone: file }
+        - phase: "Later, in a new process"
+        - [{ text: "The restarter maps each segment back", note: "to its address · `MAP_FIXED`" }]
+        - [{ text: "Jumps back in", note: "`setcontext` · it carries on" }]
+    caption: "The signal comes from outside, while the program runs; the program never knows it was saved."
   - title: The checkpoint image
-    intro: One file, read back in a single pass.
-    rows:
-      - term: Context
-        text: "A fixed 968-byte register record (ucontext_t), written first."
-      - term: Segments
-        text: "Each readable mapping: a small text header describing it, then its bytes."
-      - term: Left out
-        text: "Guard pages and the kernel-provided [vdso], [vvar] and [vsyscall] mappings."
+    diagram:
+      kind: stack
+      axis: written in this order
+      blocks:
+        - { name: Context, size: "968 bytes", note: "the registers, as a ucontext_t" }
+        - { name: Segment, slots: ["a short text header", "its bytes"], repeat: "one for every readable mapping" }
+      omitted:
+        label: Left out
+        items: ["guard pages", "[vdso]", "[vvar]", "[vsyscall]"]
+    caption: "One file, read back in a single pass."
 note: "Course project; the source is not public."
 order: 1
 ---
