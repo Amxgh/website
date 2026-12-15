@@ -220,7 +220,7 @@ const [firstWord, ...surnameWords] = words.map(word);
     transition: color var(--dur-1) ease-out;
   }
 
-  .out:hover {
+  .out:is(:hover, :focus-visible) {
     color: var(--fg-1);
   }
 
