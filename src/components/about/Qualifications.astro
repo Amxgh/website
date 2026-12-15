@@ -13,7 +13,8 @@ interface Props {
 }
 
 const { entry, coursework: cw } = Astro.props;
-const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).reduce((n, g) => n + g.courses.length, 0);
+// The courses worth a visitor's time: a folded group (the university core) is not counted.
+const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).reduce((n, g) => n + (g.folded ? 0 : g.courses.length), 0);
 ---
 
 <section class="quals" aria-labelledby={`${entry}-coursework`}>
