@@ -36,9 +36,9 @@ test.describe('accessibility (axe)', () => {
     });
   }
 
-  test('no violations with a coursework sheet open, a course and its grade showing', async ({ page }) => {
+  test('no violations with a list of courses laid out, a course and its grade showing', async ({ page }) => {
     await page.goto('/about/#uta-computer-science');
-    const os = page.locator('[data-cw-sheet="uta-computer-science"] details.course[data-course="operating-systems"]');
+    const os = page.locator('[data-about] [data-q-panel="uta-computer-science"] details.course[data-course="operating-systems"]');
     await os.locator('> summary').click();
     await os.locator('details.grade > summary').click();
     await expect(os.locator('[data-grade-value]')).toBeVisible();
@@ -48,6 +48,12 @@ test.describe('accessibility (axe)', () => {
   test('no violations with a track of the chronology open', async ({ page }) => {
     await page.goto('/about/?track=study');
     await expect(page.locator('[data-lens-page="study"]')).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test('no violations with a list of courses laid out in the lens', async ({ page }) => {
+    await page.goto('/about/?track=study#uta-physics');
+    await expect(page.locator('[data-chrono-lens] [data-q-panel="uta-physics"]')).toBeVisible();
     expect(await scan(page)).toEqual([]);
   });
 
@@ -84,6 +90,8 @@ test.describe('accessibility (axe)', () => {
   // (in itself or what it holds) when focused, and none may draw an outline.
   for (const path of ['/', '/projects/', '/research/', '/photos/', '/about/', '/projects/#linux-checkpoint-restart', '/about/#uta-computer-science', '/about/?track=study']) {
     test(`focus on ${path} is shown by a designed cue, never a ring`, async ({ page }) => {
+      // Twelve stops, each compared focused and at rest after letting it settle: slow by design.
+      test.slow();
       await page.goto(path);
       await page.mouse.move(2, 2);
       await page.waitForTimeout(2600); // arrivals settle
