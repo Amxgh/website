@@ -79,7 +79,7 @@ const segment = room && room !== 'home' ? room : null;
     transition: color var(--dur-1) ease-out;
   }
 
-  .home:is(:hover, :focus-visible) {
+  .home:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     color: var(--ink);
   }
 
