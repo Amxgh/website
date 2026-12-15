@@ -5,8 +5,8 @@
  *
  * Three levels, each reached by choice: the sheet lists the courses in the catalog's groups;
  * a course opens to its description from the university catalog; inside it, "Grade" develops
- * the grade. A course counted by several qualifications says so ("Also Mathematics"). Course
- * codes never appear. Without JavaScript a sheet opens through :target and every course is a
+ * the grade. A course counted by several qualifications says so ("Also · Mathematics"). The
+ * university core waits in a closed fold at the end. Course codes never appear. Without JavaScript a sheet opens through :target and every course is a
  * plain disclosure. Behaviour: scripts/coursework.ts. The sheet is the Projects sheet's
  * cousin: the same surface, scrim, close hint and motion.
  */
@@ -22,10 +22,11 @@ const { items } = Astro.props;
 const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
   cw.qualifications.map((q) => {
     const groups = coursesOf(cw, q);
-    const total = groups.reduce((n, g) => n + g.courses.length, 0);
+    const total = groups.reduce((n, g) => n + (g.folded ? 0 : g.courses.length), 0);
+    const folded = groups.filter((g) => g.folded).map((g) => (g.name ? `the ${g.name.toLowerCase()}` : 'the rest'));
     // A list of several groups is set in two columns of whole groups, split where they come
-    // out most even (a course with an "Also" line is a little taller).
-    const weight = (g: (typeof groups)[number]) => g.courses.reduce((w, c) => w + (c.also.length ? 1.55 : 1), 0) + 1.5;
+    // out most even (a course with an "Also" line is a little taller; a fold is one row).
+    const weight = (g: (typeof groups)[number]) => (g.folded ? 1.5 : g.courses.reduce((w, c) => w + (c.also.length ? 1.55 : 1), 0) + 1.5);
     const all = groups.reduce((w, g) => w + weight(g), 0);
     let split = groups.length;
     if (groups.length > 1) {
@@ -40,7 +41,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
       });
     }
     const columns = [groups.slice(0, split), groups.slice(split)].filter((c) => c.length > 0);
-    return { id: `${entry}-${q.id}`, path: `${entry}/${q.id}`, cw, q, years, total, columns };
+    return { id: `${entry}-${q.id}`, path: `${entry}/${q.id}`, cw, q, years, total, folded, columns };
   }),
 );
 ---
@@ -79,20 +80,16 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
                 <span data-cw-title>{s.q.name}</span> <em>{s.q.kind}</em>
               </h2>
               <p class="sheet-summary">
-                {s.total} courses. Each opens to its description in the university’s catalog, and then to its grade.
+                {s.total} courses{s.folded.length > 0 && `, with ${s.folded.join(' and ')} folded away at the end`}. Each opens to its description in the university’s catalog, and then
+                to its grade.
               </p>
             </div>
 
             <div class:list={['columns', s.columns.length > 1 && 'two']}>
               {s.columns.map((column) => (
                 <div class="column">
-                  {column.map((g) => (
-                    <section class="group" aria-label={g.name ?? s.q.name}>
-                      {g.name && (
-                        <h3 class="label group-name">
-                          {g.name} · {g.courses.length}
-                        </h3>
-                      )}
+                  {column.map((g) => {
+                    const list = (
                       <ul role="list" class="courses">
                         {g.courses.map((c) => (
                           <li>
@@ -120,7 +117,9 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
                                   </summary>
                                   <p class="g-value" data-grade-value>
                                     {c.transfer ? (
-                                      <span class="label g-meta">Transfer credit</span>
+                                      <span class="label g-meta">
+                                        Transfer credit{c.term && ` · ${c.term}`}
+                                      </span>
                                     ) : (
                                       <>
                                         <span class="display g-letter">{c.grade}</span>
@@ -137,8 +136,30 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
                           </li>
                         ))}
                       </ul>
-                    </section>
-                  ))}
+                    );
+                    return g.folded ? (
+                      <details class="group fold" data-fold>
+                        <summary>
+                          <span class="label">
+                            {g.name} · {g.courses.length}
+                          </span>
+                          <span class="c-icon" aria-hidden="true">
+                            <Icon name="chevron-down" size="1em" />
+                          </span>
+                        </summary>
+                        {list}
+                      </details>
+                    ) : (
+                      <section class="group" aria-label={g.name ?? s.q.name}>
+                        {g.name && (
+                          <h3 class="label group-name">
+                            {g.name} · {g.courses.length}
+                          </h3>
+                        )}
+                        {list}
+                      </section>
+                    );
+                  })}
                 </div>
               ))}
             </div>
@@ -318,8 +339,61 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     border-top: 1px solid var(--line);
   }
 
+  /* The university core: kept, but folded away at the end, a single row until asked for. */
+  .fold {
+    interpolate-size: allow-keywords;
+  }
+
+  .fold > summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-3);
+    padding: 0.6rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold > summary:hover {
+    background: var(--surface-2);
+  }
+
+  .fold > summary:hover .label,
+  .fold[open] > summary .label {
+    color: var(--fg-2);
+  }
+
+  .fold[open] > summary .c-icon {
+    transform: rotate(180deg);
+  }
+
+  .fold::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 520ms var(--ease-out),
+      content-visibility 520ms allow-discrete;
+  }
+
+  .fold[open]::details-content {
+    block-size: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fold::details-content {
+      transition: none;
+    }
+  }
+
   /* Without a group heading, the rule above the columns is the list's own first rule. */
-  .group:not(:has(.group-name)) .courses {
+  .group:not(.fold, :has(.group-name)) .courses {
     border-top: 0;
     margin-top: calc(-1 * var(--s-5));
   }
