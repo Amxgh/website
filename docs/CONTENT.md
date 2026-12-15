@@ -8,7 +8,7 @@ the words, add a project or publish photographs.
 | Name, location, email, profiles | `src/site.config.ts` | Corners, island, Home, About, metadata |
 | The greeting and the room hints | `src/content/pages/home.md` | Home |
 | Statement, narrative, "Drawn to" | `src/content/pages/about.md` | About |
-| Study, work, research and community | `src/content/timeline.yaml` | About → chronology |
+| Study, research and work | `src/content/timeline.yaml` | About → chronology |
 | Coursework (courses, descriptions, grades) | `src/content/coursework/<entry>.yaml` | About → an entry's qualifications → sheets |
 | Projects | `src/content/projects/<id>.md` | Projects (index, loupe, sheet) |
 | Project areas | `src/lib/taxonomy.ts` | Projects → headings |
@@ -102,7 +102,7 @@ Keep Home short. It is a greeting; everything else has a room.
 
 ```yaml
 - id: northeastern               # unique
-  track: study                   # study | work | research | community
+  track: study                   # study | work | research (professional and educational only)
   title: MS Computer Science
   org: Northeastern University   # shown on the span
   place: Boston, MA              # optional
@@ -118,7 +118,12 @@ Keep Home short. It is a greeting; everything else has a room.
 
 The axis spans whole years around the entries. "now" follows the visitor's clock. The part of
 a span after today (a degree that ends in the future) is drawn fainter, and an ongoing span
-fades towards "now". The entry selected first is the ongoing research entry.
+fades towards "now". The entry selected first is an ongoing research entry if there is one,
+otherwise the most recent.
+
+The chronology stays professional and educational: study, research and work, nothing else.
+Honours belong in their degree's `details` (the Dean's List, an honor society), each in one
+plain sentence; never a GPA or Latin honours.
 
 ### Coursework (`src/content/coursework/<entry>.yaml`)
 
@@ -148,6 +153,9 @@ courses:
     grade: A                          # A | B | C | D | P
     honors: true                      # optional: taken for Honors credit
     transfer: true                    # optional: transferred in (no grade; the term it came in)
+    status: in-progress               # optional: completed (default) | in-progress | enrolled
+                                      #   (no grade until finished; its point is half drawn
+                                      #   or an empty ring, and it reads "In progress · Fall 2026")
     description: >-
       Design and analysis of algorithms with an emphasis on data structures. …
 ```
@@ -164,7 +172,7 @@ Rules (the build enforces the first and the last):
   requirement it satisfies, and a topics course's examples of other topics. A course code in
   the text becomes that course's name. Never paraphrase or add.
 - **A course counted by several qualifications is defined once** and named in each
-  qualification's groups. Each listing then says "Also · …" with the others.
+  qualification's groups. It appears in each, without a note.
 - **Grades come from the transcript only.** The transcript itself (with its student number,
   date of birth and Social Security number) never enters this repository. A transferred course
   shows "Transfer credit" and its term, never the other school's grade. Leave out courses that
@@ -262,6 +270,10 @@ in `src/lib/taxonomy.ts`; add a key there to create one, and it gets its own foc
 title: Defect-aware decision support for …
 summary: The lede at the top of the room (max 320 characters).
 status: under-review             # ongoing | under-review (finished; its paper is under review) | completed
+paper:                           # optional: the paper, once there is one
+  kind: Brief paper              #   status reads "Brief paper under review · ASME MSEC"
+  venue: ASME Manufacturing Science and Engineering Conference (MSEC)   # in full, in the chapter
+  short: ASME MSEC
 start: 2025-01                   # YYYY-MM
 end: 2026-05                     # optional
 role: Undergraduate researcher, LLM systems and NLP
