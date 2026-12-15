@@ -7,6 +7,7 @@ group: tools
 start: 2024
 end: present
 kind: personal
+role: My idea and my design, built by directing Claude Code, with some of the prompts drafted in ChatGPT.
 team: Individual project.
 stack: [Astro, TypeScript, CSS]
 highlights:
