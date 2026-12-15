@@ -22,7 +22,7 @@ metrics:
   - { value: "1,600+", label: "commits by me" }
 deeper:
   - title: Data model
-    intro: "One SQLite database, accessed asynchronously; each table has a small helper module. Select a table to see what it keys on."
+    intro: "One SQLite database, accessed asynchronously; each table has a small helper module."
     tables:
       - name: users
         holds: Minecraft identities.
