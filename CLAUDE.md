@@ -17,6 +17,10 @@ Minimal presentation is intended; minimal craftsmanship is not.
 
 ## Rules
 
+- **Every room keeps its centrepiece**, one deliberately over-engineered thing (Home: the island
+  on a minimal page; Projects: the sheets and their drawings; Research: the scroll story;
+  Photos: the camera; About: the chronology's lens). Never simplify one away. See
+  `docs/DESIGN.md` §5.
 - **Exactly five rooms**: `/`, `/projects/`, `/research/`, `/photos/`, `/about/` (plus the 404
   page). New content becomes a section or a state of a room (a fragment address such as
   `/projects/#id`), never a new page.
