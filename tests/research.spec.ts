@@ -33,8 +33,8 @@ test.describe('research', () => {
     await page.goto('/research/');
     const threads = page.locator('a.thread');
     expect(await threads.count()).toBeGreaterThanOrEqual(1);
-    // The WAAM thread finished in May 2026; its paper is under review.
-    await expect(threads.first()).toContainText('Publication under review');
+    // The WAAM thread finished in May 2026; its brief paper is under review at ASME MSEC.
+    await expect(threads.first()).toContainText('Brief paper under review · ASME MSEC');
     await expect(threads.first()).toContainText('May 2026');
     for (const thread of await threads.all()) {
       const href = (await thread.getAttribute('href'))!;
