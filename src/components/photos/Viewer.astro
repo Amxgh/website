@@ -210,7 +210,7 @@ import CopyButton from '~/components/CopyButton.astro';
       background-color var(--dur-2) var(--ease-out);
   }
 
-  .nav:not(:disabled):is(:hover, :focus-visible) {
+  .nav:not(:disabled):is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     color: var(--fg-1);
     background: var(--surface-2);
   }
@@ -242,7 +242,7 @@ import CopyButton from '~/components/CopyButton.astro';
       background-color var(--dur-2) var(--ease-out);
   }
 
-  .buttons :global(.action:is(:hover, :focus-visible)) {
+  .buttons :global(.action:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *)))) {
     color: var(--fg-1);
     background: var(--surface-2);
   }
