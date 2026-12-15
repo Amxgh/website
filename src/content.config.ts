@@ -228,6 +228,70 @@ const timeline = defineCollection({
     .strict(),
 });
 
+/** A course code ("CSE 3318") anywhere in a name or a description. Codes stay off the site. */
+const courseCode = /\b[A-Z]{2,5}\s?\d{4}\b/;
+const slug = z.string().regex(/^[a-z0-9-]+$/, 'Use lowercase words joined by hyphens');
+
+/** Coursework behind a chronology entry: one file per entry, named after the entry's id
+    (coursework/uta.yaml belongs to "uta"). Each qualification lists its courses in groups; a
+    course counted by several qualifications is defined once and named in each of them. */
+const coursework = defineCollection({
+  loader: glob({ pattern: '[!_]*.yaml', base: './src/content/coursework' }),
+  schema: z
+    .object({
+      school: z.string(),
+      /** Where the descriptions come from. */
+      catalog: z.object({ name: z.string(), url: z.url() }).strict(),
+      qualifications: z
+        .array(
+          z
+            .object({
+              id: slug,
+              /** "Honors Bachelor of Science", "Second major", "Minor"... */
+              kind: z.string(),
+              name: z.string(),
+              /** The catalog's page of requirements for it. */
+              requirements: z.url(),
+              /** Groups as the catalog arranges the requirements; a short list needs no name. */
+              groups: z.array(z.object({ name: z.string().optional(), courses: z.array(slug).min(1) }).strict()).min(1),
+            })
+            .strict(),
+        )
+        .min(1),
+      courses: z
+        .array(
+          z
+            .object({
+              id: slug,
+              /** The catalog's title, written out in full. */
+              name: z.string().refine((s) => !courseCode.test(s), 'Course codes stay off the site: name the course in full'),
+              term: z
+                .string()
+                .regex(/^(Spring|Summer|Fall) \d{4}$/, 'Use terms like "Fall 2023"')
+                .optional(),
+              grade: z.enum(['A', 'B', 'C', 'D', 'P']).optional(),
+              /** Credit brought in from another school: no grade here. */
+              transfer: z.boolean().default(false),
+              /** Taken for Honors credit (the transcript notes it). */
+              honors: z.boolean().default(false),
+              /** The catalog's description (see docs/CONTENT.md for what is cut). */
+              description: z.string().refine((s) => !courseCode.test(s), 'Course codes stay off the site: write the course name instead'),
+            })
+            .strict()
+            .refine((c) => (c.transfer ? !c.grade : !!(c.term && c.grade)), 'A course taken here has a term and a grade; a transferred one has no grade'),
+        )
+        .min(1),
+    })
+    .strict()
+    .superRefine((d, ctx) => {
+      const ids = new Set(d.courses.map((c) => c.id));
+      if (ids.size !== d.courses.length) ctx.addIssue({ code: 'custom', message: 'A course is defined twice' });
+      const used = new Set(d.qualifications.flatMap((q) => q.groups.flatMap((g) => g.courses)));
+      for (const id of used) if (!ids.has(id)) ctx.addIssue({ code: 'custom', message: `No course "${id}" is defined` });
+      for (const id of ids) if (!used.has(id)) ctx.addIssue({ code: 'custom', message: `Course "${id}" belongs to no qualification` });
+    }),
+});
+
 /** Copy for the home and about pages. */
 const pages = defineCollection({
   loader: entries('./src/content/pages'),
@@ -287,4 +351,4 @@ const photoFixtures = defineCollection({
   schema: photoSchema,
 });
 
-export const collections = { projects, research, publications, timeline, pages, photos, photoFixtures };
+export const collections = { projects, research, publications, timeline, coursework, pages, photos, photoFixtures };
