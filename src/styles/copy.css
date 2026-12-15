@@ -15,7 +15,7 @@ html:not(.js) .copy {
   transition: color var(--dur-1) ease-out;
 }
 
-.copy:is(:hover, :focus-visible) {
+.copy:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
   color: var(--fg-1);
 }
 
@@ -143,8 +143,8 @@ html:not(.js) .copy {
     pointer-events: none;
   }
 
-  .copy-roll:hover::after,
-  .copy-roll:focus-visible::after {
+  .copy-roll:hover:where(:not([data-keys] *))::after,
+  .copy-roll:focus-visible:where(:not([data-pointer] *))::after {
     opacity: 1;
     transform: translate(0, -50%);
   }
