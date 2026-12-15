@@ -18,18 +18,15 @@ metrics:
   - { value: "3", label: "tree depth" }
 deeper:
   - title: What the tree looks at
-    diagram:
-      kind: flow
-      across: true
-      rows:
-        - in:
-            - { text: "Form", note: "win %, run differential" }
-            - { text: "Availability", note: "injuries, rest" }
-            - { text: "Pitching", note: "who is pitching" }
-            - { text: "Conditions", note: "weather, temperature" }
-        - [{ text: "Gaps filled, categories one-hot encoded" }]
-        - [{ text: "A tree three levels deep", note: "small enough to read", tone: accent }]
-        - [{ text: "Who wins", note: "78.5% on validation" }]
+    rows:
+      - term: Form
+        text: Win percentages and run differentials.
+      - term: Availability
+        text: Injury reports and days of rest.
+      - term: Pitching
+        text: Who is pitching.
+      - term: Conditions
+        text: Weather and temperature.
 links:
   source: https://github.com/Amxgh/DecisionTree-Sports-Predictor
 order: 5
