@@ -13,7 +13,7 @@ import Base from '~/layouts/Base.astro';
 import Icon from '~/components/Icon.astro';
 import WaamStory from '~/components/research/WaamStory.astro';
 import { getProjects, getResearch } from '~/lib/content';
-import { formatMonth, formatYears, pad2 } from '~/lib/format';
+import { formatMonth, pad2 } from '~/lib/format';
 import { publicationStatus } from '~/lib/taxonomy';
 
 const [{ entries, publications }, projects] = await Promise.all([getResearch(), getProjects()]);
@@ -242,7 +242,7 @@ const readout = entries.length ? [`${entries.length} thread${entries.length === 
       transform var(--dur-3) var(--ease-spring);
   }
 
-  .thread:hover .go {
+  .thread:is(:hover, :focus-visible) .go {
     color: var(--ink);
     transform: translateX(calc(4px * var(--motion)));
   }
