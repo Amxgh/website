@@ -18,19 +18,31 @@ metrics:
   - { value: "298", label: "lines of C" }
   - { value: "4", label: "operators" }
 deeper:
+  - title: One line, from prompt to prompt
+    diagram:
+      kind: flow
+      lanes: [The shell, The child]
+      rows:
+        - [{ text: "Reads and parses a line" }]
+        - - { text: "`fork`", tone: accent, send: right }
+          - { text: "A copy of the shell" }
+        - [null, { text: "Sets up the redirection", note: "`open` · `dup2`" }]
+        - - { text: "Waits for it", note: "`waitpid`, unless &" }
+          - { text: "Becomes the command", note: "`execvp`", end: true }
+        - [{ text: "Prompts again", again: "next line" }]
+    caption: "Redirection happens in the child, so the shell's own descriptors are never touched."
   - title: The operators
-    intro: The last operator on a line decides how it runs.
     rows:
       - term: "<"
-        text: "Input from a file: opened read-only and placed on standard input."
+        text: "Read input from a file."
       - term: ">"
-        text: "Output to a file: created or truncated, then placed on standard output."
-      - term: "&"
-        text: "Background: the shell does not wait, and the next prompt appears at once."
+        text: "Write output to a file."
       - term: "|"
-        text: "A pipe: the first command’s output becomes the second command’s input."
+        text: "Feed one command into the next."
+      - term: "&"
+        text: "Run in the background; the prompt comes straight back."
       - term: Ctrl-C
-        text: "Interrupts the running command; the shell itself carries on."
+        text: "Stops the command, not the shell."
 note: "Course project; the source is not public."
 order: 2
 ---

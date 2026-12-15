@@ -26,6 +26,16 @@ test.describe('accessibility (axe)', () => {
     expect(await scan(page)).toEqual([]);
   });
 
+  // One of each kind of drawing: lanes and a stack, a tree, pictograms, a flow and frames.
+  for (const id of ['linux-checkpoint-restart', 'red-blue-nim', 'image-transformations', 'riscv-collatz']) {
+    test(`no violations with the drawings of ${id} open`, async ({ page }) => {
+      await page.goto(`/projects/#${id}`);
+      await expect(page.locator(`#${id}`)).toBeVisible();
+      for (const d of await page.locator(`#${id} details.more`).all()) await d.locator('> summary').click();
+      expect(await scan(page)).toEqual([]);
+    });
+  }
+
   test('no violations with an area in focus', async ({ page }) => {
     await page.goto('/projects/?area=learning');
     await expect(page.locator('[data-area-view="learning"]')).toBeVisible();

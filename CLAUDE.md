@@ -37,6 +37,9 @@ Minimal presentation is intended; minimal craftsmanship is not.
 - **Preserve normal web behaviour**: real URLs, Back and Forward, modified clicks, links to
   other sites opening in a new tab (rooms stay in the tab), no scroll-jacking, and every room
   usable without JavaScript.
+- **Links keep their address quiet under the mouse** (`scripts/quiet-links.ts`), so the browser
+  shows no address bubble. Read a link's address with `hrefOf()`, never `link.href`, and never
+  select or style links by `[href]` for hover states.
 - **Research is confidential beyond a high-level overview.** Never add model names, methods,
   datasets or results to the research story.
 - **Credits stay in the code and docs, never on the site's pages.** Keep the MIT notices in

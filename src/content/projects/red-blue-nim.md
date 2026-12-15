@@ -17,11 +17,12 @@ highlights:
   - Positions are cached so repeated states are not searched twice.
 deeper:
   - title: How it decides
-    steps:
-      - List the legal moves and order them, most promising first.
-      - Search the game tree with minimax, pruning branches that cannot matter.
-      - At the depth limit, score positions with the heuristic.
-      - Play the move with the best guaranteed outcome.
+    diagram:
+      kind: minimax
+      levels: ["its move · max", "your reply · min", "depth limit · heuristic"]
+      pruned: pruned
+      chosen: best guaranteed
+    caption: "Moves are tried most promising first, so more branches can be cut, and positions already seen come from a cache."
 links:
   source: https://github.com/Amxgh/red-blue-nim-ai
 order: 2

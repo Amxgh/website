@@ -1,18 +1,43 @@
 /**
  * Scroll stories on the Research page ([data-story]). A story is a tall section whose frame
- * stays put while you scroll through it; the scroll position chooses the page shown.
- * - Pages turn at the halfway point between them, with a direction: read pages lift away,
- *   the next rises in.
- * - The pipeline bar fills continuously with the scroll and lights each stage as it is passed;
- *   its stages are buttons that scroll to their page.
- * - Focus moving into a page (keyboard) scrolls to that page.
- * - The path in the corner follows: ~/research/<thread>/<page>.
- * Nothing runs while the page is still; scroll events are coalesced to one update per frame.
+ * stays put while you scroll through it, and the scroll tells the story.
+ *
+ * The scroll is laid out as stops and journeys (the story's --dwell and --travel):
+ * - Every page has a stop. There everything holds, fully shown: the words sharp, the drawing
+ *   complete and the bar on the page's dot, for a few turns of the wheel.
+ * - Between two stops, a journey moves the bar, the drawing and the words with the scroll, all
+ *   together. The page just read lifts away; the next page's drawing draws itself as far as you
+ *   have scrolled while its words develop; the bar travels to the next dot. They arrive
+ *   together: the words are fully legible exactly when the bar reaches the dot.
+ * - A journey leaves quickly, slows in the middle and arrives quickly, and a spring follows the
+ *   scroll, so the bar snaps off one dot and onto the next. Reaching a dot is marked once: a ring
+ *   closes on it, like a focus point locking on.
+ * - The stages on the bar are buttons that scroll to their stop; focus moving into a page
+ *   (keyboard) scrolls to its stop; the path in the corner follows: ~/research/<thread>/<page>.
+ * - Reduced motion: no spring, no lift or blur, the drawings shown whole, no ring.
+ *
+ * The scroll itself is never moved, except by those buttons. Nothing runs while the page is
+ * still: scrolling starts a frame loop that stops as soon as the spring has settled.
  */
+import { Spring } from './glass';
+import { SPRING } from './motion';
 import { setPathState } from './path';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const smooth = (a: number, b: number, x: number) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/** How far through a journey the story is, for how far through it the scroll is: quick off
+    the dot, unhurried in the middle, quick onto the next. */
+const PULL = 0.3;
+const journey = (t: number) => t + (PULL / (2 * Math.PI)) * Math.sin(2 * Math.PI * t);
+
+/** The words lift away by this much as they leave and rise by it as they come (px), blurring. */
+const LIFT = 40;
+const BLUR = 8;
 
 export function initStories() {
   for (const story of document.querySelectorAll<HTMLElement>('[data-story]')) initStory(story);
@@ -22,57 +47,199 @@ function initStory(story: HTMLElement) {
   const panes = [...story.querySelectorAll<HTMLElement>('[data-step]')];
   const nodes = [...story.querySelectorAll<HTMLButtonElement>('[data-goto]')];
   const fill = story.querySelector<HTMLElement>('[data-rail-fill]');
-  const steps = panes.length;
-  const stages = nodes.length;
-  if (steps === 0) return;
+  const pages = panes.length;
+  if (pages === 0) return;
+  const pageOf = (node: HTMLElement) => Number(node.dataset.goto);
+  const first = nodes.length ? pageOf(nodes[0]!) : 0;
+  const last = nodes.length ? pageOf(nodes.at(-1)!) : 0;
+
+  // Each drawing finishes as its page arrives, however many beats (--k) its strokes have.
+  for (const pane of panes) {
+    let beats = 0;
+    for (const el of pane.querySelectorAll<SVGElement>('.art [style*="--k"]')) {
+      beats = Math.max(beats, parseFloat(el.style.getPropertyValue('--k')) || 0);
+    }
+    pane.style.setProperty('--kmax', String(beats));
+  }
+
+  let half = 0.18; // half a stop, as a share of the distance from one stop to the next
+  let span = 1;
+  const measure = () => {
+    const css = getComputedStyle(story);
+    const travel = parseFloat(css.getPropertyValue('--travel')) || 62;
+    const dwell = parseFloat(css.getPropertyValue('--dwell')) || 34;
+    half = dwell / (travel + dwell) / 2;
+    span = Math.max(1, story.offsetHeight - innerHeight);
+  };
+
+  /** Where the scroll has reached, in pages (whole numbers are stops), and how far through the
+      story it is (0 to 1, beyond while the story is off screen). */
+  const reading = () => {
+    const raw = -story.getBoundingClientRect().top / span;
+    if (pages === 1) return { goal: 0, raw };
+    const x = clamp(raw, 0, 1) * (pages - 1);
+    const k = Math.min(Math.floor(x), pages - 2);
+    const f = x - k;
+    const goal = f <= half ? k : f >= 1 - half ? k + 1 : k + journey((f - half) / (1 - 2 * half));
+    return { goal, raw };
+  };
+
+  /* ── Drawing the story at a position u (pages) ──
+     Arriving, a page's drawing appears at once and draws itself in step with the scroll, while
+     its words develop (rise, sharpen) to be fully legible on arrival. Leaving, both go quickly. */
+  const parts = panes.map((pane) => ({
+    pane,
+    words: pane.querySelector<HTMLElement>('.words'),
+    art: pane.querySelector<HTMLElement>('.art'),
+  }));
+  const written: string[] = [];
   let current = -1;
-  let inView = false;
-  let ticking = false;
-
-  const metrics = () => {
-    const top = story.getBoundingClientRect().top + scrollY;
-    return { top, span: Math.max(1, story.offsetHeight - innerHeight) };
-  };
-
-  const activate = (step: number) => {
-    current = step;
-    story.dataset.step = String(step);
-    panes.forEach((pane, i) => {
-      pane.toggleAttribute('data-active', i === step);
-      pane.toggleAttribute('data-before', i < step);
-    });
-    nodes.forEach((n, i) => n.toggleAttribute('data-current', i + 1 === step));
-  };
-
-  const update = () => {
-    ticking = false;
-    const { top, span } = metrics();
-    const raw = (scrollY - top) / span;
-    const p = clamp(raw, 0, 1) * (steps - 1);
-    const step = clamp(Math.round(p), 0, steps - 1);
-    fill?.style.setProperty('--fill', String(clamp((p - 1) / Math.max(1, stages - 1), 0, 1)));
-    nodes.forEach((n, i) => n.toggleAttribute('data-lit', p >= i + 0.5));
-    if (step !== current) activate(step);
-    // The corner path names the page only while the story holds the screen.
-    const nowInView = raw > -0.02 && raw < 1.02;
-    if (nowInView || inView !== nowInView) setPathState(nowInView ? [story.dataset.story!, panes[step]?.dataset.slug ?? ''] : null);
-    inView = nowInView;
-  };
-  const queue = () => {
-    if (!ticking) {
-      ticking = true;
-      requestAnimationFrame(update);
+  /* The dots change only on arrival: those up to the stop last reached are lit, and that one is
+     current. The line between them follows the scroll. */
+  let reached = Number.NaN;
+  const reach = (k: number) => {
+    reached = k;
+    for (const node of nodes) {
+      node.toggleAttribute('data-lit', pageOf(node) <= k);
+      node.toggleAttribute('data-current', pageOf(node) === k);
     }
   };
-  addEventListener('scroll', queue, { passive: true });
-  addEventListener('resize', queue, { passive: true });
-  update();
-
-  const goTo = (step: number) => {
-    const { top, span } = metrics();
-    scrollTo({ top: top + (step / Math.max(1, steps - 1)) * span, behavior: reduced() ? 'instant' : 'smooth' });
+  const render = (u: number) => {
+    const still = reduced();
+    parts.forEach(({ pane, words, art }, j) => {
+      const s = u - j; // below zero: still to come; above: already read
+      let shown = 0; // the words
+      let lift = s > 0 ? -1 : 1;
+      let seen = 0; // the drawing
+      let drawn = s > 0 ? 1 : 0;
+      if (s > -1 && s <= 0) {
+        const e = 1 + s; // how far the journey here has come
+        shown = smooth(0.3, 1, e);
+        lift = 1 - shown;
+        seen = smooth(0.12, 0.24, e);
+        drawn = clamp((e - 0.12) / 0.88, 0, 1);
+      } else if (s > 0 && s < 1) {
+        shown = 1 - smooth(0, 0.35, s);
+        lift = shown - 1;
+        seen = 1 - smooth(0, 0.18, s);
+        drawn = 1;
+      }
+      if (still) {
+        lift = 0;
+        drawn = seen > 0 ? 1 : 0;
+      }
+      const key = `${shown.toFixed(4)} ${lift.toFixed(4)} ${seen.toFixed(4)} ${drawn.toFixed(4)}`;
+      if (written[j] === key) return;
+      written[j] = key;
+      const blur = still ? 0 : (1 - shown) * BLUR;
+      if (words) {
+        words.style.opacity = shown.toFixed(4);
+        words.style.transform = lift ? `translateY(${(lift * LIFT).toFixed(2)}px)` : '';
+        words.style.filter = blur > 0.02 && shown > 0 ? `blur(${blur.toFixed(2)}px)` : '';
+      }
+      if (art) art.style.opacity = seen.toFixed(4);
+      pane.style.setProperty('--drawn', drawn.toFixed(4));
+    });
+    const dock = clamp(u - (first - 1), 0, 1);
+    story.style.setProperty('--dock', dock.toFixed(4));
+    story.toggleAttribute('data-docked', dock > 0.02);
+    fill?.style.setProperty('--fill', clamp((u - first) / Math.max(1, last - first), 0, 1).toFixed(4));
+    const near = Math.round(u);
+    if (near !== reached && Math.abs(u - near) < 0.004) reach(near);
+    const step = clamp(near, 0, pages - 1);
+    if (step !== current) {
+      current = step;
+      story.dataset.step = String(step);
+      panes.forEach((pane, i) => pane.toggleAttribute('data-active', i === step));
+    }
   };
-  for (const node of nodes) node.addEventListener('click', () => goTo(Number(node.dataset.goto)));
+
+  /* ── Reaching a stop ── */
+  let marked = Number.NaN; // the stop last marked; marked again only after leaving it
+  const mark = (k: number) => {
+    marked = k;
+    const node = nodes.find((n) => pageOf(n) === k);
+    if (!node || reduced()) return;
+    node.querySelector('.ring')?.animate(
+      [
+        { opacity: 0, transform: 'scale(2.6)' },
+        { opacity: 1, transform: 'scale(1)', offset: 0.45 },
+        { opacity: 0, transform: 'scale(1.06)' },
+      ],
+      { duration: 760, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+    node.querySelector('.marker')?.animate(
+      [
+        { scale: '1', easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+        { scale: '1.4', offset: 0.3, easing: SPRING },
+        { scale: '1' },
+      ],
+      { duration: 620 },
+    );
+  };
+
+  /* ── The corner path follows the page being read ── */
+  let inView = false;
+  const follow = (raw: number) => {
+    const nowInView = raw > -0.02 && raw < 1.02;
+    if (nowInView || inView !== nowInView) setPathState(nowInView ? [story.dataset.story!, panes[current]?.dataset.slug ?? ''] : null);
+    inView = nowInView;
+  };
+
+  /* ── The loop: runs while the spring is catching up with the scroll ── */
+  const spring = new Spring(0, 260, 27);
+  let loop = 0;
+  let then = 0;
+  const frame = (now: number) => {
+    const dt = then ? Math.min(0.05, (now - then) / 1000) : 1 / 60;
+    then = now;
+    const { goal, raw } = reading();
+    spring.target = goal;
+    if (reduced()) spring.snap(goal);
+    else spring.step(dt);
+    const done = Math.abs(spring.value - goal) < 5e-4 && Math.abs(spring.velocity) < 5e-3;
+    if (done) spring.snap(goal);
+    render(spring.value);
+    // A stop is marked when the bar gets there, not while it races past on a long scroll.
+    if (Number.isInteger(goal)) {
+      if (goal !== marked && Math.abs(spring.value - goal) < 0.015) mark(goal);
+    } else if (Math.abs(goal - marked) > 0.25) {
+      marked = Number.NaN;
+    }
+    follow(raw);
+    if (done) {
+      loop = 0;
+      then = 0;
+    } else loop = requestAnimationFrame(frame);
+  };
+  const wake = () => {
+    if (!loop) loop = requestAnimationFrame(frame);
+  };
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener(
+    'resize',
+    () => {
+      measure();
+      wake();
+    },
+    { passive: true },
+  );
+
+  // Arriving (or coming back) mid-story: drawn where the scroll is, with nothing to catch up.
+  measure();
+  const start = reading();
+  spring.snap(start.goal);
+  reach(Math.floor(start.goal));
+  render(start.goal);
+  if (Number.isInteger(start.goal)) marked = start.goal;
+  follow(start.raw);
+
+  /* ── Going to a page: its stop ── */
+  const goTo = (page: number) => {
+    const top = story.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: top + (page / Math.max(1, pages - 1)) * span, behavior: reduced() ? 'instant' : 'smooth' });
+  };
+  for (const node of nodes) node.addEventListener('click', () => goTo(pageOf(node)));
   story.addEventListener('focusin', (event) => {
     const pane = (event.target as Element).closest<HTMLElement>('[data-step]');
     if (pane && Number(pane.dataset.step) !== current) goTo(Number(pane.dataset.step));

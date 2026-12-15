@@ -1,0 +1,154 @@
+---
+/**
+ * A row of small pictograms, each with a few words: for operations that are easier to see than
+ * to read about (image processing: colour spaces, patches, crops, pyramids, jitter).
+ */
+import type { CollectionEntry } from 'astro:content';
+
+type Diagram = NonNullable<CollectionEntry<'projects'>['data']['deeper'][number]['diagram']>;
+
+interface Props {
+  diagram: Extract<Diagram, { kind: 'glyphs' }>;
+  label: string;
+}
+
+const { diagram, label } = Astro.props;
+---
+
+<ul class="glyphs" role="list" aria-label={label}>
+  {
+    diagram.items.map((item, i) => (
+      <li style={`--i: ${i}`}>
+        <svg viewBox="0 0 64 48" aria-hidden="true">
+          {item.glyph === 'hsv' && (
+            <>
+              {/* Three channels, and the colour wheel they become and come back from. */}
+              <rect x="4" y="10" width="20" height="8" rx="1.5" />
+              <rect x="4" y="20" width="20" height="8" rx="1.5" />
+              <rect x="4" y="30" width="20" height="8" rx="1.5" />
+              <path class="soft" d="M29 21h7M33 18l3 3-3 3M36 27h-7M32 24l-3 3 3 3" />
+              <circle cx="50" cy="24" r="10" />
+              <path class="accent" d="M50 24l7.1-7.1" />
+            </>
+          )}
+          {item.glyph === 'patches' && (
+            <>
+              {/* A grid, and windows into it that share its memory. */}
+              {[0, 1, 2, 3, 4].map((c) => [0, 1, 2, 3].map((r) => <rect class="cell" x={7 + c * 10} y={5 + r * 10} width="9" height="9" rx="1" />))}
+              <rect class="accent" x="6" y="4" width="21" height="21" rx="2" />
+              <rect class="dashed" x="16" y="14" width="21" height="21" rx="2" />
+            </>
+          )}
+          {item.glyph === 'crop' && (
+            <>
+              {/* The image, a crop inside it, and the crop resampled to a new size. */}
+              <rect x="4" y="8" width="36" height="32" rx="2" />
+              <rect class="accent" x="12" y="15" width="16" height="16" rx="1.5" />
+              <path class="soft" d="M31 23h7M35 20l3 3-3 3" />
+              <rect x="44" y="12" width="16" height="22" rx="1.5" />
+            </>
+          )}
+          {item.glyph === 'pyramid' && (
+            <>
+              {/* The same image at a series of scales. */}
+              <rect x="4" y="6" width="28" height="36" rx="2" />
+              <rect x="36" y="20" width="14" height="18" rx="1.5" />
+              <rect class="accent" x="53" y="29" width="7" height="9" rx="1" />
+            </>
+          )}
+          {item.glyph === 'jitter' && (
+            <>
+              {/* One image, its colours nudged at random for each copy. */}
+              <rect class="fill-1" x="6" y="12" width="26" height="26" rx="2" />
+              <rect class="fill-2" x="19" y="8" width="26" height="26" rx="2" />
+              <rect class="fill-3 accent" x="32" y="4" width="26" height="26" rx="2" />
+            </>
+          )}
+        </svg>
+        <p class="text">{item.text}</p>
+        {item.note && <p class="note">{item.note}</p>}
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .glyphs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: var(--s-5) var(--s-4);
+  }
+
+  li {
+    display: grid;
+    align-content: start;
+    gap: var(--s-1);
+  }
+
+  svg {
+    width: 4.5rem;
+    height: auto;
+    margin-bottom: var(--s-2);
+    overflow: visible;
+    fill: none;
+    stroke: var(--fg-3);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .soft {
+    stroke: var(--fg-4);
+  }
+
+  .cell {
+    stroke: var(--line-2);
+  }
+
+  /* The part each pictogram is about: brighter, not the accent (that is for state). */
+  .accent {
+    stroke: var(--ink);
+  }
+
+  .dashed {
+    stroke-dasharray: 2.5 2;
+  }
+
+  .fill-1 {
+    fill: color-mix(in srgb, var(--fg-3) 14%, transparent);
+  }
+
+  .fill-2 {
+    fill: color-mix(in srgb, var(--fg-3) 24%, transparent);
+  }
+
+  .fill-3 {
+    fill: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+
+  .text {
+    font-size: var(--text-sm);
+    color: var(--fg-1);
+  }
+
+  .note {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.more[open]) li {
+      animation: develop 620ms var(--ease-out) backwards;
+      animation-delay: calc(var(--i) * 90ms);
+    }
+  }
+
+  @keyframes develop {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      translate: 0 6px;
+    }
+  }
+</style>

@@ -19,19 +19,25 @@ metrics:
   - { value: "119", label: "deepest recursion" }
 deeper:
   - title: The recursion
-    steps:
-      - collatz(n) calls f(n, 1).
-      - f(1, x) returns x, the number of terms counted.
-      - "For even n it returns f(n ÷ 2, x + 1)."
-      - For odd n it returns f(3n + 1, x + 1).
+    diagram:
+      kind: flow
+      rows:
+        - [{ text: "`collatz(n)`" }]
+        - [{ text: "`f(n, 1)`", note: "x counts the terms" }]
+        - out:
+            - { text: "n = 1", note: "returns x", tone: accent }
+            - { text: "n even", note: "`f(n ÷ 2, x + 1)`", again: "f again" }
+            - { text: "n odd", note: "`f(3n + 1, x + 1)`", again: "f again" }
+    caption: "At 1, x is the length of the sequence. For n up to 99 the calls reach 119 deep."
   - title: Stack frames
-    rows:
-      - term: main
-        text: "16 bytes: the return address and three saved registers (the loop index, the bound and the result)."
-      - term: collatz
-        text: "12 bytes: the return address and two saved registers."
-      - term: f
-        text: "12 bytes: the return address, n and x; every path leaves through one shared epilogue."
+    diagram:
+      kind: stack
+      axis: the stack grows down
+      blocks:
+        - { name: main, size: "16 bytes", slots: ["return address", "loop index", "bound", "result"] }
+        - { name: collatz, size: "12 bytes", slots: ["return address", "saved register", "saved register"] }
+        - { name: f, size: "12 bytes", slots: ["return address", "n", "x"], repeat: "another f for every call" }
+    caption: "Every path out of f leaves through one shared epilogue."
 note: "Course project; the source is not public."
 order: 3
 ---

@@ -19,12 +19,16 @@ metrics:
   - { value: "9", label: "output artifacts" }
 deeper:
   - title: The pipeline
-    steps:
-      - "Parse: read the job description into structured requirements."
-      - "Rank: score the candidate’s real evidence against them."
-      - "Write: rewrite the strongest bullets, each tied to its source."
-      - "Validate: find and repair anything the sources do not support."
-      - "Render: produce the résumé in four formats, including a one-page PDF."
+    diagram:
+      kind: flow
+      across: true
+      rows:
+        - [{ text: "Parse the job description" }]
+        - [{ text: "Rank the real evidence", note: "skills · technologies · recency · results" }]
+        - [{ text: "Rewrite the strongest bullets", note: "each tied to its source" }]
+        - [{ text: "Check every claim", note: "repairs what the sources don't support", tone: accent }]
+        - out: ["JSON", "Markdown", "LaTeX", "One-page PDF"]
+    caption: "A deterministic pipeline with an optional language model in the middle."
 note: The repository is private.
 order: 2
 ---

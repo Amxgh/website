@@ -1,0 +1,208 @@
+---
+/**
+ * A game tree searched with minimax and alpha–beta pruning: three levels (named beside the
+ * tree), moves tried best first, one branch cut off, and the move chosen traced in the accent.
+ * A schematic of how the search works, not a record of a particular game: it carries no scores.
+ */
+import type { CollectionEntry } from 'astro:content';
+
+type Diagram = NonNullable<CollectionEntry<'projects'>['data']['deeper'][number]['diagram']>;
+
+interface Props {
+  diagram: Extract<Diagram, { kind: 'minimax' }>;
+  label: string;
+}
+
+const { diagram, label } = Astro.props;
+
+// Positions in the drawing's own units (400 × 200).
+const Y = [22, 100, 178];
+const root = { x: 200, y: Y[0]! };
+const replies = [80, 200, 320].map((x) => ({ x, y: Y[1]! }));
+const leaves = [
+  [40, 120],
+  [165, 235],
+  [285, 355],
+].map((xs) => xs.map((x) => ({ x, y: Y[2]! })));
+const R = 9;
+---
+
+<div class="minimax" role="img" aria-label={`${label}: ${diagram.levels.join('; ')}; ${diagram.pruned}; ${diagram.chosen}`}>
+  <ol class="levels" role="list" aria-hidden="true">
+    {diagram.levels.map((level, i) => <li style={`--i: ${i}`}>{level}</li>)}
+  </ol>
+  <div class="tree" aria-hidden="true">
+    <svg viewBox="0 0 400 200">
+      {/* Edges: root to replies, replies to leaves. The pruned one is dashed and cut. */}
+      {replies.map((r, i) => <line class:list={['edge', { chosen: i === 0 }]} x1={root.x} y1={root.y + R} x2={r.x} y2={r.y - R} pathLength="1" style={`--k: ${i}`} />)}
+      {replies.map((r, i) =>
+        leaves[i]!.map((l, j) => (
+          <line
+            class:list={['edge', { chosen: i === 0 && j === 1, pruned: i === 2 && j === 1 }]}
+            x1={r.x}
+            y1={r.y + R}
+            x2={l.x}
+            y2={l.y - R}
+            pathLength="1"
+            style={`--k: ${3 + i * 2 + j}`}
+          />
+        )),
+      )}
+      <path class="cut" d="M 327.8 134 L 338.2 128 M 332.8 143 L 343.2 137" />
+      {/* Nodes: its moves are triangles up (max), the replies triangles down (min), positions at the limit squares. */}
+      <path class="node" d={`M ${root.x} ${root.y - R} l ${R} ${R * 1.6} h ${-2 * R} z`} />
+      {replies.map((r, i) => <path class:list={['node', { chosen: i === 0 }]} d={`M ${r.x - R} ${r.y - R * 0.6} h ${2 * R} l ${-R} ${R * 1.6} z`} style={`--k: ${i}`} />)}
+      {leaves.map((row, i) =>
+        row.map((l, j) => (
+          <rect class:list={['node', { chosen: i === 0 && j === 1, pruned: i === 2 && j === 1 }]} x={l.x - R * 0.75} y={l.y - R * 0.75} width={R * 1.5} height={R * 1.5} rx="2" style={`--k: ${3 + i * 2 + j}`} />
+        )),
+      )}
+    </svg>
+    <p class="tag pruned-tag label">{diagram.pruned}</p>
+    <p class="tag chosen-tag label">{diagram.chosen}</p>
+  </div>
+</div>
+
+<style>
+  .minimax {
+    display: grid;
+    grid-template-columns: auto minmax(0, 26rem);
+    gap: var(--s-4);
+    align-items: stretch;
+  }
+
+  /* The levels, beside the tree and level with it. */
+  .levels {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    align-items: center;
+    padding-block: 0.25rem;
+  }
+
+  .levels li {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+    text-align: right;
+  }
+
+  .tree {
+    position: relative;
+  }
+
+  .tree svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .edge {
+    stroke: var(--fg-4);
+    stroke-width: 1.2;
+  }
+
+  .edge.pruned {
+    stroke-dasharray: 0.04 0.04;
+  }
+
+  .edge.chosen {
+    stroke: var(--accent);
+  }
+
+  .cut {
+    fill: none;
+    stroke: var(--fg-3);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+
+  .node {
+    fill: var(--surface-1);
+    stroke: var(--fg-3);
+    stroke-width: 1.2;
+  }
+
+  .node.chosen {
+    stroke: var(--accent);
+    fill: color-mix(in srgb, var(--accent) 18%, var(--surface-1));
+  }
+
+  .node.pruned {
+    stroke: var(--fg-4);
+    stroke-dasharray: 2 2.5;
+  }
+
+  .tag {
+    position: absolute;
+    font-size: var(--text-mono);
+  }
+
+  .pruned-tag {
+    right: 0;
+    top: 57%;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+
+  .chosen-tag {
+    left: 0;
+    top: 18%;
+    max-width: 30%;
+    color: var(--accent);
+  }
+
+  @media (max-width: 40rem) {
+    .minimax {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .levels {
+      display: none;
+    }
+  }
+
+  /* Drawn as the section opens: the search reaches down, and the choice lights last. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.more[open]) .edge {
+      stroke-dasharray: 1;
+      animation: draw 520ms var(--ease-out) backwards;
+      animation-delay: calc(120ms + var(--k) * 70ms);
+    }
+
+    :global(.more[open]) .edge.pruned {
+      stroke-dasharray: 0.04 0.04;
+      animation: fade 420ms var(--ease-out) backwards;
+      animation-delay: calc(120ms + var(--k) * 70ms);
+    }
+
+    :global(.more[open]) .node,
+    :global(.more[open]) .levels li {
+      animation: fade 520ms var(--ease-out) backwards;
+      animation-delay: calc(var(--k, var(--i, 0)) * 70ms + 60ms);
+    }
+
+    :global(.more[open]) .edge.chosen,
+    :global(.more[open]) .node.chosen,
+    :global(.more[open]) .tag {
+      animation-delay: 900ms;
+    }
+
+    :global(.more[open]) .tag {
+      animation: fade 520ms var(--ease-out) backwards;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+    }
+  }
+</style>

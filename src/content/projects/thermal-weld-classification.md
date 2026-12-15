@@ -19,13 +19,16 @@ highlights:
   - Layer activations are visualised to see what the network responds to.
 deeper:
   - title: From sensor to verdict
-    steps:
-      - Read each frame’s temperature matrix from CSV.
-      - Filter noisy and outlying samples.
-      - Resize to 128 × 128 and normalise per sample.
-      - Augment, then train a class-weighted CNN.
-      - Choose the decision threshold on validation data.
-      - Classify unseen frames as healthy or defective.
+    diagram:
+      kind: flow
+      across: true
+      rows:
+        - [{ text: "Temperature matrices", note: "CSV" }]
+        - [{ text: "Noisy and outlying samples removed" }]
+        - [{ text: "Resized and normalised", note: "128 × 128" }]
+        - [{ text: "A class-weighted CNN", note: "augmented · early stopping" }]
+        - [{ text: "A threshold tuned on validation", tone: accent }]
+        - out: ["Healthy", "Defective"]
 links:
   source: https://github.com/Amxgh/PorosityClassification
 order: 1
