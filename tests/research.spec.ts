@@ -215,6 +215,28 @@ test.describe('research', () => {
 });
 
 test.describe('research on a phone @mobile', () => {
+  test('the stage bar is centred: its stages evenly across the screen, the line from first to last', async ({ page }) => {
+    await page.goto('/research/');
+    await page.evaluate(() => {
+      const story = document.querySelector<HTMLElement>('[data-story]')!;
+      scrollTo({ top: story.getBoundingClientRect().top + scrollY + innerHeight * 1.9, behavior: 'instant' });
+    });
+    await expect(page.locator('[data-story]')).toHaveAttribute('data-docked', '');
+    const { centres, line, width } = await page.evaluate(() => {
+      const centres = [...document.querySelectorAll('.node .marker')].map((m) => {
+        const r = m.getBoundingClientRect();
+        return r.left + r.width / 2;
+      });
+      const l = document.querySelector('.rail-line')!.getBoundingClientRect();
+      return { centres, line: [l.left, l.right], width: innerWidth };
+    });
+    expect(Math.abs(centres[0]! - (width - centres.at(-1)!))).toBeLessThan(2);
+    const steps = centres.slice(1).map((c, i) => c - centres[i]!);
+    for (const s of steps) expect(Math.abs(s - steps[0]!)).toBeLessThan(2);
+    expect(Math.abs(line[0]! - centres[0]!)).toBeLessThan(2);
+    expect(Math.abs(line[1]! - centres.at(-1)!)).toBeLessThan(2);
+  });
+
   test('the related project follows the story, and can be reached in full', async ({ page }) => {
     await page.goto('/research/');
     await expect(page.locator('.in-story')).toBeHidden();
