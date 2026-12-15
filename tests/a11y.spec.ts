@@ -74,18 +74,56 @@ test.describe('accessibility (axe)', () => {
     expect(await scan(page)).toEqual([]);
   });
 
-  test('focus is always visible on interactive elements', async ({ page }) => {
-    await page.goto('/projects/');
-    for (let i = 0; i < 10; i++) {
-      await page.keyboard.press('Tab');
-      const outline = await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement;
-        const style = getComputedStyle(el);
-        return { tag: el.tagName, outline: style.outlineStyle };
-      });
-      expect(outline.outline, `${outline.tag} #${i}`).not.toBe('none');
-    }
-  });
+  // No rings anywhere: focus is shown by each element's own cue. Every stop must change visibly
+  // (in itself or what it holds) when focused, and none may draw an outline.
+  for (const path of ['/', '/projects/', '/research/', '/photos/', '/about/', '/projects/#linux-checkpoint-restart', '/about/#uta-computer-science']) {
+    test(`focus on ${path} is shown by a designed cue, never a ring`, async ({ page }) => {
+      await page.goto(path);
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(2600); // arrivals settle
+      const look = () =>
+        page.evaluate(() => {
+          const el = document.activeElement as HTMLElement;
+          const props = ['color', 'background-color', 'background-image', 'text-decoration-line', 'text-decoration-color', 'transform', 'scale', 'translate', 'opacity', 'border-color', 'box-shadow', 'height', 'visibility'];
+          // Itself and what it holds; what it sits in (an island grows); and, in the island, the drop.
+          const all = [el, ...el.querySelectorAll<HTMLElement>('*')];
+          for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) all.push(a);
+          const lens = el.closest('#island')?.querySelector<HTMLElement>('[data-lens]');
+          if (lens) all.push(lens);
+          return {
+            id: `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${(el.textContent ?? '').trim().slice(0, 30)}`,
+            outline: getComputedStyle(el).outlineStyle,
+            state: all.map((n) => props.map((k) => getComputedStyle(n).getPropertyValue(k)).join('|')).join(';'),
+          };
+        });
+      const stops = path === '/photos/' ? 6 : 12;
+      for (let i = 0; i < stops; i++) {
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(650);
+        const focused = await look();
+        if (focused.id.startsWith('body.')) break; // past the last stop: focus has left the page
+        expect(focused.outline, focused.id).toBe('none');
+        // The same element without focus: blur it, let it settle, and compare.
+        await page.evaluate(() => (document.activeElement as HTMLElement).dataset.compare = '');
+        await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+        await page.waitForTimeout(650);
+        const rest = await page.evaluate(() => {
+          const el = document.querySelector<HTMLElement>('[data-compare]')!;
+          const props = ['color', 'background-color', 'background-image', 'text-decoration-line', 'text-decoration-color', 'transform', 'scale', 'translate', 'opacity', 'border-color', 'box-shadow', 'height', 'visibility'];
+          // Itself and what it holds; what it sits in (an island grows); and, in the island, the drop.
+          const all = [el, ...el.querySelectorAll<HTMLElement>('*')];
+          for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) all.push(a);
+          const lens = el.closest('#island')?.querySelector<HTMLElement>('[data-lens]');
+          if (lens) all.push(lens);
+          const state = all.map((n) => props.map((k) => getComputedStyle(n).getPropertyValue(k)).join('|')).join(';');
+          el.removeAttribute('data-compare');
+          el.focus(); // back where it was, so the next Tab moves on from here
+          return state;
+        });
+        expect(focused.state, `${focused.id}: nothing changes when it is focused`).not.toBe(rest);
+      }
+    });
+  }
 });
 
 test.describe('accessibility on a phone @mobile', () => {
