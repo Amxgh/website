@@ -10,6 +10,7 @@
  * - Addresses: ?area=<key> and #<project>. Actions run one at a time; a new one first skips
  *   any transition still animating, and clicks made mid-animation still land (vt-input.ts).
  */
+import { returnFocus, usingKeyboard } from './focus';
 import { setPathState } from './path';
 import { deliverClicksDuring } from './vt-input';
 
@@ -207,8 +208,11 @@ export function initProjects() {
   // for while an opening is still in flight is not lost.
   let target: string | null = null;
 
+  // Opened with the keyboard? Then focus comes back to the index with its ring (focus.ts).
+  let openedWithKeyboard = usingKeyboard();
   const open = (id: string, { push = true, from }: { push?: boolean; from?: Source } = {}) => {
     target = id;
+    openedWithKeyboard = usingKeyboard();
     settleAll();
     return exclusive(async () => {
       if (!sheets.has(id) || current === id) return;
@@ -235,7 +239,7 @@ export function initProjects() {
       }
       if (location.hash) remember('replace', { area, project: null });
       await animateClose(id, sourceOf(id));
-      sourceLink(id)?.focus({ preventScroll: true });
+      returnFocus(sourceLink(id), openedWithKeyboard);
     });
   };
 
