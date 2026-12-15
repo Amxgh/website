@@ -35,7 +35,7 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
           )
         }
         <p class="hint label rise" style="--d: 520ms" aria-hidden="true">
-          <span class="when-focus">Scroll to step back</span>
+          <span class="when-focus">Scroll or Esc to step back</span>
           <span class="when-wall">Select a photograph to open it</span>
         </p>
       </div>
@@ -296,6 +296,24 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     transition: opacity 420ms var(--ease-out);
   }
 
+  /* The dark that dims a photograph: laid over it rather than making it see-through, so the
+     title behind the wall stays covered. */
+  .tile-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 420ms var(--ease-out);
+  }
+
+  /* In the arrival close-up a click beside the photograph steps back (scripts/wall.ts). */
+  .photos[data-mode='focus'] .frame,
+  .photos[data-mode='focus'] .tile-link {
+    cursor: zoom-out;
+  }
+
   .tile-img {
     display: block;
     width: 100%;
@@ -320,8 +338,8 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
       scale: 1.035;
     }
 
-    .photos :global(.cols:has(.tile-link:hover) .tile-link:not(:hover)) {
-      opacity: 0.72;
+    .photos :global(.cols:has(.tile-link:hover) .tile-link:not(:hover)::after) {
+      opacity: 0.28;
     }
   }
 
