@@ -163,6 +163,11 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
     }
   }
 
+  /* Keyboard focus in the island is shown the same way: it grows, as under the pointer. */
+  .island:has(:focus-visible) {
+    scale: 1.08;
+  }
+
   .island:focus-within,
   .island:global(.dragging) {
     scale: 1.08;
@@ -236,7 +241,7 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
     align-items: center;
   }
 
-  .room:hover {
+  .room:is(:hover, :focus-visible) {
     color: var(--fg-1);
     background: rgb(255 255 255 / 0.035);
   }
@@ -333,10 +338,10 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
     display: none;
   }
 
-  /* Keyboard focus on the current room shows on the drop (the room itself is under it). */
+  /* Keyboard focus on the current room shows on the drop (the room itself is under it): it
+     swells a little, as when it is pressed. No ring: the island has no rim. */
   .rooms-wrap:has(.room[aria-current]:focus-visible) .lens {
-    outline: 1.5px solid var(--ink);
-    outline-offset: 3px;
+    scale: 1.07;
   }
 
   /* While it is carried between rooms, the drop is plain glass: its copy of the labels returns
