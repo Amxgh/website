@@ -15,7 +15,7 @@ html:not(.js) .copy {
   transition: color var(--dur-1) ease-out;
 }
 
-.copy:hover {
+.copy:is(:hover, :focus-visible) {
   color: var(--fg-1);
 }
 
