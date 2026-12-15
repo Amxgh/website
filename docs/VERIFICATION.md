@@ -1,8 +1,10 @@
 # Verification
 
-The results of verifying the site after its third and fourth rounds of changes, 14 December 2026
-(the fourth: the island rebuilt as liquid glass after Apple's, the Photos title behind the wall, the
-new colophon).
+The results of verifying the site after its third, fourth and fifth rounds of changes, 14 December
+2026 (the fourth: the island rebuilt as liquid glass after Apple's, the Photos title behind the wall,
+the new colophon; the fifth: the research story tied to the scroll with stops, ways out of the Photos
+close-up, a veil for the wall's hover, no address bubble on links, and the Dark Reader opt-out; the
+sixth: drawings instead of paragraphs in every project's "Look closer").
 Everything here was measured on this machine; nothing is estimated unless it says so.
 
 - **Machine:** Windows 11, Google Chrome 158 (headless, driven by Playwright), Node 24.13.
@@ -14,23 +16,23 @@ Everything here was measured on this machine; nothing is estimated unless it say
 | --- | --- | --- |
 | Types and content schemas | `npm run check` | 0 errors, 0 warnings (55 files) |
 | Production build | `npm run build` | The five rooms, plus `404.html`, `robots.txt` and the sitemap. The 59 photographs become 384 WebP files (eight widths each, up to the original's size). The first build with new photographs takes about 50 s; later builds about 4 s. |
-| End-to-end tests | `npm test` | **97 passed** on the final code; the suite also passed in full twice in a row just before the last small fixes (decode contrast, the drop's filter while lifted, the notices file) |
+| End-to-end tests | `npm test` | **116 passed** on the final code of the sixth round |
 
 ## 2. Automated tests
 
-The tests run against a production build. `tests/` has 97: 88 on a 1440 × 900 desktop and 9
+The tests run against a production build. `tests/` has 116: 106 on a 1440 × 900 desktop and 10
 on Chrome's Pixel 7 emulation.
 
 | Spec | Tests | What it proves |
 | --- | --- | --- |
-| `site.spec.ts` | 24 | **The island.** It has no border, inset ring or outer ring; the glint on its drop turns to the pointer (left of the drop: left rim; right: right rim); pressed, the drop lifts above 1.12 × and settles back to 1 when let go, without changing page.<br>**Architecture.** <ul><li>The island lists exactly the five rooms, marks the current one with the lens, and holds no email.</li><li>Home is one step away (`./Amogh`, and `~` in the corner); the corner is a path to the room and never repeats the name.</li><li>Every room loads directly and survives a refresh; removed routes return 404; the sitemap lists exactly the five rooms.</li><li>Back and Forward work; a mistyped address gets a suggestion; the skip link works.</li><li>External links go only to verified hosts **and open in a new tab** with `noopener`.</li><li>A firm sideways touchpad swipe moves to the next room (and Back returns); at the last room it goes nowhere; gentle or diagonal scrolling never changes room; on a phone a finger swipe moves between rooms.</li></ul>**Layout.** No horizontal overflow at 320, 375, 390, 768, 1024, 1440 or 1920 px, on the five rooms plus an open project, an area in focus and an open photograph. Headings outrank entries. The custom selection colour applies.<br>**Motion.** Nothing runs once arrivals finish. Reduced motion: no reveals, no close-up and no drift. |
+| `site.spec.ts` | 29 | **Links under the mouse.** Hovering a link sets its address aside (no `href`, `data-quiet-href` holds it) while it stays a link with a pointer, and leaving gives it back; a plain click still navigates; a Ctrl-click opens a new tab with the real address; a key press gives the address back. Every room carries `<meta name="darkreader-lock">`.<br>**The island.** It has no border, inset ring or outer ring; the glint on its drop turns to the pointer (left of the drop: left rim; right: right rim); pressed, the drop lifts above 1.12 × and settles back to 1 when let go, without changing page.<br>**Architecture.** <ul><li>The island lists exactly the five rooms, marks the current one with the lens, and holds no email.</li><li>Home is one step away (`./Amogh`, and `~` in the corner); the corner is a path to the room and never repeats the name.</li><li>Every room loads directly and survives a refresh; removed routes return 404; the sitemap lists exactly the five rooms.</li><li>Back and Forward work; a mistyped address gets a suggestion; the skip link works.</li><li>External links go only to verified hosts **and open in a new tab** with `noopener`.</li><li>A firm sideways touchpad swipe moves to the next room (and Back returns); at the last room it goes nowhere; gentle or diagonal scrolling never changes room; on a phone a finger swipe moves between rooms.</li></ul>**Layout.** No horizontal overflow at 320, 375, 390, 768, 1024, 1440 or 1920 px, on the five rooms plus an open project, an area in focus and an open photograph. Headings outrank entries. The custom selection colour applies.<br>**Motion.** Nothing runs once arrivals finish. Reduced motion: no reveals, no close-up and no drift. |
 | `home.spec.ts` | 6 | <ul><li>Home is a greeting: fewer than 45 visible words and no section headings.</li><li>Pointing at or focusing an island room rewrites the line.</li><li>The Boston clock.</li><li>The name arrives in order: every letter of "Amogh" before "Modgekar", every letter of "Modgekar" before "Desai".</li><li>No email on Home or in the island.</li></ul> |
-| `projects.spec.ts` | 17 | <ul><li>Areas and numbering; the decode plays once per visit while the real text stays in the DOM.</li><li>The loupe previews, and clicking it opens that project.</li><li>Rows show an arrow and a pointer.</li><li>A project opens in place at `#id` and closes with Escape, Back, the scrim or the close button, returning focus; Forward reopens it; deep links work.</li><li>The sheet has no pager and says "Esc or click outside".</li><li>An area heading opens the area as tiles at `?area=key`; a project opens from it and closes back into it; Escape leaves; the address opens it directly.</li><li>"Look closer" takes two clicks to reach a data model's keys.</li><li>Modified clicks open a new tab; rapid use stays consistent; without JavaScript `:target` sheets work; on phones, projects open as full sheets.</li></ul> |
-| `research.spec.ts` | 8 | <ul><li>The threads index links to each chapter.</li><li>The story turns its pages with the scroll; the stage bar marks the current stage and lights those passed; the corner path names the page.</li><li>A stage on the bar scrolls to its page.</li><li>The last page links to the related project in Projects.</li><li>The story never mentions model names, methods or tooling (YOLO, RAG, LLM, GPT, Llama, embeddings, fine-tuning, vector stores).</li><li>Without JavaScript every page is listed; with reduced motion the pages still turn; on a phone the story reads page by page.</li></ul> |
-| `photos.spec.ts` | 17 | <ul><li>The title stays behind the wall as it scrolls (not faded: covered), drifting up more slowly.</li><li>The arrival close-up is more than 1.4 × its photograph's place on the wall, and the first wheel steps back without scrolling the page.</li><li>The order differs on every visit.</li><li>No numbers on the wall or in the viewer.</li><li>Columns come to rest at different offsets, and at the bottom every column's last photograph lands level, above the island.</li><li>Opening: the address follows (`#id`), the rest of the wall animates away, the photograph fills the screen's height uncropped, its description is its alt text; Escape returns focus to its place on the wall.</li><li>Back closes and Forward reopens; arrows step without stacking history; a scroll or a click in the dark closes; a shared address opens the photograph.</li><li>Rapid open and close stays consistent; modified clicks open a new tab.</li><li>Keyboard: arrows move across the wall and the focused photograph stays in view.</li><li>Without JavaScript the photographs are a plain masonry, every one with real alt text.</li><li>On a phone: a swipe steps back, two columns, a tap opens a photograph across the screen with its caption below it, and dragging it down puts it back.</li></ul> |
+| `projects.spec.ts` | 21 | <ul><li>Every project's "Look closer" has a drawing, and every drawing sits inside a section that is closed until opened.</li><li>The life of a checkpoint is two lanes ("The program", "Another shell"), and the `kill` signal's arrow reaches the step it interrupts on the same row, in the accent.</li><li>A drawing draws itself in when its section opens and again when reopened, then nothing runs.</li><li>On a phone, every kind of drawing fits inside its sheet.</li><li>Areas and numbering; the decode plays once per visit while the real text stays in the DOM.</li><li>The loupe previews, and clicking it opens that project.</li><li>Rows show an arrow and a pointer.</li><li>A project opens in place at `#id` and closes with Escape, Back, the scrim or the close button, returning focus; Forward reopens it; deep links work.</li><li>The sheet has no pager and says "Esc or click outside".</li><li>An area heading opens the area as tiles at `?area=key`; a project opens from it and closes back into it; Escape leaves; the address opens it directly.</li><li>"Look closer" takes two clicks to reach a data model's keys.</li><li>Modified clicks open a new tab; rapid use stays consistent; without JavaScript `:target` sheets work; on phones, projects open as full sheets.</li></ul> |
+| `research.spec.ts` | 11 | <ul><li>The threads index links to each chapter.</li><li>The story turns its pages with the scroll; the stage bar marks the current stage and lights those passed; the corner path names the page.</li><li>At a stop the words are fully opaque and unblurred, every stroke of the drawing is drawn, and the bar sits exactly on the dot; scrolling a little either way changes nothing.</li><li>Between stops the bar, the drawing and the words all advance with the scroll and none is complete; the next dot is not current until arrival, when all three complete together.</li><li>Reaching a stop plays the ring once; holding there does not replay it; leaving and coming back does.</li><li>A stage on the bar scrolls to its page.</li><li>The last page links to the related project in Projects.</li><li>The story never mentions model names, methods or tooling (YOLO, RAG, LLM, GPT, Llama, embeddings, fine-tuning, vector stores).</li><li>Without JavaScript every page is listed; with reduced motion the pages still turn, without lift, and the drawings are whole; on a phone the story reads page by page.</li></ul> |
+| `photos.spec.ts` | 20 | <ul><li>A click beside the arrival close-up steps back to the wall and opens nothing (no viewer, no address); so does Escape.</li><li>Under the pointer the rest of the wall dims with a veil (`::after` at 0.28), while the photographs stay fully opaque.</li><li>The title stays behind the wall as it scrolls (not faded: covered), drifting up more slowly.</li><li>The arrival close-up is more than 1.4 × its photograph's place on the wall, and the first wheel steps back without scrolling the page.</li><li>The order differs on every visit.</li><li>No numbers on the wall or in the viewer.</li><li>Columns come to rest at different offsets, and at the bottom every column's last photograph lands level, above the island.</li><li>Opening: the address follows (`#id`), the rest of the wall animates away, the photograph fills the screen's height uncropped, its description is its alt text; Escape returns focus to its place on the wall.</li><li>Back closes and Forward reopens; arrows step without stacking history; a scroll or a click in the dark closes; a shared address opens the photograph.</li><li>Rapid open and close stays consistent; modified clicks open a new tab.</li><li>Keyboard: arrows move across the wall and the focused photograph stays in view.</li><li>Without JavaScript the photographs are a plain masonry, every one with real alt text.</li><li>On a phone: a swipe steps back, two columns, a tap opens a photograph across the screen with its caption below it, and dragging it down puts it back.</li></ul> |
 | `about.spec.ts` | 5 | <ul><li>The chronology shows one entry at a time, with ←/→; "now" sits at today's date.</li><li>List mode without JavaScript and on phones.</li><li>The colophon credits the owner's idea and design, Claude Code and ChatGPT, says "No cookies, no tracking" and links the source in a new tab; no font, framework or third-party credits on the page.</li></ul> |
 | `copy.spec.ts` | 5 | <ul><li>About shows `website@amxgh.com` itself; a click copies exactly that, "Copied" springs in without moving anything, it is announced, then resets.</li><li>Repeated clicks keep a single timer.</li><li>A failed copy never claims success.</li><li>The viewer copies `/photos/#id`.</li><li>Profile links are links that open in a new tab, never copy-only.</li></ul> |
-| `a11y.spec.ts` | 15 | axe (WCAG 2.0/2.1/2.2 A and AA plus best practice) finds no violations on any of the following.<ul><li>The five rooms and the 404 page.</li><li>States: a project open, an area in focus, the research story half-way, the photo wall, the photograph viewer.</li><li>Phone: Research, About, Photos.</li></ul>Focus is visible on every tab stop. |
+| `a11y.spec.ts` | 19 | axe (WCAG 2.0/2.1/2.2 A and AA plus best practice) finds no violations on any of the following.<ul><li>The five rooms and the 404 page.</li><li>States: a project open, an area in focus, the research story half-way, the photo wall, the photograph viewer.</li><li>Each kind of drawing open: lanes and a memory layout (the checkpoint), a search tree (Nim), pictograms (image operations), a flow with outcomes and stack frames (Collatz).</li><li>Phone: Research, About, Photos.</li></ul>Focus is visible on every tab stop. |
 
 ### Problems found in this round, now fixed
 
@@ -104,6 +106,13 @@ presets, one run each.
   text is complete only when "Desai" has arrived. Three further mobile runs of Home scored 99,
   99 and 99.
 - Weight includes the photographs a room shows on arrival.
+- **Fifth round** (the rooms it changed, mobile unless noted): Research 100 and 96 (TBT 50 and
+  220 ms); a first run scored 68 because of a single 8.5 s main-thread task that Lighthouse could
+  not attribute to any script, style or layout work, and it did not recur in two reruns. Photos
+  95 and 95 (TBT 220–230 ms); the fourth round's code, rebuilt and measured alternately the same
+  afternoon, scored 95 and 97 (TBT 160–210 ms), so the change is within this machine's noise.
+  Desktop: both 100. The longest remaining task on a phone is the island preparing its glass
+  (80–220 ms at 4 × CPU), as before.
 
 ### Frame pacing and interaction latency
 
@@ -130,6 +139,12 @@ with Chromium's refraction on and with the frosted fallback, alternating, three 
 two were equal within the noise (opening a project: 400 ms with refraction, 744 ms without; the
 email copy: 104 vs 72 ms; hovering the island: longest frame 100 vs 167 ms). So the glass is not
 the cost; these are lab numbers in software rendering, not field INP.
+
+**The research story, fifth round** (dev server, a steady trackpad-like scroll through three
+stages, 60 small wheel steps): at 1 × CPU, median frame 17 ms, 95th percentile 17 ms, longest
+33 ms; at 4 × CPU, median 17 ms, 95th percentile 33 ms, longest 50 ms; no long tasks in either.
+A wheel turned onto a stop: the bar and the words advance together frame by frame and land
+together (the words at 0.99 when the bar is 98 % of the way), with no frame gap over 24 ms.
 
 **Idle.** Once each room has arrived, no room requests animation frames, runs timers or has
 running animations. This was measured for all five rooms, for Photos both in its close-up and
@@ -217,6 +232,37 @@ review is needed.
 | Colophon: my idea, Claude Code, prompts drafted by ChatGPT; concise | One sentence, plus "No cookies, no tracking · source" | `about.spec.ts` | Verified |
 | No credits on About; credits only in the code | Removed from the page; kept in `glass.ts`, the repository's docs (README, DESIGN, CLAUDE), and `third-party-notices.txt`, which ships with the site (as MIT requires) but is linked from no page | `about.spec.ts`; `dist/third-party-notices.txt` | Verified |
 
+### The fifth round
+
+| Request | Implementation | Evidence | Status |
+| --- | --- | --- | --- |
+| Research: the bar reaches the next stage as soon as the text is completely legible | Stops and journeys (`scripts/story.ts`): the bar, the drawing and the words are positions of the scroll, smoothed by one spring, so they arrive together; the dots change only on arrival | `research.spec.ts`; frame logs (§4); `final-v5/research-journey-2-to-3.png` | Verified |
+| The drawing represents how far you have scrolled; only reaching a dot shows everything | Each drawing draws stroke by stroke with the scroll (`--drawn`, beats `--k`); highlights and labels come in the last stretch; complete only at the stop | `research.spec.ts`; `final-v5/research-journey-2-to-3.png` (x = 2.0–2.9) and `research-stop-3.png` | Verified |
+| Reaching a dot shows an animation | A ring closes on the dot as it lights and the dot pops, like a focus point locking on; once per arrival | `research.spec.ts`; `final-v5/research-arrival-ring.png` (sampled at quarter speed) | Verified |
+| "Stuck" on a dot for a couple of scrolls; snap on and off | Each stop holds for `--dwell` (34 % of the screen's height: about three wheel notches on a 900 px window); journeys leave and arrive quickly; the spring follows the scroll. The scroll itself is never moved | `research.spec.ts` (held either way at a stop) | Verified; the feel is a judgement |
+| Phones | The first page gets the whole screen; the bar waits at the top, hidden, and fades in as the stages begin; the scroll hint is hidden | `final-v5/research-phone-start.png` | Verified by inspection |
+| Photos: click out of the close-up, and Escape | A click beside the photograph steps back (on it, it opens); Escape steps back; the hint says "Scroll or Esc to step back". The viewer already closed on both | `photos.spec.ts` | Verified |
+| Photos: hovering reveals the title through the dimmed photographs | The dimming is a black veil over each photograph instead of transparency | `photos.spec.ts`; `final-v5/photos-wall-hover.png` | Verified |
+| No address shown in the browser's corner on hover, everywhere | `scripts/quiet-links.ts` sets a link's address aside while a mouse is over it, and gives it back for clicks, middle and right clicks, modifiers, the keyboard, touch and leaving | `site.spec.ts` (behaviour) | Mechanism verified; the bubble itself is browser UI that headless tests cannot see (see §8) |
+| Dark Reader | `<meta name="darkreader-lock">` on every page, Dark Reader's documented opt-out (no need to ask its maintainers) | `site.spec.ts` | Tag verified; not tried with the extension itself |
+
+### The sixth round
+
+| Request | Implementation | Evidence | Status |
+| --- | --- | --- | --- |
+| Too much text in the "Look closer" dropdowns; some things are better as flowcharts | Every project's sections are drawn instead of written where the thing has a shape: 15 drawings across 15 projects, step lists gone, rows kept only for reference (the shell's operators, the eight-puzzle's seven rules) and the bot's data model | `projects.spec.ts`; `final-v6/desktop/`, `final-v6/phone/` | Verified |
+| The checkpoint's life as a flowchart, the kill signal from a parallel flow | Two lanes: the program, and another shell whose `kill -12 <PID>` crosses into the step it interrupts (the accent); the image as an artifact; "Later, in a new process" for the restarter | `projects.spec.ts`; `final-v6/desktop/linux-checkpoint-restart-0.png` | Verified |
+| Each project slightly more visual; minimal; hidden behind dropdowns | One drawing per section, hairlines, a line or two of words per step, at most one accent; nothing added to the sheet itself; drawn in on opening, still afterwards | `projects.spec.ts`; `final-v6/checkpoint-draw-in.png` | Verified; how much is enough is a judgement |
+
+Problems found on the way, now fixed: the flow's spacing variables were named like the island's
+glint (`--gx`, `--gy`), which the island registers site-wide as percentages, so the gaps computed
+to 50 % and 0 % (renamed); a group of outcomes sized to its content forced the drawing wider than a
+phone (it now fits and, at three or more, becomes a framed grid of two); the horizontal flows' joining
+bar inherited the arrowheads' rotation and showed as a diagonal; arrowheads in lanes appeared before
+their lines (they now arrive last). A phone test of the photo wall tapped while the columns were
+still easing after the pull-back and sometimes landed between two photographs (1 run in 6); it now
+waits for the columns to rest, and passed 10 times in a row.
+
 ## 8. Not verified
 
 - **Browsers:** Firefox and Safari were not tested. View transitions are feature-detected:
@@ -224,6 +270,12 @@ review is needed.
   it is frosted glass. No physical phones; the phone results come from Chrome's Pixel 7
   emulation.
 - **Screen readers:** not tested (axe and keyboard only).
+- **The address bubble:** it is drawn by the browser, outside the page, so headless tests cannot
+  see it. The tests prove the link has no address while the mouse is over it, which is what
+  Chromium and Firefox check, after the pointer events, before they show the bubble. Check it
+  in your own browser.
+- **Dark Reader:** the lock tag is in every page, as Dark Reader's contributing guide documents;
+  the extension itself was not run here.
 - **Performance:** field INP needs real users. Photos' mobile LCP can exceed 2.5 s on some visits
   (2.1–2.7 s across runs). The 4 × CPU figures are noisy on this machine (§4).
 - **The glass:** the refraction relies on SVG filters in `backdrop-filter`, which only Chromium
