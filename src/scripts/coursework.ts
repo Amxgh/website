@@ -10,6 +10,7 @@
  * - Address: /about/#<entry>-<qualification>, such as #uta-computer-science. Arriving at one
  *   selects that entry in the chronology behind the sheet.
  */
+import { returnFocus, usingKeyboard } from './focus';
 import { setPathState } from './path';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -175,8 +176,11 @@ export function initCoursework() {
     return surface.finished.catch(() => {}).then(done);
   };
 
+  // Opened with the keyboard? Then focus comes back to the row with its ring (focus.ts).
+  let openedWithKeyboard = usingKeyboard();
   const open = (id: string, { push = true } = {}) => {
     target = id;
+    openedWithKeyboard = usingKeyboard();
     settleAll();
     return exclusive(async () => {
       if (!sheets.has(id) || current === id || target !== id) return;
@@ -201,7 +205,7 @@ export function initCoursework() {
       }
       if (location.hash) history.replaceState({ ...history.state, coursework: null }, '', location.pathname + location.search);
       await animateClose(id);
-      rowOf(id)?.focus({ preventScroll: true });
+      returnFocus(rowOf(id), openedWithKeyboard);
     });
   };
 
