@@ -55,7 +55,7 @@ Everything the site says lives in `src/content/` and `src/site.config.ts`. The
 - the greeting;
 - projects;
 - research;
-- the About chronology;
+- the About chronology, and the coursework behind it;
 - photographs;
 - contact details;
 - how the owner's private source material is handled.
@@ -66,11 +66,11 @@ Everything the site says lives in `src/content/` and `src/site.config.ts`. The
 src/
   site.config.ts        identity, contact, profiles
   content.config.ts     content schemas (validated at build time)
-  content/              projects, research, timeline, pages (home, about), photos, publications
+  content/              projects, research, timeline, coursework, pages (home, about), photos, publications
   layouts/Base.astro    document shell: meta, fonts, corners, island, arrival flags
-  components/           Island, Corners, CopyButton, Decode, photos/Wall, photos/Viewer, research/WaamStory
+  components/           Island, Corners, CopyButton, Decode, photos/Wall, photos/Viewer, research/WaamStory, about/Coursework
   pages/                the five rooms and the 404 page
-  scripts/              behaviour: island, swipe, path, home, projects, story, wall, viewer, about, copy, decode, motion, vt-input
+  scripts/              behaviour: island, swipe, path, home, projects, story, wall, viewer, about, coursework, copy, decode, motion, vt-input
   styles/               tokens.css (design tokens), global.css (roles, develop, rack focus), copy.css, prose.css
   lib/                  content helpers, formatting, taxonomy, image sizes
 scripts/                photo ingest, fixture generator, fixture site, Lighthouse runner

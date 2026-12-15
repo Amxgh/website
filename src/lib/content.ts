@@ -17,6 +17,8 @@ export const isPublished = (entry: { data: { draft?: boolean } }) => DEV || !ent
 export type Project = CollectionEntry<'projects'>;
 export type Photo = CollectionEntry<'photos'> | CollectionEntry<'photoFixtures'>;
 export type TimelineEntry = CollectionEntry<'timeline'>;
+export type Coursework = CollectionEntry<'coursework'>['data'];
+export type Course = Coursework['courses'][number];
 
 /** The five rooms of the site. They always exist, whatever their content. */
 export const rooms = [
@@ -60,6 +62,22 @@ export function getResearch() {
 
 export function getTimeline(): Promise<TimelineEntry[]> {
   return once('timeline', async () => (await getCollection('timeline')).sort((a, b) => b.data.start.localeCompare(a.data.start)));
+}
+
+/** Coursework by chronology entry id. */
+export function getCoursework(): Promise<Map<string, Coursework>> {
+  return once('coursework', async () => new Map((await getCollection('coursework')).map((c) => [c.id, c.data])));
+}
+
+/** A qualification's courses with the other qualifications each one also counts toward. */
+export function coursesOf(cw: Coursework, qualification: Coursework['qualifications'][number]) {
+  const byId = new Map(cw.courses.map((c) => [c.id, c]));
+  const counted = (id: string) => cw.qualifications.filter((q) => q.id !== qualification.id && q.groups.some((g) => g.courses.includes(id)));
+  return qualification.groups.map((g) => ({
+    name: g.name,
+    folded: g.folded,
+    courses: g.courses.map((id) => ({ ...byId.get(id)!, also: counted(id) })),
+  }));
 }
 
 export function getPhotos(): Promise<Photo[]> {

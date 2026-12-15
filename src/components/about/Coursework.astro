@@ -1,0 +1,663 @@
+---
+/**
+ * Coursework sheets: one per qualification, opened from its row in the chronology
+ * (Qualifications.astro) at an address like /about/#uta-computer-science.
+ *
+ * Three levels, each reached by choice: the sheet lists the courses in the catalog's groups;
+ * a course opens to its description from the university catalog; inside it, "Grade" develops
+ * the grade. A course counted by several qualifications says so ("Also · Mathematics"). The
+ * university core waits in a closed fold at the end. Course codes never appear. Without JavaScript a sheet opens through :target and every course is a
+ * plain disclosure. Behaviour: scripts/coursework.ts. The sheet is the Projects sheet's
+ * cousin: the same surface, scrim, close hint and motion.
+ */
+import Icon from '~/components/Icon.astro';
+import { coursesOf, type Coursework } from '~/lib/content';
+
+interface Props {
+  items: { entry: string; years: string; coursework: Coursework }[];
+}
+
+const { items } = Astro.props;
+
+const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
+  cw.qualifications.map((q) => {
+    const groups = coursesOf(cw, q);
+    const total = groups.reduce((n, g) => n + (g.folded ? 0 : g.courses.length), 0);
+    const folded = groups.filter((g) => g.folded).map((g) => (g.name ? `the ${g.name.toLowerCase()}` : 'the rest'));
+    // A list of several groups is set in two columns of whole groups, split where they come
+    // out most even (a course with an "Also" line is a little taller; a fold is one row).
+    const weight = (g: (typeof groups)[number]) => (g.folded ? 1.5 : g.courses.reduce((w, c) => w + (c.also.length ? 1.55 : 1), 0) + 1.5);
+    const all = groups.reduce((w, g) => w + weight(g), 0);
+    let split = groups.length;
+    if (groups.length > 1) {
+      let best = Infinity;
+      let left = 0;
+      groups.forEach((g, i) => {
+        left += weight(g);
+        if (i < groups.length - 1 && Math.abs(all - 2 * left) < best) {
+          best = Math.abs(all - 2 * left);
+          split = i + 1;
+        }
+      });
+    }
+    const columns = [groups.slice(0, split), groups.slice(split)].filter((c) => c.length > 0);
+    return { id: `${entry}-${q.id}`, path: `${entry}/${q.id}`, cw, q, years, total, folded, columns };
+  }),
+);
+---
+
+{
+  sheets.length > 0 && (
+    <div class="sheets" data-cw-sheets>
+      <a class="scrim" href="#" tabindex="-1" aria-hidden="true" data-cw-close />
+      {sheets.map((s) => (
+        <div
+          class:list={['sheet', s.columns.length === 1 && 'short']}
+          id={s.id}
+          role="dialog"
+          aria-labelledby={`${s.id}-title`}
+          data-cw-sheet={s.id}
+          data-path={s.path}
+          tabindex="-1"
+        >
+          <div class="sheet-inner">
+            <header class="sheet-head">
+              <p class="label meta">
+                Coursework · {s.cw.school} · {s.years}
+              </p>
+              <div class="sheet-close">
+                <span class="label close-hint" aria-hidden="true">
+                  <kbd>Esc</kbd> or click outside
+                </span>
+                <a class="close" href="#" data-cw-close aria-label="Close coursework">
+                  <Icon name="close" size="1em" />
+                </a>
+              </div>
+            </header>
+
+            <div class="sheet-heading">
+              <h2 class="display sheet-title" id={`${s.id}-title`}>
+                <span data-cw-title>{s.q.name}</span> <em>{s.q.kind}</em>
+              </h2>
+              <p class="sheet-summary">
+                {s.total} courses{s.folded.length > 0 && `, with ${s.folded.join(' and ')} folded away at the end`}. Each opens to its description in the university’s catalog, and then
+                to its grade.
+              </p>
+            </div>
+
+            <div class:list={['columns', s.columns.length > 1 && 'two']}>
+              {s.columns.map((column) => (
+                <div class="column">
+                  {column.map((g) => {
+                    const list = (
+                      <ul role="list" class="courses">
+                        {g.courses.map((c) => (
+                          <li>
+                            <details class="course" name={`${s.id}-course`} data-course={c.id}>
+                              <summary>
+                                <span class="dot" aria-hidden="true" />
+                                <span class="c-name">{c.name}</span>
+                                {c.also.length > 0 && (
+                                  <span class="label c-also">
+                                    Also<span class="sr-only"> counts toward</span> · {c.also.map((o) => o.name).join(' · ')}
+                                  </span>
+                                )}
+                                <span class="c-icon" aria-hidden="true">
+                                  <Icon name="chevron-down" size="1em" />
+                                </span>
+                              </summary>
+                              <div class="c-body">
+                                <p class="c-desc">{c.description}</p>
+                                <details class="grade" data-grade>
+                                  <summary>
+                                    <span class="label">Grade</span>
+                                    <span class="g-icon" aria-hidden="true">
+                                      <Icon name="chevron-right" size="0.95em" />
+                                    </span>
+                                  </summary>
+                                  <p class="g-value" data-grade-value>
+                                    {c.transfer ? (
+                                      <span class="label g-meta">
+                                        Transfer credit{c.term && ` · ${c.term}`}
+                                      </span>
+                                    ) : (
+                                      <>
+                                        <span class="display g-letter">{c.grade}</span>
+                                        <span class="label g-meta">
+                                          {c.term}
+                                          {c.honors && ' · Honors credit'}
+                                        </span>
+                                      </>
+                                    )}
+                                  </p>
+                                </details>
+                              </div>
+                            </details>
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                    return g.folded ? (
+                      <details class="group fold" data-fold>
+                        <summary>
+                          <span class="label">
+                            {g.name} · {g.courses.length}
+                          </span>
+                          <span class="c-icon" aria-hidden="true">
+                            <Icon name="chevron-down" size="1em" />
+                          </span>
+                        </summary>
+                        {list}
+                      </details>
+                    ) : (
+                      <section class="group" aria-label={g.name ?? s.q.name}>
+                        {g.name && (
+                          <h3 class="label group-name">
+                            {g.name} · {g.courses.length}
+                          </h3>
+                        )}
+                        {list}
+                      </section>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+
+            <footer class="sheet-foot label">
+              <a href={s.cw.catalog.url} target="_blank" rel="noopener noreferrer">
+                Descriptions: {s.cw.catalog.name} <Icon name="arrow-up-right" size="0.9em" />
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+              <a href={s.q.requirements} target="_blank" rel="noopener noreferrer">
+                The catalog’s requirements <Icon name="arrow-up-right" size="0.9em" />
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </footer>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+<style>
+  /* ── The sheet: the Projects sheet's surface, scrim and close hint ── */
+  .sheets {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+  }
+
+  /* The scrim says "this closes": the pointer becomes a zoom-out and the sheet shrinks a
+     touch in anticipation, before anything is clicked. */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    opacity: 0;
+    cursor: zoom-out;
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+
+  .sheet {
+    display: none;
+    position: absolute;
+    top: var(--s-5);
+    left: 50%;
+    translate: -50% 0;
+    bottom: calc(var(--island-clear) - var(--s-4));
+    width: min(74rem, calc(100vw - 2 * var(--s-6)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 22px;
+    background: var(--surface-1);
+    border: 1px solid var(--line-2);
+    box-shadow: 0 40px 80px -30px #000;
+    pointer-events: auto;
+    scrollbar-width: thin;
+    transition: scale 380ms var(--ease-spring);
+  }
+
+  /* A short list of courses gets a narrower sheet, so it is not one column beside nothing. */
+  .sheet.short {
+    width: min(54rem, calc(100vw - 2 * var(--s-6)));
+  }
+
+  .sheets:has(.scrim:hover) .sheet {
+    scale: 0.988;
+  }
+
+  .sheet:focus {
+    outline: none;
+  }
+
+  /* Without JavaScript the fragment opens a sheet (:target). With it, the script owns the
+     state (data-open), because :target cannot be cleared by history.replaceState. */
+  :global(html:not(.js)) .sheet:target,
+  .sheet[data-open] {
+    display: block;
+  }
+
+  :global(html:not(.js)) .sheets:has(.sheet:target),
+  .sheets:has(.sheet[data-open]) {
+    pointer-events: auto;
+  }
+
+  :global(html:not(.js)) .sheets:has(.sheet:target) .scrim,
+  :global(html.sheet-open) .scrim {
+    opacity: 1;
+  }
+
+  .sheet-inner {
+    display: grid;
+    gap: var(--s-5);
+    padding: clamp(1.5rem, 4vw, 3.25rem);
+  }
+
+  .sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--s-4);
+  }
+
+  .sheet-close {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin: -0.5rem -0.5rem 0 0;
+  }
+
+  .close-hint {
+    text-transform: none;
+    letter-spacing: 0.02em;
+    transition: color var(--dur-2) var(--ease-out);
+  }
+
+  .sheets:has(.scrim:hover) .close-hint {
+    color: var(--fg-1);
+  }
+
+  kbd {
+    padding: 0.1em 0.45em;
+    border: 1px solid var(--line-2);
+    border-radius: 5px;
+    font-size: 0.95em;
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    color: var(--fg-2);
+    transition:
+      color var(--dur-1) ease-out,
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .close:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+
+  .sheet-heading {
+    display: grid;
+    gap: var(--s-4);
+  }
+
+  .sheet-title {
+    font-size: var(--display-m);
+    line-height: 1.02;
+  }
+
+  /* The kind of qualification: the title's second voice, in italic on a line of its own. */
+  .sheet-title em {
+    display: block;
+    font-size: 0.62em;
+    margin-top: 0.2em;
+  }
+
+  .sheet-title [data-cw-title] {
+    display: inline-block;
+  }
+
+  .sheet-summary {
+    max-width: 60ch;
+    color: var(--fg-2);
+  }
+
+  /* ── The courses ── */
+  .columns {
+    display: grid;
+    gap: var(--s-6);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+
+  /* The university core: kept, but folded away at the end, a single row until asked for. */
+  .fold {
+    interpolate-size: allow-keywords;
+  }
+
+  .fold > summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-3);
+    padding: 0.6rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold > summary:hover {
+    background: var(--surface-2);
+  }
+
+  .fold > summary:hover .label,
+  .fold[open] > summary .label {
+    color: var(--fg-2);
+  }
+
+  .fold[open] > summary .c-icon {
+    transform: rotate(180deg);
+  }
+
+  .fold::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 520ms var(--ease-out),
+      content-visibility 520ms allow-discrete;
+  }
+
+  .fold[open]::details-content {
+    block-size: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fold::details-content {
+      transition: none;
+    }
+  }
+
+  /* Without a group heading, the rule above the columns is the list's own first rule. */
+  .group:not(.fold, :has(.group-name)) .courses {
+    border-top: 0;
+    margin-top: calc(-1 * var(--s-5));
+  }
+
+  @media (min-width: 56rem) {
+    .columns.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(2rem, 4vw, 4rem);
+    }
+  }
+
+  .column {
+    display: grid;
+    gap: var(--s-6);
+    align-content: start;
+  }
+
+  .group {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .courses {
+    border-top: 1px solid var(--line);
+  }
+
+  .course {
+    border-bottom: 1px solid var(--line);
+    interpolate-size: allow-keywords;
+  }
+
+  /* A course: its point, its name (with what else it counts toward beneath), its chevron. */
+  .course > summary {
+    display: grid;
+    grid-template-columns: 0.9rem minmax(0, 1fr) 1rem;
+    align-items: baseline;
+    gap: 0.2rem var(--s-3);
+    padding: 0.7rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  .course > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .course > summary:hover {
+    background: var(--surface-2);
+  }
+
+  /* A point before each course; the one being read is lit in the accent. */
+  .dot {
+    align-self: center;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--fg-4);
+    transition:
+      background-color var(--dur-2) var(--ease-out),
+      scale var(--dur-3) var(--ease-spring);
+  }
+
+  .course > summary:hover .dot {
+    background: var(--fg-2);
+  }
+
+  .course[open] > summary .dot {
+    background: var(--accent);
+    scale: 1.4;
+  }
+
+  .c-name {
+    color: var(--fg-1);
+    letter-spacing: -0.005em;
+    transition:
+      color var(--dur-1) ease-out,
+      transform var(--dur-3) var(--ease-out);
+  }
+
+  .course > summary:hover .c-name,
+  .course[open] > summary .c-name {
+    color: var(--ink);
+  }
+
+  .course > summary:hover .c-name {
+    transform: translateX(calc(3px * var(--motion)));
+  }
+
+  .c-also {
+    grid-column: 2;
+    grid-row: 2;
+    color: var(--fg-3);
+  }
+
+  .dot {
+    grid-area: 1 / 1;
+  }
+
+  .c-name {
+    grid-area: 1 / 2;
+  }
+
+  .c-icon {
+    grid-area: 1 / 3;
+  }
+
+  .c-icon,
+  .g-icon {
+    align-self: center;
+    display: inline-flex;
+    color: var(--fg-3);
+    transition:
+      transform var(--dur-3) var(--ease-spring),
+      color var(--dur-1) ease-out;
+  }
+
+  .course > summary:hover .c-icon {
+    color: var(--fg-1);
+  }
+
+  .course[open] > summary .c-icon {
+    transform: rotate(180deg);
+  }
+
+  /* Opening and closing slide where the browser can animate to auto height. */
+  .course::details-content,
+  .grade::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 420ms var(--ease-out),
+      content-visibility 420ms allow-discrete;
+  }
+
+  .course[open]::details-content,
+  .grade[open]::details-content {
+    block-size: auto;
+  }
+
+  .c-body {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-1) 0 var(--s-4) calc(0.9rem + var(--s-3));
+  }
+
+  .c-desc {
+    max-width: 62ch;
+    font-size: var(--text-md);
+    line-height: 1.65;
+    color: var(--fg-2);
+  }
+
+  /* The grade: one more choice, and it develops like a print. */
+  .grade {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+    interpolate-size: allow-keywords;
+  }
+
+  .grade > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: fit-content;
+    padding: 0.35rem 0.7rem 0.35rem 0.75rem;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    cursor: pointer;
+    list-style: none;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .grade > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .grade > summary .label {
+    color: var(--fg-2);
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .grade > summary:hover {
+    background: var(--surface-2);
+    border-color: var(--fg-4);
+  }
+
+  .grade > summary:hover .label,
+  .grade[open] > summary .label {
+    color: var(--fg-1);
+  }
+
+  .grade[open] > summary .g-icon {
+    transform: rotate(180deg);
+  }
+
+  .g-value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--s-3);
+  }
+
+  .g-letter {
+    font-size: 2.1rem;
+    line-height: 1;
+  }
+
+  .g-meta {
+    color: var(--fg-3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .course::details-content,
+    .grade::details-content {
+      transition: none;
+    }
+  }
+
+  .sheet-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line);
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  .sheet-foot a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    color: var(--fg-3);
+    transition: color var(--dur-1) ease-out;
+  }
+
+  .sheet-foot a:hover {
+    color: var(--fg-1);
+  }
+
+  @media (max-width: 40rem) {
+    .sheet,
+    .sheet.short {
+      top: var(--s-2);
+      left: var(--s-2);
+      right: var(--s-2);
+      translate: none;
+      width: auto;
+      bottom: calc(var(--island-clear) - var(--s-5));
+      border-radius: 18px;
+    }
+
+    .close-hint {
+      display: none;
+    }
+
+    .c-body {
+      padding-left: 0;
+    }
+  }
+</style>

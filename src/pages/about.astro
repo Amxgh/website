@@ -2,18 +2,21 @@
 /**
  * About: a statement, a short narrative, and a chronology of study, work, research and
  * community on one time axis. Selecting a span develops its details below. On narrow
- * screens the axis becomes a list whose entries expand.
+ * screens the axis becomes a list whose entries expand. An entry with coursework lists its
+ * qualifications; each opens a sheet of its courses (components/about/Coursework.astro).
  */
 import { render } from 'astro:content';
 import Base from '~/layouts/Base.astro';
+import Coursework from '~/components/about/Coursework.astro';
+import Qualifications from '~/components/about/Qualifications.astro';
 import CopyButton from '~/components/CopyButton.astro';
 import Icon from '~/components/Icon.astro';
-import { getPage, getTimeline } from '~/lib/content';
+import { getCoursework, getPage, getTimeline } from '~/lib/content';
 import { formatSpan, yearFraction, pad2 } from '~/lib/format';
 import { trackLabel } from '~/lib/taxonomy';
 import { site } from '~/site.config';
 
-const [about, timeline] = await Promise.all([getPage('about'), getTimeline()]);
+const [about, timeline, coursework] = await Promise.all([getPage('about'), getTimeline(), getCoursework()]);
 const { Content } = await render(about);
 
 // The axis spans whole years around the entries; "now" is the build date (refreshed in the browser).
@@ -34,12 +37,17 @@ const split = (start: string, end: string) => {
   const b = yearFraction(end);
   return b <= a ? 100 : Math.min(100, Math.max(0, ((nowFraction - a) / (b - a)) * 100));
 };
+// The years an entry covers, for its coursework sheets: "2022–2026".
+const yearsOf = (start: string, end: string) => `${start.slice(0, 4)}–${end === 'present' ? 'now' : end.slice(0, 4)}`;
+const studied = timeline
+  .filter((t) => coursework.has(t.id))
+  .map((t) => ({ entry: t.id, years: yearsOf(t.data.start, t.data.end), coursework: coursework.get(t.id)! }));
 ---
 
 <Base title="About" room="about" description={about.data.description}>
   <span slot="corner">{site.location}</span>
 
-  <div class="page about">
+  <div class="page about" data-about>
     <section class="intro">
       <h1 class="sr-only">About</h1>
       <p class="display statement develop">{about.data.lead}</p>
@@ -184,6 +192,7 @@ const split = (start: string, end: string) => {
                   The research <Icon name="arrow-right" size="1em" />
                 </a>
               )}
+              {coursework.has(t.id) && <Qualifications entry={t.id} coursework={coursework.get(t.id)!} />}
             </article>
           ))
         }
@@ -198,14 +207,38 @@ const split = (start: string, end: string) => {
       >
     </p>
   </div>
+
+  <Coursework items={studied} />
 </Base>
 
 <script>
   import { initAbout } from '~/scripts/about';
+  import { initCoursework } from '~/scripts/coursework';
   initAbout();
+  initCoursework();
 </script>
 
 <style>
+  /* While a coursework sheet is open (scripts/coursework.ts sets .sheet-open for exactly as
+     long), the page behind recedes: it dims, softens and steps back a little. */
+  .about {
+    transition:
+      filter 520ms var(--ease-out),
+      scale 760ms var(--ease-spring);
+  }
+
+  :global(html.sheet-open) .about,
+  :global(html:not(.js):has(.sheet:target)) .about {
+    filter: blur(5px) brightness(0.6);
+    scale: 0.975;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.sheet-open) .about {
+      scale: none;
+    }
+  }
+
   /* ── Intro ─────────────────────────────── */
   .statement {
     font-size: var(--display-m);

@@ -18,6 +18,7 @@ playwright-report/
 
 # Private source material must never enter this public repository (see docs/CONTENT.md).
 candidate_details*.json
+*[Tt]ranscript*.pdf
 
 # Local environment and tooling
 .env

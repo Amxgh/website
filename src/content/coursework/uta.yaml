@@ -1,0 +1,571 @@
+# Coursework behind the chronology's "uta" entry (a file's name is the id of the entry it
+# belongs to). Sources: the owner's official and unofficial transcripts, which stay outside this
+# repository (the unofficial one itemises the transferred courses), and the owner's word for the
+# final semester's grades and for what counted toward the minor (Calculus III, transferred in,
+# and Linear Algebra for Computer Science and Engineering).
+#
+# Rules (docs/CONTENT.md → "Coursework"):
+# - Names are the catalog's titles written out in full. Course codes never appear, here or on
+#   the site.
+# - Each description is the university catalog's own text, cut only where it stops describing
+#   the course: prerequisites, who is required to take it, cross-listing, repeat rules, assumed
+#   background, the core requirement it satisfies, and (for a topics course) the catalog's
+#   examples of other topics. A course code inside a description becomes that course's name,
+#   and one typo is mended ("one of more" in Parallel Processing).
+# - A course counted by several qualifications is listed once and named in each of them.
+# - Grades are the transcript's; a transferred course shows "Transfer credit" and its term.
+# - The university core is folded away at the end of its sheet: it is there, closed.
+school: The University of Texas at Arlington
+catalog:
+  name: The University of Texas at Arlington catalog, 2026–2027
+  url: https://catalog.uta.edu/
+qualifications:
+  - id: computer-science
+    kind: Honors Bachelor of Science
+    name: Computer Science
+    requirements: https://catalog.uta.edu/engineering/computer/undergraduate/computer-science-bs/#requirementstext
+    groups:
+      - name: Foundations
+        courses:
+          - introduction-to-computer-science-and-engineering
+          - introduction-to-computers-and-programming
+          - intermediate-programming
+          - object-oriented-programming
+          - computer-organization-and-assembly-language-programming
+          - discrete-structures
+          - algorithms-and-data-structures
+      - name: Professional program
+        courses:
+          - programming-languages
+          - fundamentals-of-software-engineering
+          - professional-practices
+          - theoretical-concepts-in-computer-science-and-engineering
+          - operating-systems
+          - database-systems-and-file-structures
+          - linear-algebra-for-computer-science-and-engineering
+          - engineering-probability
+          - computer-network-organization
+          - information-security
+          - computer-system-design-project-i
+          - computer-system-design-project-ii
+      - name: Technical electives
+        courses:
+          - artificial-intelligence
+          - fundamentals-of-machine-learning
+          - fundamentals-of-computer-vision
+          - neural-networks-and-deep-learning
+          - parallel-processing
+          - autonomous-robot-design-and-programming
+          - information-security-ii
+      - name: Mathematics and science
+        courses:
+          - calculus-i
+          - calculus-ii
+          - calculus-iii
+          - general-technical-physics-i
+          - general-technical-physics-ii
+      - name: University core
+        folded: true
+        courses:
+          - rhetoric-and-composition-i
+          - professional-and-technical-communication-for-science-and-engineering
+          - economics-for-engineers
+          - government-of-the-united-states
+          - state-and-local-government
+          - technology-and-science-in-american-society-i
+          - history-of-the-united-states-1865-to-present
+          - topics-in-literature
+          - music-appreciation
+          - student-success
+  - id: physics
+    kind: Second major
+    name: Physics
+    requirements: https://catalog.uta.edu/science/physics/undergraduate/physics-second-major-bs/#requirementstext
+    groups:
+      - name: Required
+        courses:
+          - general-technical-physics-i
+          - general-technical-physics-ii
+          - mathematical-methods-of-physics
+          - introduction-to-modern-physics
+          - intermediate-electricity-and-magnetism
+          - introduction-to-quantum-mechanics
+      - name: Electives
+        courses:
+          - introductory-astrophysics
+          - astrobiology-ii
+          - nuclear-and-particle-physics
+          - individual-learning-by-seminar
+          - observational-astrophysics
+          - gravitation-and-geometry
+  - id: mathematics
+    kind: Minor
+    name: Mathematics
+    requirements: https://catalog.uta.edu/science/math/undergraduate/math-minor/#requirementstext
+    groups:
+      - courses:
+          - calculus-i
+          - calculus-ii
+          - calculus-iii
+          - differential-equations
+          - linear-algebra-for-computer-science-and-engineering
+          - discrete-mathematics
+  - id: artificial-intelligence
+    kind: Undergraduate certificate
+    name: Fundamentals of Artificial Intelligence
+    requirements: https://catalog.uta.edu/engineering/computer/undergraduate/artificial-intelligence-cert/#requirementstext
+    groups:
+      - courses:
+          - artificial-intelligence
+          - fundamentals-of-machine-learning
+          - fundamentals-of-computer-vision
+          - neural-networks-and-deep-learning
+
+courses:
+  # ── Computer science ──
+  - id: introduction-to-computer-science-and-engineering
+    name: Introduction to Computer Science and Engineering
+    term: Spring 2023
+    grade: A
+    description: >-
+      A practical approach to hands-on computer hardware and software systems in a laboratory
+      environment. Students will be exposed to basic engineering concepts such as simple
+      circuits, digital logic, embedded controllers, computer networking, software design, and
+      Linux operating systems.
+  - id: introduction-to-computers-and-programming
+    name: Introduction to Computers and Programming
+    term: Fall 2022
+    grade: A
+    description: >-
+      An introduction to the computer, to the algorithmic process, and to programming using
+      basic control and data structures, using a procedural language.
+  - id: intermediate-programming
+    name: Intermediate Programming
+    term: Spring 2023
+    grade: A
+    description: >-
+      Programming concepts beyond basic control and data structures. Emphasis is given to data
+      structures including linked-lists and trees as well as modular design consistent with
+      software engineering principles.
+  - id: object-oriented-programming
+    name: Object-Oriented Programming
+    term: Fall 2023
+    grade: A
+    description: >-
+      Object-oriented concepts, class diagrams, collection classes, generics, polymorphism, and
+      reusability. Projects involve extensive programming and include graphical user interfaces
+      and multithreading.
+  - id: computer-organization-and-assembly-language-programming
+    name: Computer Organization and Assembly Language Programming
+    term: Fall 2023
+    grade: A
+    description: >-
+      Computer organization from the viewpoint of software, including instruction set
+      architectures, memory addressing, integer and floating-point representation and
+      arithmetic, instruction pipelining, cache, memory virtualization, and I/O. The
+      relationship of higher-level programming languages to assembly language and instruction
+      set architecture is also explored.
+  - id: discrete-structures
+    name: Discrete Structures
+    term: Spring 2023
+    grade: A
+    description: >-
+      Propositional and predicate logic, mathematical proof techniques, sets, combinatorics,
+      functions and relations, graphs, and graph algorithms.
+  - id: algorithms-and-data-structures
+    name: Algorithms and Data Structures
+    term: Fall 2023
+    grade: A
+    description: >-
+      Design and analysis of algorithms with an emphasis on data structures. Approaches to
+      analyzing lower bounds on problems and upper bounds on algorithms. Classical algorithm
+      design techniques including algorithms for sorting, searching, and other operations on
+      data structures such as hash tables, trees, graphs, strings, and advanced data
+      structures, dynamic programming and greedy approaches.
+  - id: programming-languages
+    name: Programming Languages
+    term: Spring 2024
+    grade: A
+    description: >-
+      Introduction, analysis, and evaluation of the important concepts found in a variety of
+      programming languages. Formalisms useful in specifying language syntax and semantics;
+      programming language paradigms such as algorithmic, functional, logic, and
+      object-oriented.
+  - id: fundamentals-of-software-engineering
+    name: Fundamentals of Software Engineering
+    term: Spring 2024
+    grade: A
+    description: >-
+      Software engineering principles, processes, and techniques; software development
+      approaches focusing on functional analysis and functional design methods. Configuration
+      management, implementation strategies, and testing. Team project.
+  - id: professional-practices
+    name: Professional Practices
+    term: Spring 2025
+    grade: A
+    description: >-
+      Ethics. Contemporary social aspects and responsibilities of computing in a global,
+      societal context. Lifelong learning goals and resources. Entrepreneurship and
+      intellectual property. Project involving written and oral communication.
+  - id: theoretical-concepts-in-computer-science-and-engineering
+    name: Theoretical Concepts in Computer Science and Engineering
+    term: Fall 2024
+    grade: A
+    description: >-
+      Selected theoretical concepts including regular and context free languages, finite state
+      and pushdown automata, Turing machines, computability, and NP-completeness.
+  - id: operating-systems
+    name: Operating Systems
+    term: Spring 2024
+    grade: A
+    description: >-
+      Functions and components of an operating system, including process synchronization, job
+      scheduling, memory management, file systems protection, and deadlocks. Related system
+      software, such as loaders, linkers, assemblers, and windowing systems.
+  - id: database-systems-and-file-structures
+    name: Database Systems and File Structures
+    term: Spring 2024
+    grade: A
+    description: >-
+      Database system architecture; file structures for databases, including indexing hashing,
+      and B+-trees; the relational model and algebra; the SQL database language;
+      Entity-Relationship data modeling; functional dependencies and basic normalization.
+  - id: linear-algebra-for-computer-science-and-engineering
+    name: Linear Algebra for Computer Science and Engineering
+    term: Fall 2024
+    grade: A
+    description: >-
+      Solving systems of equations, matrix algebra, determinants, vector spaces, orthogonality
+      and least squares, with applications to computer science.
+  - id: engineering-probability
+    name: Engineering Probability
+    term: Fall 2024
+    grade: A
+    description: >-
+      Topics in engineering that involve random processes. Applications and backgrounds for
+      topics in reliability, inventory systems, and queuing problems, including absolute and
+      conditional probabilities, discrete and continuous random variables, parameter
+      estimation, hypothesis testing, and an introduction to linear regression, experimental
+      design, and analysis of variance.
+  - id: computer-network-organization
+    name: Computer Network Organization
+    term: Spring 2025
+    grade: A
+    description: >-
+      Design and analysis of computer networks. Emphasis on the OSI architecture but discusses
+      other schemes (e.g., ARPAnet). Data link control, local networks, protocols/architectures,
+      network access protocols, transport protocols, internetworking, and ISDN.
+  - id: information-security
+    name: Information Security
+    term: Spring 2025
+    grade: A
+    description: >-
+      Hands-on introduction to the basics of security. Includes system security, buffer
+      overflows, a high-level overview of cryptography, firewalls and intrusion
+      detection/prevention, malware, penetration testing, forensics, and system administration.
+  - id: computer-system-design-project-i
+    name: Computer System Design Project I
+    term: Fall 2025
+    grade: A
+    description: >-
+      Analysis and design of an industry-type project that involves hardware and software
+      components to meet desired needs within realistic constraints and standards. The project
+      is to be completed in Computer System Design Project II the following semester.
+      Multidisciplinary teams of students are required to develop, review, and present problem
+      definition, project planning, requirements formulation, and design specification.
+  - id: computer-system-design-project-ii
+    name: Computer System Design Project II
+    term: Spring 2026
+    grade: B
+    description: >-
+      Implementation, integration, quality assurance through peer review and testing, and
+      deployment of the project designed in Computer System Design Project I; oral
+      presentation, documentation and project demonstration.
+  - id: artificial-intelligence
+    name: Artificial Intelligence
+    term: Fall 2025
+    grade: B
+    honors: true
+    description: >-
+      An introduction to the field of artificial intelligence studying basic techniques such
+      as heuristic search, deduction, learning, problem solving, knowledge representation,
+      uncertainty reasoning and symbolic programming languages such as LISP. Application areas
+      may include intelligent agents, data mining, natural language, machine vision, planning
+      and expert systems.
+  - id: fundamentals-of-machine-learning
+    name: Fundamentals of Machine Learning
+    term: Spring 2025
+    grade: A
+    description: >-
+      This course offers an introduction to machine learning. Topics include naive Bayes
+      classifiers, linear regression, linear classifiers, neural networks and backpropagation,
+      kernel methods, decision trees, feature selection, clustering, and reinforcement
+      learning.
+  - id: fundamentals-of-computer-vision
+    name: Fundamentals of Computer Vision
+    term: Spring 2025
+    grade: A
+    description: >-
+      This course introduces students to basic concepts and techniques in computer vision. The
+      topics covered include morphological operations, connected component analysis, image
+      filters, edge detection, feature extraction, object detection, object recognition,
+      tracking, gesture recognition, image formation and camera models, calibration, and stereo
+      vision.
+  - id: neural-networks-and-deep-learning
+    name: Neural Networks and Deep Learning
+    term: Spring 2025
+    grade: B
+    description: >-
+      This course offers an introduction to neural networks and deep learning. Topics include
+      perceptrons, single-layer neural networks, multi-layer neural networks, Tensorflow and
+      Keras, convolutional neural networks, transfer learning, deep learning methods for object
+      recognition and object detection in images, and sequential learning models for analyzing
+      text. Auto-encoders and generative adversarial networks will be covered to some extent.
+  - id: parallel-processing
+    name: Parallel Processing
+    term: Fall 2024
+    grade: A
+    description: >-
+      Theory and practice of parallel processing, including characterization of parallel
+      processors, models for memory, algorithms, and interprocess synchronization. Issues in
+      parallelizing serial computations, efficiency and speedup analysis. Programming exercises
+      using one or more concurrent programming languages, on one or more parallel computers.
+  - id: autonomous-robot-design-and-programming
+    name: Autonomous Robot Design and Programming
+    term: Fall 2025
+    grade: A
+    honors: true
+    description: >-
+      An introduction to robotics and the design and programming of autonomous robot systems.
+      Topics include basic kinematics, dynamics, and control, as well as sensors, knowledge
+      representation, and programming techniques. Course work includes individual and group
+      projects involving the building and programming of simulated and real robots.
+  - id: information-security-ii
+    name: Information Security II
+    term: Spring 2026
+    grade: A
+    description: >-
+      Deeper study of the fundamentals of security, including symmetric key cryptography,
+      public key cryptography, cryptographic protocols, malware design, network attacks and
+      defenses, data security, privacy, and wireless security.
+
+  # ── Mathematics ──
+  - id: calculus-i
+    name: Calculus I
+    term: Fall 2022
+    grade: A
+    description: >-
+      Concepts of limit, continuity, differentiation and integration; applications of these
+      concepts.
+  - id: calculus-ii
+    name: Calculus II
+    term: Spring 2023
+    grade: A
+    description: >-
+      Applications of integration, techniques of integration, parametric equations, polar
+      coordinates, sequences, and series.
+  - id: calculus-iii
+    name: Calculus III
+    term: Summer 2025
+    transfer: true
+    description: >-
+      Vectors, dot product, cross product, planes, quadric surfaces, partial differentiation,
+      multiple integrals (with applications), line integrals, Green's Theorem, surface
+      integrals, Stokes' Theorem, divergence theorem.
+  - id: differential-equations
+    name: Differential Equations
+    term: Spring 2025
+    transfer: true
+    description: >-
+      Ordinary differential equations with emphasis on the solutions and analysis of first and
+      higher order differential equations drawn from fields of physics, chemistry, geometry, and
+      engineering.
+  - id: discrete-mathematics
+    name: Discrete Mathematics
+    term: Spring 2026
+    grade: A
+    description: >-
+      An introduction into discrete structures. Topics may include propositional calculus, sets
+      and operations, functions and relations, induction, principles of counting, sequences and
+      summations, the binomial theorem, divisibility and modular arithmetic, equivalences and
+      partial orders, graphs and shortest path algorithms, trees and minimal spanning trees,
+      tree traversal, and elements of boolean algebra.
+
+  # ── Physics ──
+  - id: general-technical-physics-i
+    name: General Technical Physics I
+    term: Spring 2023
+    grade: A
+    description: >-
+      The first half of a one-year technical course. The study of physical phenomena in the
+      fields of mechanics, heat, and waves.
+  - id: general-technical-physics-ii
+    name: General Technical Physics II
+    term: Fall 2023
+    grade: A
+    description: >-
+      The second half of a one-year technical course. The study of physical phenomena
+      including electricity, magnetism, circuit theory, light, and optics.
+  - id: mathematical-methods-of-physics
+    name: Mathematical Methods of Physics
+    term: Fall 2025
+    grade: B
+    description: >-
+      Harmonic oscillators, waves, vector description of particles and fields, coordinate
+      transformations, eigenvalue problems, and systems of linear equations.
+  - id: introduction-to-modern-physics
+    name: Introduction to Modern Physics
+    term: Fall 2024
+    grade: A
+    description: >-
+      A brief introduction to the theories of quantum mechanics and statistical mechanics
+      followed by a survey of atomic physics, conductors, semiconductors and modern electronic
+      devices, nuclear and sub-nuclear physics.
+  - id: intermediate-electricity-and-magnetism
+    name: Intermediate Electricity and Magnetism
+    term: Fall 2025
+    grade: A
+    description: >-
+      Vector algebra and vector calculus applied to electrostatics, magnetostatics, the study
+      of dielectric materials, and boundary value problems.
+  - id: introduction-to-quantum-mechanics
+    name: Introduction to Quantum Mechanics
+    term: Fall 2025
+    grade: A
+    description: >-
+      Schrodinger equation and implications, the free particle, the one-electron atom, the
+      potential barrier, and perturbation theory.
+  - id: introductory-astrophysics
+    name: Introductory Astrophysics
+    term: Spring 2026
+    grade: A
+    description: >-
+      This course introduces Science and Engineering majors to astrophysics. Subject matter
+      includes the solar system, stellar properties and evolution, the Milky Way galaxy, normal
+      and active galaxies, and cosmology.
+  - id: astrobiology-ii
+    name: Astrobiology II
+    term: Spring 2025
+    grade: A
+    description: >-
+      This is an interdisciplinary course between astrophysics, biology and geology. Topics
+      include basic properties of life, habitability of Earth, studies of possible life
+      regarding Mars, Europa & Titan, space missions, exoplanets and exomoons, stellar
+      habitable zones, multistellar systems, exoEarths, biomarkers, SETI, Fermi paradox, Drake
+      equation, cosmology.
+  - id: nuclear-and-particle-physics
+    name: Nuclear and Particle Physics
+    term: Spring 2026
+    grade: A
+    description: >-
+      The study of atomic nuclei and the fundamental constituents of matter. Topics include
+      nuclear structure, radioactivity, nuclear reactions, fission, fusion, particles and their
+      interactions, the standard model of particle physics, experimental methods, accelerators,
+      and examples from current research topics.
+  - id: individual-learning-by-seminar
+    name: Individual Learning by Seminar
+    term: Fall 2025
+    grade: A
+    description: >-
+      Individual instruction on using the seminar as a model of learning current topics in
+      physics. An individual report is required.
+  - id: observational-astrophysics
+    name: "Special Topics: Observational Astrophysics"
+    term: Fall 2025
+    grade: A
+    description: >-
+      Selected topics arranged on an individual basis.
+  - id: gravitation-and-geometry
+    name: "Special Topics: Gravitation and Geometry"
+    term: Spring 2026
+    grade: A
+    description: >-
+      Selected topics arranged on an individual basis.
+
+  # ── University core ──
+  - id: rhetoric-and-composition-i
+    name: Rhetoric and Composition I
+    term: Fall 2023
+    grade: A
+    description: >-
+      Introduction to college reading and writing. Emphasizes recursive writing processes,
+      rhetorical analysis, synthesis of sources, and argument.
+  - id: professional-and-technical-communication-for-science-and-engineering
+    name: Professional and Technical Communication for Science and Engineering
+    term: Fall 2024
+    grade: A
+    description: >-
+      Theory and practice in written and oral presentations with an emphasis on professional
+      and technical communication for science and engineering.
+  - id: economics-for-engineers
+    name: Economics for Engineers
+    term: Fall 2022
+    grade: A
+    description: >-
+      Methods used for determining the comparative financial desirability of engineering
+      alternatives. Provides the student with the basic tools required to analyze engineering
+      alternatives in terms of their worth and cost, an essential element of engineering
+      practice. The student is introduced to the concept of the time value of money and the
+      methodology of basic engineering economy techniques. The course will provide the student
+      with the background to enable them to pass the Engineering Economy portion of the
+      Fundamentals of Engineering exam.
+  - id: government-of-the-united-states
+    name: Government of the United States
+    term: Spring 2023
+    grade: A
+    description: >-
+      The Constitution and government of the United States. The organization, procedures, and
+      duties of the branches of the government, together with their accomplishments and
+      defects.
+  - id: state-and-local-government
+    name: State and Local Government
+    term: Spring 2024
+    grade: A
+    description: >-
+      The principles and organization of American state, county, and municipal government,
+      together with current problems and the Constitution and government of Texas.
+  - id: technology-and-science-in-american-society-i
+    name: Technology and Science in American Society I
+    term: Fall 2024
+    grade: A
+    description: >-
+      An introduction to the major scientific discoveries and technological innovations that
+      influenced the development of American society and culture from the pre-colonial period
+      to the Civil War era.
+  - id: history-of-the-united-states-1865-to-present
+    name: History of the United States, 1865 to Present
+    term: Summer 2025
+    transfer: true
+    description: >-
+      An introduction to the political, social, economic, and cultural history of the United
+      States since 1865. This course is designed to help students understand and evaluate their
+      society, comprehend the historical experience, and further develop reading and writing
+      competencies and critical skills.
+  - id: topics-in-literature
+    name: "Topics in Literature: Python Coding for Literature"
+    term: Spring 2024
+    grade: A
+    description: >-
+      Focuses on a particular genre, theme, or issue to enable comparison and analysis of
+      several texts. Emphasizes critical thinking, reading, and writing.
+  - id: music-appreciation
+    name: Music Appreciation
+    term: Fall 2023
+    grade: A
+    description: >-
+      Course designed to develop intelligent listening and enjoyment of music. Provides an
+      opportunity to increase the student's cultural experience and vocabulary.
+  - id: student-success
+    name: Student Success
+    term: Fall 2022
+    grade: A
+    description: >-
+      A first-year seminar that introduces new students to academic and success skills to aid
+      their transition into college. The goal of the course is to help students identify their
+      individual needs, determine what resources are appropriate, recognize the faculty role in
+      their development, and formulate a plan for an actively engaged and enriched experience
+      from campus to career. Experiential learning opportunities will be discussed, including
+      undergraduate research, leadership, international engagement, community engagement and
+      career development. Students will understand how critical thinking and study skills can
+      be applied to academic content, explore chosen majors and possible career pathways, and
+      connect to activities and resources on campus.

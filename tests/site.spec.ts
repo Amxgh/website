@@ -157,7 +157,8 @@ test.describe('five rooms', () => {
   });
 
   test('external links only point at verified destinations, and open in a new tab', async ({ page }) => {
-    const allowed = ['github.com', 'www.linkedin.com'];
+    // The university catalog is where About's course descriptions come from.
+    const allowed = ['github.com', 'www.linkedin.com', 'catalog.uta.edu'];
     for (const room of ROOMS) {
       await page.goto(room.path);
       const links = await page.locator('a[href^="http"]').evaluateAll((as) =>

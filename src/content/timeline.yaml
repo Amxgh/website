@@ -12,12 +12,12 @@
     - First-semester systems work includes a transparent checkpoint-restart for Linux, a Unix shell in C and recursive programs in RISC-V assembly.
 - id: uta
   track: study
-  title: Honors BS Computer Science · BA Physics
+  title: Honors BS Computer Science and Physics
   org: The University of Texas at Arlington
   place: Arlington, TX
   start: 2022-08
   end: 2026-05
-  summary: Honors Bachelor of Science in Computer Science and Bachelor of Arts in Physics, with a minor in mathematics.
+  summary: Honors Bachelor of Science in Computer Science with a second major in physics and a minor in mathematics, and an undergraduate certificate in the fundamentals of artificial intelligence.
 - id: uta-research
   track: research
   title: Undergraduate Researcher, LLM Systems & NLP

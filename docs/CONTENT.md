@@ -9,6 +9,7 @@ the words, add a project or publish photographs.
 | The greeting and the room hints | `src/content/pages/home.md` | Home |
 | Statement, narrative, "Drawn to" | `src/content/pages/about.md` | About |
 | Study, work, research and community | `src/content/timeline.yaml` | About → chronology |
+| Coursework (courses, descriptions, grades) | `src/content/coursework/<entry>.yaml` | About → an entry's qualifications → sheets |
 | Projects | `src/content/projects/<id>.md` | Projects (index, loupe, sheet) |
 | Project areas | `src/lib/taxonomy.ts` | Projects → headings |
 | Research | `src/content/research/<id>.md` | Research |
@@ -44,7 +45,9 @@ was used as a source of facts, never as a source of layout:
 Rules for future edits:
 
 1. **Never copy the file, or any part of it, into this repository.** `.gitignore` refuses
-   `candidate_details*.json` as a guard.
+   `candidate_details*.json` as a guard, and transcripts (`*transcript*.pdf`) too: the
+   coursework on About was taken from the official transcript, which carries a student
+   number, a date of birth and a Social Security number.
 2. Rewrite facts for the web in plain sentences. Never paste bullets or internal notes.
 3. Where the notes and a public repository disagree, check, choose and record the decision.
    The current decisions are listed in `docs/VERIFICATION.md` → "Data decisions".
@@ -116,6 +119,61 @@ Keep Home short. It is a greeting; everything else has a room.
 The axis spans whole years around the entries. "now" follows the visitor's clock. The part of
 a span after today (a degree that ends in the future) is drawn fainter, and an ongoing span
 fades towards "now". The entry selected first is the ongoing research entry.
+
+### Coursework (`src/content/coursework/<entry>.yaml`)
+
+A chronology entry with a coursework file lists its qualifications (a degree, a second
+major, a minor, a certificate); each opens a sheet of its courses. The file is named after the
+entry's `id`: `coursework/uta.yaml` belongs to `uta`. Adding Northeastern means adding
+`coursework/northeastern.yaml`; nothing else changes.
+
+```yaml
+school: The University of Texas at Arlington
+catalog: { name: The University of Texas at Arlington catalog, 2026–2027, url: https://catalog.uta.edu/ }
+qualifications:
+  - id: computer-science              # the sheet's address: /about/#uta-computer-science
+    kind: Honors Bachelor of Science  # "Second major", "Minor", "Undergraduate certificate"
+    name: Computer Science
+    requirements: https://catalog.uta.edu/…   # the catalog's requirements page
+    groups:                           # as the catalog arranges the requirements
+      - name: Foundations             # optional: a short list needs no group name
+        courses: [algorithms-and-data-structures, …]
+      - name: University core
+        folded: true                  # optional: kept, but closed at the end of the sheet
+        courses: [music-appreciation, …]
+courses:
+  - id: algorithms-and-data-structures
+    name: Algorithms and Data Structures      # the catalog title, written out in full
+    term: Fall 2023
+    grade: A                          # A | B | C | D | P
+    honors: true                      # optional: taken for Honors credit
+    transfer: true                    # optional: transferred in (no grade; the term it came in)
+    description: >-
+      Design and analysis of algorithms with an emphasis on data structures. …
+```
+
+Rules (the build enforces the first and the last):
+
+- **No course codes**, anywhere: not in names, descriptions, ids or addresses. A name or
+  description containing one ("CSE 3318") fails the build.
+- **Names are the catalog's titles in full**: "&" becomes "and", and abbreviations are spelled
+  out ("Linear Algebra for CSE" becomes "Linear Algebra for Computer Science and
+  Engineering"). A topics course carries its topic: "Special Topics: Gravitation and Geometry".
+- **Descriptions are the catalog's own words.** Cut only what stops describing the course:
+  prerequisites, who must take it, cross-listings, repeat rules, assumed background, the core
+  requirement it satisfies, and a topics course's examples of other topics. A course code in
+  the text becomes that course's name. Never paraphrase or add.
+- **A course counted by several qualifications is defined once** and named in each
+  qualification's groups. Each listing then says "Also · …" with the others.
+- **Grades come from the transcript only.** The transcript itself (with its student number,
+  date of birth and Social Security number) never enters this repository. A transferred course
+  shows "Transfer credit" and its term, never the other school's grade. Leave out courses that
+  count toward no listed qualification. Never show a GPA, Latin honours or zero-credit honors
+  research: the owner chose to leave them out.
+- **The university core is folded away** (`folded: true`): it is listed, but closed at the end
+  of its sheet, and the course counts leave it out.
+- Every course must belong to a qualification, and every course a qualification names must
+  exist.
 
 ## Projects (`src/content/projects/<id>.md`)
 
