@@ -72,7 +72,7 @@ const { projects, class: where } = Astro.props;
       background-color var(--dur-2) var(--ease-out);
   }
 
-  .related-link:is(:hover, :focus-visible) {
+  .related-link:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     border-color: var(--fg-4);
     background: var(--surface-1);
   }
