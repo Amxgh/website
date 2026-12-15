@@ -114,13 +114,11 @@ pre {
   color: var(--selection-fg);
 }
 
+/* No rings: keyboard focus is shown in the design's own language, by each element's own cue
+   (mostly the cue it gives the pointer: a wash, a lift, an arrow, a colour), never a browser
+   outline. Every focusable element must change visibly when focused (a11y.spec.ts checks). */
+:focus,
 :focus-visible {
-  outline: 1.5px solid var(--focus);
-  outline-offset: 4px;
-  border-radius: 3px;
-}
-
-:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -161,6 +159,13 @@ pre {
 
 .link:hover {
   text-decoration-color: var(--fg-2);
+}
+
+/* A text link in focus: its underline turns to the accent (focus is a state). */
+.link:focus-visible,
+.prose a:focus-visible {
+  color: var(--ink);
+  text-decoration-color: var(--accent);
 }
 
 .sr-only {
@@ -236,6 +241,11 @@ pre {
 
 .develop {
   animation: develop var(--dur-develop) var(--ease-out) var(--d, 0ms) both;
+}
+
+/* Focus handed back to where a pointer user was (scripts/focus.ts) keeps its place quietly. */
+[data-quiet-focus]:focus-visible {
+  outline: none;
 }
 
 /* A room prepared out of sight (prerendered, so that moving to it is instant) holds every
