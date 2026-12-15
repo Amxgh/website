@@ -252,8 +252,11 @@ const coursework = defineCollection({
               name: z.string(),
               /** The catalog's page of requirements for it. */
               requirements: z.url(),
-              /** Groups as the catalog arranges the requirements; a short list needs no name. */
-              groups: z.array(z.object({ name: z.string().optional(), courses: z.array(slug).min(1) }).strict()).min(1),
+              /** Groups as the catalog arranges the requirements; a short list needs no name. A
+                  folded group (the university core) waits closed at the end of the sheet. */
+              groups: z
+                .array(z.object({ name: z.string().optional(), folded: z.boolean().default(false), courses: z.array(slug).min(1) }).strict())
+                .min(1),
             })
             .strict(),
         )
@@ -270,7 +273,7 @@ const coursework = defineCollection({
                 .regex(/^(Spring|Summer|Fall) \d{4}$/, 'Use terms like "Fall 2023"')
                 .optional(),
               grade: z.enum(['A', 'B', 'C', 'D', 'P']).optional(),
-              /** Credit brought in from another school: no grade here. */
+              /** Credit brought in from another school: no grade here, only its term. */
               transfer: z.boolean().default(false),
               /** Taken for Honors credit (the transcript notes it). */
               honors: z.boolean().default(false),
