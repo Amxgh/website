@@ -12,7 +12,8 @@
  */
 import type { CollectionEntry } from 'astro:content';
 import Icon from '~/components/Icon.astro';
-import { formatYears, pad2 } from '~/lib/format';
+import Related from '~/components/research/Related.astro';
+import { pad2 } from '~/lib/format';
 
 interface Props {
   entry: CollectionEntry<'research'>;
@@ -22,6 +23,7 @@ interface Props {
 const { entry, related } = Astro.props;
 const { problem, stages, closing } = entry.data;
 const steps = 1 + stages.length + 1; // problem, stages, closing
+
 ---
 
 <div class="story" data-story={entry.id} style={`--steps: ${steps}`}>
@@ -194,24 +196,7 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
                 {closing.title}
               </h3>
               <p class="body">{closing.body}</p>
-              {related.length > 0 && (
-                <ul role="list" class="related">
-                  {related.map((p) => (
-                    <li>
-                      <a href={`/projects/#${p.id}`} class="related-link">
-                        <span class="related-meta label">
-                          Related project · {formatYears(p.data.start, p.data.end)}
-                        </span>
-                        <span class="related-title">{p.data.title}</span>
-                        <span class="related-summary">{p.data.summary}</span>
-                        <span class="related-go label">
-                          Open in Projects <Icon name="arrow-right" size="1em" />
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {related.length > 0 && <Related projects={related} class="in-story" />}
             </div>
             <figure class="art" aria-hidden="true">
               <svg viewBox="0 0 420 320" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
@@ -232,6 +217,11 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     <span class="hint" data-story-hint aria-hidden="true"><Icon name="chevron-down" size="1.15em" /></span>
   </div>
 </div>
+{
+  /* The related projects, at the end of the last page; on phones, where a page is no taller than
+     the screen and the last one cannot hold them, they follow the story in the page instead. */
+  related.length > 0 && <Related projects={related} class="after-story" />
+}
 
 <style>
   /* ── List mode: the default, and what browsers without JavaScript get ── */
@@ -329,46 +319,6 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     fill: var(--fg-2);
   }
 
-  .related {
-    margin-top: var(--s-6);
-  }
-
-  .related-link {
-    display: grid;
-    gap: var(--s-2);
-    max-width: 34rem;
-    padding: var(--s-5);
-    border: 1px solid var(--line-2);
-    border-radius: 16px;
-    transition:
-      border-color var(--dur-2) var(--ease-out),
-      background-color var(--dur-2) var(--ease-out);
-  }
-
-  .related-link:hover {
-    border-color: var(--fg-4);
-    background: var(--surface-1);
-  }
-
-  .related-title {
-    font-family: var(--font-display);
-    font-weight: 300;
-    font-size: var(--display-s);
-    color: var(--ink);
-  }
-
-  .related-summary {
-    color: var(--fg-2);
-    font-size: var(--text-md);
-  }
-
-  .related-go {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    color: var(--fg-1);
-  }
-
   @media (min-width: 56rem) {
     .pane {
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -384,7 +334,7 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     --travel: 62svh;
     --dwell: 34svh;
     position: relative;
-    height: calc(100svh + (var(--steps) - 1) * (var(--travel) + var(--dwell)));
+    height: calc(100svh + (var(--steps) - 1) * (var(--travel) + var(--dwell)) + var(--coda, 0px));
     padding: 0;
   }
 
@@ -552,8 +502,12 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     transition: color var(--dur-2) var(--ease-out);
   }
 
-  .node:hover .name {
+  .node:is(:hover, :focus-visible) .name {
     color: var(--fg-1);
+  }
+
+  .node:focus-visible .marker {
+    border-color: var(--fg-1);
   }
 
   .node[data-lit] .marker::after {
