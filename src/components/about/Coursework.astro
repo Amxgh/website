@@ -5,10 +5,12 @@
  *
  * Three levels, each reached by choice: the sheet lists the courses in the catalog's groups;
  * a course opens to its description from the university catalog; inside it, "Grade" develops
- * the grade. A course counted by several qualifications says so ("Also · Mathematics"). The
- * university core waits in a closed fold at the end. Course codes never appear. Without JavaScript a sheet opens through :target and every course is a
- * plain disclosure. Behaviour: scripts/coursework.ts. The sheet is the Projects sheet's
- * cousin: the same surface, scrim, close hint and motion.
+ * the grade. A course counted by several qualifications is simply listed in each. The
+ * university core waits in a closed fold at the end. Nothing is explained in words: chevrons,
+ * the pointer and the close button are the cues. Course codes never appear. Without JavaScript
+ * a sheet opens through :target and every course is a plain disclosure. Behaviour:
+ * scripts/coursework.ts. The sheet is the Projects sheet's cousin: the same surface, scrim and
+ * motion.
  */
 import Icon from '~/components/Icon.astro';
 import { coursesOf, type Coursework } from '~/lib/content';
@@ -22,14 +24,14 @@ const { items } = Astro.props;
 const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
   cw.qualifications.map((q) => {
     const groups = coursesOf(cw, q);
-    const total = groups.reduce((n, g) => n + (g.folded ? 0 : g.courses.length), 0);
-    const folded = groups.filter((g) => g.folded).map((g) => (g.name ? `the ${g.name.toLowerCase()}` : 'the rest'));
-    // A list of several groups is set in two columns of whole groups, split where they come
-    // out most even (a course with an "Also" line is a little taller; a fold is one row).
-    const weight = (g: (typeof groups)[number]) => (g.folded ? 1.5 : g.courses.reduce((w, c) => w + (c.also.length ? 1.55 : 1), 0) + 1.5);
+    // A long list (more than eight courses in view) is set in two columns of whole groups,
+    // split where they come out most even (a fold counts as one row). A short one stays a single
+    // column in a narrower sheet.
+    const weight = (g: (typeof groups)[number]) => (g.folded ? 1.5 : g.courses.length + 1.5);
     const all = groups.reduce((w, g) => w + weight(g), 0);
+    const shown = groups.reduce((n, g) => n + (g.folded ? 0 : g.courses.length), 0);
     let split = groups.length;
-    if (groups.length > 1) {
+    if (groups.length > 1 && shown > 8) {
       let best = Infinity;
       let left = 0;
       groups.forEach((g, i) => {
@@ -41,7 +43,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
       });
     }
     const columns = [groups.slice(0, split), groups.slice(split)].filter((c) => c.length > 0);
-    return { id: `${entry}-${q.id}`, path: `${entry}/${q.id}`, cw, q, years, total, folded, columns };
+    return { id: `${entry}-${q.id}`, path: `${entry}/${q.id}`, cw, q, years, columns };
   }),
 );
 ---
@@ -66,9 +68,6 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
                 Coursework · {s.cw.school} · {s.years}
               </p>
               <div class="sheet-close">
-                <span class="label close-hint" aria-hidden="true">
-                  <kbd>Esc</kbd> or click outside
-                </span>
                 <a class="close" href="#" data-cw-close aria-label="Close coursework">
                   <Icon name="close" size="1em" />
                 </a>
@@ -79,10 +78,6 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
               <h2 class="display sheet-title" id={`${s.id}-title`}>
                 <span data-cw-title>{s.q.name}</span> <em>{s.q.kind}</em>
               </h2>
-              <p class="sheet-summary">
-                {s.total} courses{s.folded.length > 0 && `, with ${s.folded.join(' and ')} folded away at the end`}. Each opens to its description in the university’s catalog, and then
-                to its grade.
-              </p>
             </div>
 
             <div class:list={['columns', s.columns.length > 1 && 'two']}>
@@ -93,21 +88,21 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
                       <ul role="list" class="courses">
                         {g.courses.map((c) => (
                           <li>
-                            <details class="course" name={`${s.id}-course`} data-course={c.id}>
+                            <details class="course" name={`${s.id}-course`} data-course={c.id} data-status={c.status}>
                               <summary>
                                 <span class="dot" aria-hidden="true" />
                                 <span class="c-name">{c.name}</span>
-                                {c.also.length > 0 && (
-                                  <span class="label c-also">
-                                    Also<span class="sr-only"> counts toward</span> · {c.also.map((o) => o.name).join(' · ')}
-                                  </span>
-                                )}
                                 <span class="c-icon" aria-hidden="true">
                                   <Icon name="chevron-down" size="1em" />
                                 </span>
                               </summary>
                               <div class="c-body">
                                 <p class="c-desc">{c.description}</p>
+                                {c.status !== 'completed' ? (
+                                  <p class="label c-when">
+                                    {c.status === 'in-progress' ? 'In progress' : 'Enrolled'} · {c.term}
+                                  </p>
+                                ) : (
                                 <details class="grade" data-grade>
                                   <summary>
                                     <span class="label">Grade</span>
@@ -131,6 +126,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
                                     )}
                                   </p>
                                 </details>
+                                )}
                               </div>
                             </details>
                           </li>
@@ -270,23 +266,6 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     margin: -0.5rem -0.5rem 0 0;
   }
 
-  .close-hint {
-    text-transform: none;
-    letter-spacing: 0.02em;
-    transition: color var(--dur-2) var(--ease-out);
-  }
-
-  .sheets:has(.scrim:hover) .close-hint {
-    color: var(--fg-1);
-  }
-
-  kbd {
-    padding: 0.1em 0.45em;
-    border: 1px solid var(--line-2);
-    border-radius: 5px;
-    font-size: 0.95em;
-  }
-
   .close {
     display: grid;
     place-items: center;
@@ -324,11 +303,6 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
 
   .sheet-title [data-cw-title] {
     display: inline-block;
-  }
-
-  .sheet-summary {
-    max-width: 60ch;
-    color: var(--fg-2);
   }
 
   /* ── The courses ── */
@@ -425,7 +399,7 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     interpolate-size: allow-keywords;
   }
 
-  /* A course: its point, its name (with what else it counts toward beneath), its chevron. */
+  /* A course: its point, its name, its chevron. */
   .course > summary {
     display: grid;
     grid-template-columns: 0.9rem minmax(0, 1fr) 1rem;
@@ -468,6 +442,32 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
     scale: 1.4;
   }
 
+  /* A course under way is half drawn; one not yet begun is an empty ring, like planned time on
+     the chronology. Opened, either is lit like any other. */
+  .course[data-status='in-progress'] > summary .dot,
+  .course[data-status='enrolled'] > summary .dot {
+    width: 7px;
+    height: 7px;
+    box-shadow: inset 0 0 0 1px var(--fg-2);
+  }
+
+  .course[data-status='in-progress'] > summary .dot {
+    background: linear-gradient(90deg, var(--fg-2) 50%, transparent 50%);
+  }
+
+  .course[data-status='enrolled'] > summary .dot {
+    background: transparent;
+  }
+
+  .course[data-status][open] > summary .dot {
+    background: var(--accent);
+    box-shadow: none;
+  }
+
+  .c-when {
+    color: var(--fg-3);
+  }
+
   .c-name {
     color: var(--fg-1);
     letter-spacing: -0.005em;
@@ -483,12 +483,6 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
 
   .course > summary:hover .c-name {
     transform: translateX(calc(3px * var(--motion)));
-  }
-
-  .c-also {
-    grid-column: 2;
-    grid-row: 2;
-    color: var(--fg-3);
   }
 
   .dot {
@@ -650,10 +644,6 @@ const sheets = items.flatMap(({ entry, years, coursework: cw }) =>
       width: auto;
       bottom: calc(var(--island-clear) - var(--s-5));
       border-radius: 18px;
-    }
-
-    .close-hint {
-      display: none;
     }
 
     .c-body {
