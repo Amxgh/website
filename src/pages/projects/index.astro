@@ -58,9 +58,9 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
                 <span class="count label">{pad2(group.projects.length)}</span>
               </h2>
               <ol role="list">
-                {group.projects.map((p) => (
+                {group.projects.map((p, k) => (
                   <li>
-                    <a class="row" href={`#${p.id}`} data-project={p.id}>
+                    <a class="row" href={`#${p.id}`} data-project={p.id} style={`--i: ${k}`}>
                       <span class="n label">{number.get(p.id)}</span>
                       <span class="t" data-decode>
                         {p.data.title}
@@ -394,7 +394,10 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
   }
 
   .area-name {
-    transition: color var(--dur-1) ease-out;
+    display: inline-block;
+    transition:
+      color var(--dur-1) ease-out,
+      transform var(--dur-3) var(--ease-spring);
   }
 
   /* The cue that an area opens on its own: the grid its rows will become, drawn beside it. */
@@ -405,24 +408,37 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     vertical-align: 0.12em;
     color: var(--fg-2);
     opacity: 0;
-    transform: translateX(calc(-6px * var(--motion)));
+    transform: translateX(calc(-6px * var(--motion))) scale(0.6);
     transition:
       opacity var(--dur-2) var(--ease-out),
-      transform var(--dur-2) var(--ease-out);
+      transform var(--dur-3) var(--ease-spring);
   }
 
-  .area:not(:disabled):hover .area-go,
-  .area:not(:disabled):focus-visible .area-go {
+  /* Pointed at or focused, an area answers as a whole: its name comes forward, the grid its rows
+     will become springs in beside it, its count lights, and its projects' numbers light one
+     after another down the list, the rows it is about to gather. */
+  .area:not(:disabled):is(:hover, :focus-visible) .area-go {
     opacity: 1;
     transform: none;
   }
 
-  .area:not(:disabled):hover .area-name {
+  .area:not(:disabled):is(:hover, :focus-visible) .area-name {
     color: var(--fg-1);
+    transform: translateX(calc(5px * var(--motion)));
   }
 
   .count {
     color: var(--fg-3);
+    transition: color var(--dur-2) var(--ease-out);
+  }
+
+  .group:has(.area:not(:disabled):is(:hover, :focus-visible)) .count,
+  .group:has(.area:not(:disabled):is(:hover, :focus-visible)) .row .n {
+    color: var(--accent);
+  }
+
+  .group:has(.area:not(:disabled):is(:hover, :focus-visible)) .row .n {
+    transition-delay: calc(var(--i, 0) * 45ms);
   }
 
   .row {
@@ -467,23 +483,26 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
   }
 
   .row:hover,
+  .row:focus-visible:not([data-quiet-focus]),
   .row[data-active] {
     background: var(--surface-2);
   }
 
   .row:hover .t,
+  .row:focus-visible:not([data-quiet-focus]) .t,
   .row[data-active] .t {
     color: var(--ink);
     transform: translateX(calc(4px * var(--motion)));
   }
 
   .row:hover .n,
+  .row:focus-visible:not([data-quiet-focus]) .n,
   .row[data-active] .n {
     color: var(--accent);
   }
 
   .row:hover .go,
-  .row:focus-visible .go {
+  .row:focus-visible:not([data-quiet-focus]) .go {
     opacity: 1;
     transform: none;
   }
@@ -634,7 +653,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     transition: color var(--dur-1) ease-out;
   }
 
-  .back:hover {
+  .back:is(:hover, :focus-visible) {
     color: var(--ink);
   }
 
@@ -681,7 +700,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
   }
 
   .tile:hover,
-  .tile:focus-visible {
+  .tile:focus-visible:not([data-quiet-focus]) {
     --mark: 22px;
     --mark-c: var(--fg-2);
     background-color: color-mix(in srgb, var(--surface-1) 60%, transparent);
@@ -738,7 +757,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
   }
 
   .tile:hover .tile-open,
-  .tile:focus-visible .tile-open {
+  .tile:focus-visible:not([data-quiet-focus]) .tile-open {
     opacity: 1;
   }
 
@@ -859,7 +878,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
       background-color var(--dur-2) var(--ease-out);
   }
 
-  .close:hover {
+  .close:is(:hover, :focus-visible) {
     color: var(--ink);
     background: var(--surface-2);
   }
@@ -960,8 +979,9 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     transition: border-color var(--dur-1) ease-out;
   }
 
-  .link-out:hover {
+  .link-out:is(:hover, :focus-visible) {
     border-color: var(--fg-2);
+    color: var(--ink);
   }
 
   .note {
@@ -1008,8 +1028,12 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     transition: color var(--dur-1) ease-out;
   }
 
-  .more summary:hover .more-title {
+  .more summary:is(:hover, :focus-visible) .more-title {
     color: var(--ink);
+  }
+
+  .more summary:focus-visible .more-icon {
+    color: var(--accent);
   }
 
   .more-icon,
@@ -1140,7 +1164,7 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
     color: var(--ink);
   }
 
-  .table summary:hover code {
+  .table summary:is(:hover, :focus-visible) code {
     color: var(--accent);
   }
 
