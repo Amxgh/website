@@ -308,6 +308,25 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   animation: none;
 }
 
+/* The island's drop is carried between rooms by the browser (Base.astro): its group glides
+   from where the drop was in the page just left to where it rests here, springing a little as
+   it lands, on the compositor. Only the new page's drop is drawn, stretched with its group. */
+/* (Base.astro replaces this with a glide that only moves and scales the drop, which the
+   compositor can run alone; this is the fallback when the old position is not known.) */
+::view-transition-group(island-lens) {
+  animation-duration: 660ms;
+  animation-timing-function: var(--ease-glide);
+}
+
+::view-transition-old(island-lens) {
+  display: none;
+}
+
+::view-transition-new(island-lens) {
+  animation: none;
+  block-size: 100%;
+}
+
 /* The path in the corner rewrites itself rather than sliding. */
 ::view-transition-group(corner-tl) {
   animation: none;
