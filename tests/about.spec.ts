@@ -55,6 +55,66 @@ test.describe('about', () => {
   });
 });
 
+test.describe('about: the chronology by track', () => {
+  test('a row opens like a drawer under the pointer: each span shows its role, and its name an arrow', async ({ page }) => {
+    await page.goto('/about/');
+    const study = page.locator('.track[data-track="study"]');
+    const notes = study.locator('.span-note');
+    await expect(notes.first()).toHaveCSS('opacity', '0');
+    await study.scrollIntoViewIfNeeded();
+    const closed = (await study.boundingBox())!.height;
+    const box = (await study.boundingBox())!;
+    await page.mouse.move(box.x + box.width - 40, box.y + 12);
+    await expect.poll(async () => (await study.boundingBox())!.height).toBeGreaterThan(closed + 20);
+    await expect(notes.first()).toHaveCSS('opacity', '1');
+    expect((await notes.allTextContents()).map((t) => t.trim())).toEqual(['Honors BS Computer Science and Physics', 'MS Computer Science']);
+    await expect(study.locator('.track-go')).toHaveCSS('opacity', '1');
+    // The other rows stay closed.
+    await expect(page.locator('.track[data-track="work"] .span-note').first()).toHaveCSS('opacity', '0');
+  });
+
+  test('a track opens on its own, oldest first down its thread; Escape, the back control and Back close it', async ({ page }) => {
+    await page.goto('/about/');
+    const name = page.locator('.track-name[data-open-track="study"]');
+    await name.click();
+    await expect(page).toHaveURL(/\/about\/\?track=study$/);
+    const view = page.locator('[data-track-view="study"]');
+    await expect(view).toBeVisible();
+    await expect(page.locator('.axis')).toBeHidden();
+    await expect(name).toHaveAttribute('aria-expanded', 'true');
+    expect(await view.locator('.beat-year').allTextContents()).toEqual(['2022', '2026']);
+    await expect(view.locator('.beat-title').first()).toContainText('The University of Texas at Arlington');
+    await expect(view.locator('[data-coursework="uta-computer-science"]')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(view).toBeHidden();
+    await expect(page.locator('.axis')).toBeVisible();
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(name).toBeFocused();
+
+    await name.click();
+    await expect(view).toBeVisible();
+    await view.locator('[data-close-track]').click();
+    await expect(view).toBeHidden();
+
+    await name.click();
+    await expect(view).toBeVisible();
+    await page.goBack();
+    await expect(view).toBeHidden();
+    await expect(page).toHaveURL(/\/about\/$/);
+    await page.goForward();
+    await expect(view).toBeVisible();
+  });
+
+  test("arriving at a track's address shows it at once", async ({ page }) => {
+    await page.goto('/about/?track=research');
+    const view = page.locator('[data-track-view="research"]');
+    await expect(view).toBeVisible();
+    await expect(view.locator('.beat')).toHaveCount(1);
+    await expect(view.locator('.entry-link')).toHaveAttribute('href', '/research/');
+  });
+});
+
 test.describe('about: the colophon', () => {
   test('credits the idea and how it was built, and links the source', async ({ page }) => {
     await page.goto('/about/');
@@ -161,7 +221,7 @@ test.describe('about: coursework', () => {
 
   test('a qualification opens its sheet; Escape, outside, the close button and Back close it', async ({ page }) => {
     await openUta(page);
-    const row = page.locator('[data-coursework="uta-computer-science"]');
+    const row = page.locator('[data-entry-panel="uta"] [data-coursework="uta-computer-science"]');
     const cs = sheet(page, 'uta-computer-science');
     const closers: Array<[string, () => Promise<unknown>]> = [
       ['Escape', () => page.keyboard.press('Escape')],
@@ -209,7 +269,7 @@ test.describe('about: coursework', () => {
 
     // A sheet opens fresh.
     await page.keyboard.press('Escape');
-    await page.locator('[data-coursework="uta-computer-science"]').click();
+    await page.locator('[data-entry-panel="uta"] [data-coursework="uta-computer-science"]').click();
     await expect(sheet(page, 'uta-computer-science').locator('details.course[open]')).toHaveCount(0);
   });
 
@@ -242,7 +302,7 @@ test.describe('about: coursework', () => {
     }
     await page.keyboard.press('Escape');
 
-    await page.locator('[data-coursework="uta-computer-science"]').click();
+    await page.locator('[data-entry-panel="uta"] [data-coursework="uta-computer-science"]').click();
     const cs = sheet(page, 'uta-computer-science');
     await cs.locator('details.fold > summary').click();
     const history = course(page, 'uta-computer-science', 'history-of-the-united-states-1865-to-present');
@@ -252,7 +312,7 @@ test.describe('about: coursework', () => {
     await expect(history.locator('[data-grade-value]')).toHaveText('Transfer credit · Summer 2025');
     await page.keyboard.press('Escape');
 
-    await page.locator('[data-coursework="uta-artificial-intelligence"]').click();
+    await page.locator('[data-entry-panel="uta"] [data-coursework="uta-artificial-intelligence"]').click();
     const ai = course(page, 'uta-artificial-intelligence', 'artificial-intelligence');
     await ai.locator('> summary').click();
     await ai.locator('details.grade > summary').click();
@@ -266,7 +326,7 @@ test.describe('about: coursework', () => {
     await page.goBack();
     await expect(sheet(page, 'uta-physics')).toBeHidden();
     await expect(page).toHaveURL(/\/about\/$/);
-    await expect(page.locator('[data-coursework="uta-physics"]')).toBeVisible();
+    await expect(page.locator('[data-entry-panel="uta"] [data-coursework="uta-physics"]')).toBeVisible();
   });
 
   test('no course codes anywhere in the page', async ({ request }) => {
@@ -292,9 +352,10 @@ test.describe('about: coursework', () => {
 test.describe('about: coursework on a phone @mobile', () => {
   test('a sheet fills the screen, its courses open, and it closes', async ({ page }) => {
     await page.goto('/about/');
-    const entry = page.locator('[data-entry-panel="uta"]');
-    await entry.locator('summary').first().click();
-    await entry.locator('[data-coursework="uta-physics"]').click();
+    await page.locator('.track-row[data-open-track="study"]').click();
+    const study = page.locator('[data-track-view="study"]');
+    await expect(study).toBeVisible();
+    await study.locator('[data-coursework="uta-physics"]').click();
     const physics = page.locator('[data-cw-sheet="uta-physics"]');
     await expect(physics).toBeVisible();
     const box = (await physics.boundingBox())!;
@@ -311,16 +372,34 @@ test.describe('about: coursework on a phone @mobile', () => {
 });
 
 test.describe('about on a phone @mobile', () => {
-  test('the chronology is a list whose entries expand', async ({ page }) => {
+  test('nothing is told before it is asked for: the background and interests are folded, the chronology is three rows', async ({ page }) => {
     await page.goto('/about/');
     await expect(page.locator('.axis')).toBeHidden();
-    const entries = page.locator('[data-entry-panel]');
-    const count = await entries.count();
-    expect(count).toBeGreaterThanOrEqual(4);
-    for (const entry of await entries.all()) await expect(entry.locator('summary')).toBeVisible();
-    const second = entries.nth(1);
-    await expect(second.locator('.entry-summary')).toBeHidden();
-    await second.locator('summary').click();
-    await expect(second.locator('.entry-summary')).toBeVisible();
+    await expect(page.locator('[data-entry-panel]').first()).toBeHidden();
+    const folds = page.locator('[data-intro-fold]');
+    await expect(folds).toHaveCount(2);
+    for (const fold of await folds.all()) {
+      await expect(fold).not.toHaveAttribute('open', '');
+      await expect(fold.locator('> summary')).toBeVisible();
+    }
+    await expect(page.locator('.prose')).toBeHidden();
+    await folds.first().locator('> summary').click();
+    await expect(page.locator('.prose')).toBeVisible();
+    const rows = page.locator('.track-row');
+    expect((await rows.locator('.tr-name').allTextContents()).map((t) => t.trim())).toEqual(['Study', 'Work', 'Research']);
+  });
+
+  test('a track row opens its view at the top of the screen; the back control closes it', async ({ page }) => {
+    await page.goto('/about/');
+    await page.locator('.track-row[data-open-track="work"]').click();
+    await expect(page).toHaveURL(/\/about\/\?track=work$/);
+    const view = page.locator('[data-track-view="work"]');
+    await expect(view).toBeVisible();
+    await expect(view.locator('.track-title')).toBeInViewport();
+    expect(await view.locator('.beat-year').allTextContents()).toEqual(['2023', '2024']);
+    await view.locator('[data-close-track]').click();
+    await expect(view).toBeHidden();
+    await expect(page.locator('.track-row[data-open-track="work"]')).toBeVisible();
+    await expect(page).toHaveURL(/\/about\/$/);
   });
 });
