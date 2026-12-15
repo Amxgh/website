@@ -17,7 +17,6 @@ const known = rooms.map((r) => ({ path: r.href, title: r.label }));
     <p class="suggestion rise" style="--d: 360ms" data-suggestion hidden>
       Perhaps <a class="link" data-suggestion-link href="/">Home</a>?
     </p>
-    <p class="label hint rise" style="--d: 460ms">Every room is in the island below.</p>
   </section>
   <script type="application/json" id="known-paths" set:html={JSON.stringify(known)} />
 </Base>
@@ -88,7 +87,4 @@ const known = rooms.map((r) => ({ path: r.href, title: r.label }));
     font-size: var(--text-lg);
   }
 
-  .hint {
-    margin-top: var(--s-5);
-  }
 </style>
