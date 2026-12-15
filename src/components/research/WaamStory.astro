@@ -5,7 +5,8 @@
  * Scrolling moves through pages: the problem and its field; the five stages of the system,
  * with the pipeline bar docked at the top showing where you are; and a closing page that says
  * the work is confidential and points to the closest public project. Each page has a
- * schematic drawing that draws itself in: diagrams of ideas, never of the implementation.
+ * schematic drawing that draws itself as you scroll towards it: diagrams of ideas, never of the
+ * implementation. Every page has a stop where it holds, fully shown, with the bar on its dot.
  *
  * Without JavaScript (or on request for reduced motion) the pages simply follow one another.
  */
@@ -35,7 +36,7 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
           stages.map((s, i) => (
             <li>
               <button type="button" class="node" data-goto={i + 1} style={`--i: ${i}`}>
-                <span class="marker" aria-hidden="true" />
+                <span class="marker" aria-hidden="true"><span class="ring" /></span>
                 <span class="label n">{pad2(i + 1)}</span>
                 <span class="name">{s.name}</span>
                 <span class="sr-only">: go to this stage</span>
@@ -372,10 +373,15 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     }
   }
 
-  /* ── Story mode: with JavaScript, the pages turn as you scroll ── */
+  /* ── Story mode: with JavaScript, the scroll tells the story ──
+     The scroll is laid out as stops and journeys (scripts/story.ts). Each page has a stop
+     (--dwell) where everything holds, fully shown; between two stops a journey (--travel) moves
+     the bar, the drawing and the words together, in step with the scroll. */
   :global(html.js) .story {
+    --travel: 62svh;
+    --dwell: 34svh;
     position: relative;
-    height: calc(100svh + (var(--steps) - 1) * 80svh);
+    height: calc(100svh + (var(--steps) - 1) * (var(--travel) + var(--dwell)));
     padding: 0;
   }
 
@@ -397,27 +403,19 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     padding: 0;
     border: 0;
     align-content: center;
-    opacity: 0;
     pointer-events: none;
-    transform: translateY(calc(48px * var(--motion)));
-    filter: blur(8px);
-    transition:
-      opacity 420ms var(--ease-out),
-      transform 720ms var(--ease-out),
-      filter 520ms var(--ease-out);
   }
 
-  /* Pages already read sit above; the next ones wait below. */
-  :global(html.js) .pane[data-before] {
-    transform: translateY(calc(-48px * var(--motion)));
+  /* The words' opacity, lift and blur, and the drawing's opacity, come from the scroll
+     (set by scripts/story.ts). */
+  :global(html.js) .pane .words,
+  :global(html.js) .pane .art {
+    opacity: 0;
+    will-change: opacity, transform, filter;
   }
 
   :global(html.js) .pane[data-active] {
-    opacity: 1;
     pointer-events: auto;
-    transform: none;
-    filter: none;
-    transition-delay: 140ms;
   }
 
   /* The first page has more room: the bar waits low beneath it. */
@@ -425,45 +423,36 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     inset-block: 5rem calc(var(--island-clear) + 8.5rem);
   }
 
-  /* Drawings draw themselves on the page that shows them. */
+  /* A drawing draws itself as far as the scroll has come (--drawn, 0 to 1, set on its page):
+     its strokes in the order of their beats (--k), the last one finishing as the page arrives. */
+  :global(html.js) .art {
+    --beats: calc(var(--kmax, 0) + 2.4);
+  }
+
   :global(html.js) .art .draw {
+    --stroke: clamp(0, (var(--drawn, 0) * var(--beats) - var(--k, 0)) / 2.4, 1);
     stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    transition: stroke-dashoffset 1200ms var(--ease-in-out) calc(260ms + var(--k, 0) * 110ms);
+    stroke-dashoffset: calc(1 - var(--stroke));
   }
 
   :global(html.js) .art .draw.dashed {
     stroke-dasharray: 0.02 0.02;
     stroke-dashoffset: 0;
-    opacity: 0;
-    transition: opacity 600ms var(--ease-out) calc(260ms + var(--k, 0) * 110ms);
+    opacity: var(--stroke);
   }
 
-  :global(html.js) .pane[data-active] .art .draw {
-    stroke-dashoffset: 0;
-  }
-
-  :global(html.js) .pane[data-active] .art .draw.dashed {
-    opacity: 1;
-  }
-
+  /* Highlights and labels come last, in the final stretch before the stop. */
   :global(html.js) .art .hl,
-  :global(html.js) .art .tag,
+  :global(html.js) .art .tag {
+    opacity: clamp(0, (var(--drawn, 0) - 0.8) * 5, 1);
+  }
+
   :global(html.js) .art .glow {
-    opacity: 0;
-    transition: opacity 600ms var(--ease-out) 900ms;
+    opacity: calc(0.22 * clamp(0, (var(--drawn, 0) - 0.8) * 5, 1));
   }
 
-  :global(html.js) .pane[data-active] .art .hl,
-  :global(html.js) .pane[data-active] .art .tag {
-    opacity: 1;
-  }
-
-  :global(html.js) .pane[data-active] .art .glow {
-    opacity: 0.22;
-  }
-
-  /* The pipeline bar. */
+  /* The pipeline bar: low beneath the first page, docked at the top once the stages begin
+     (--dock, 0 to 1, follows the scroll). */
   :global(html.js) .rail-wrap {
     display: block;
     position: absolute;
@@ -471,22 +460,15 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     left: var(--edge);
     right: var(--edge);
     top: 3.6rem;
-    transition:
-      translate 820ms var(--ease-in-out),
-      opacity 420ms var(--ease-out);
-  }
-
-  :global(html.js) .story[data-step='0'] .rail-wrap {
-    translate: 0 calc(100svh - 3.6rem - var(--island-clear) - 7rem);
+    translate: 0 calc((1 - var(--dock, 0)) * (100svh - 3.6rem - var(--island-clear) - 7rem));
   }
 
   .rail-cap {
     margin-bottom: var(--s-4);
-    transition: opacity var(--dur-3) var(--ease-out);
   }
 
-  :global(html.js) .story:not([data-step='0']) .rail-cap {
-    opacity: 0;
+  :global(html.js) .rail-cap {
+    opacity: clamp(0, 1 - var(--dock, 0) * 2.5, 1);
   }
 
   .rail-box {
@@ -526,6 +508,7 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
   }
 
   .marker {
+    position: relative;
     width: 19px;
     height: 19px;
     border-radius: 50%;
@@ -545,6 +528,17 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     border-radius: 50%;
     background: var(--fg-4);
     transition: background-color var(--dur-2) var(--ease-out);
+  }
+
+  /* Reaching a stage: a ring closes on its dot, like a focus point locking on
+     (animated once per arrival by scripts/story.ts). */
+  .ring {
+    position: absolute;
+    inset: -1px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .name {
@@ -575,11 +569,7 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     position: absolute;
     right: var(--edge);
     bottom: calc(var(--island-clear) - var(--s-4));
-    transition: opacity var(--dur-3) var(--ease-out);
-  }
-
-  :global(html.js) .story[data-step]:not([data-step='0']) .hint {
-    opacity: 0;
+    opacity: clamp(0, 1 - var(--dock, 0) * 4, 1);
   }
 
   /* Phones: the drawing sits above the words, both smaller. */
@@ -590,8 +580,24 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
       gap: var(--s-4);
     }
 
+    /* The first page needs the whole screen, so the bar waits at the top instead of beneath
+       it, out of sight and out of reach, and fades in as the stages begin. */
     :global(html.js) .pane[data-step='0'] {
-      inset-block: 4.5rem calc(var(--island-clear) + 6.5rem);
+      inset-block: 4.5rem calc(var(--island-clear) + var(--s-3));
+    }
+
+    :global(html.js) .rail-wrap {
+      translate: none;
+      opacity: var(--dock, 0);
+    }
+
+    :global(html.js) .story:not([data-docked]) .rail-wrap {
+      visibility: hidden;
+    }
+
+    :global(html.js) .rail-cap,
+    :global(html.js) .hint {
+      display: none;
     }
 
     :global(html.js) .art {
@@ -621,13 +627,8 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :global(html.js) .pane,
-    :global(html.js) .rail-wrap,
-    :global(html.js) .art .draw,
-    :global(html.js) .art .hl,
-    :global(html.js) .art .tag,
-    :global(html.js) .art .glow {
-      transition: none;
+    .marker {
+      transition: border-color var(--dur-2) var(--ease-out);
     }
   }
 </style>
