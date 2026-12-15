@@ -215,6 +215,41 @@ test.describe('research', () => {
 });
 
 test.describe('research on a phone @mobile', () => {
+  test('the related project follows the story, and can be reached in full', async ({ page }) => {
+    await page.goto('/research/');
+    await expect(page.locator('.in-story')).toBeHidden();
+    // Where the story lets go of its last page, the card has risen to rest just under its words.
+    await page.evaluate(() => {
+      const story = document.querySelector<HTMLElement>('[data-story]')!;
+      scrollTo({ top: story.getBoundingClientRect().top + scrollY + story.offsetHeight - innerHeight, behavior: 'instant' });
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const words = document.querySelector('.pane.closing .words')!.getBoundingClientRect();
+          const card = document.querySelector('.after-story .related-link')!.getBoundingClientRect();
+          return Math.round(card.top - words.bottom);
+        }),
+      )
+      .toBeGreaterThanOrEqual(8);
+    const gap = await page.evaluate(() => {
+      const words = document.querySelector('.pane.closing .words')!.getBoundingClientRect();
+      return document.querySelector('.after-story .related-link')!.getBoundingClientRect().top - words.bottom;
+    });
+    expect(gap).toBeLessThan(72);
+
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    const card = page.locator('.after-story .related-link').first();
+    await expect(card).toBeVisible();
+    const box = (await card.boundingBox())!;
+    const island = (await page.locator('#island').boundingBox())!;
+    // Wholly on screen, above the island.
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(island.y);
+    await card.click();
+    await expect(page).toHaveURL(/\/projects\/#thermal-weld-classification$/);
+  });
+
   test('the story reads page by page with the scroll', async ({ page }) => {
     await page.goto('/research/');
     for (const k of [0, 2, TITLES.length - 1]) {
