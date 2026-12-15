@@ -195,11 +195,14 @@ export function initIsland() {
     lens.style.setProperty('--sy', sy.toFixed(4));
     lens.style.setProperty('--clear', up.toFixed(3));
     lens.toggleAttribute('data-lifted', up > 0.04);
-    // The labels in the bar give way exactly where the drop is (it shows them itself).
-    const c = (l + r) / 2;
-    const half = (w / 2) * k + 1;
-    wrap.style.setProperty('--cl', `${(c - half).toFixed(1)}px`);
-    wrap.style.setProperty('--cr', `${(c + half).toFixed(1)}px`);
+    // The labels in the bar give way exactly where the drop is (it shows them itself), except
+    // while a page change carries it (Base.astro): then it is plain glass over whole labels.
+    if (!lens.hasAttribute('data-carried')) {
+      const c = (l + r) / 2;
+      const half = (w / 2) * k + 1;
+      wrap.style.setProperty('--cl', `${(c - half).toFixed(1)}px`);
+      wrap.style.setProperty('--cr', `${(c + half).toFixed(1)}px`);
+    }
     // Lifted, the glass bends more, and its colour splits more, at the rim.
     if (lensMap && lensFilter && lensImage) {
       lensImage.setAttribute('width', w.toFixed(1));
