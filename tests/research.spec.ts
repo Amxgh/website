@@ -13,7 +13,7 @@ const TITLES = [
 
 const story = (page: Page) => page.locator('[data-story]').first();
 
-/** Scroll so the story shows page k. */
+/** Scroll to page k's stop (whole numbers), or part of the way between two stops. */
 const scrollToPage = (page: Page, k: number) =>
   page.evaluate((k) => {
     const s = document.querySelector<HTMLElement>('[data-story]')!;
@@ -23,6 +23,10 @@ const scrollToPage = (page: Page, k: number) =>
   }, k);
 
 const activeTitle = (page: Page) => page.locator('[data-story] .pane[data-active] .pane-title');
+const fill = (page: Page) => page.locator('[data-rail-fill]').evaluate((el) => Number(el.style.getPropertyValue('--fill')));
+const pane = (page: Page, k: number) => page.locator(`[data-story] .pane[data-step="${k}"]`);
+const drawn = (page: Page, k: number) => pane(page, k).evaluate((el) => Number(el.style.getPropertyValue('--drawn')));
+const words = (page: Page, k: number) => pane(page, k).locator('.words').evaluate((el) => Number(getComputedStyle(el).opacity));
 
 test.describe('research', () => {
   test('lists its threads, each linking to its chapter', async ({ page }) => {
@@ -58,6 +62,77 @@ test.describe('research', () => {
     await expect(activeTitle(page)).toHaveText(TITLES.at(-1)!);
     // The corner path names the page being read.
     await expect(page.locator('.tl [data-path-state]')).toContainText('what-i-can-share');
+  });
+
+  test('each page holds at its stop: the words sharp, the drawing whole, the bar on its dot', async ({ page }) => {
+    await page.goto('/research/');
+    await scrollToPage(page, 2);
+    await expect.poll(() => fill(page)).toBe(0.25);
+    await expect(pane(page, 2).locator('.words')).toHaveCSS('opacity', '1');
+    await expect(pane(page, 2).locator('.words')).toHaveCSS('filter', 'none');
+    const strokesDrawn = () =>
+      pane(page, 2)
+        .locator('.art .draw:not(.dashed)')
+        // (a whole stroke can compute to a float's breath above zero: calc(2.2e-16px))
+        .evaluateAll((els) => els.every((el) => Math.abs(parseFloat(getComputedStyle(el).strokeDashoffset.replace('calc(', ''))) < 0.001));
+    await expect.poll(strokesDrawn).toBe(true);
+    // A little more scrolling either way stays on the stop.
+    for (const k of [2.12, 1.88]) {
+      await scrollToPage(page, k);
+      await page.waitForTimeout(700);
+      expect(await fill(page)).toBe(0.25);
+      expect(await words(page, 2)).toBe(1);
+    }
+  });
+
+  test('between stops the bar, the drawing and the words move together with the scroll', async ({ page }) => {
+    await page.goto('/research/');
+    await scrollToPage(page, 2.45);
+    await page.waitForTimeout(900);
+    const a = { fill: await fill(page), drawn: await drawn(page, 3), words: await words(page, 3) };
+    await scrollToPage(page, 2.7);
+    await page.waitForTimeout(900);
+    const b = { fill: await fill(page), drawn: await drawn(page, 3), words: await words(page, 3) };
+    expect(a.fill).toBeGreaterThan(0.25);
+    expect(b.fill).toBeGreaterThan(a.fill);
+    expect(b.fill).toBeLessThan(0.5);
+    expect(a.drawn).toBeGreaterThan(0);
+    expect(b.drawn).toBeGreaterThan(a.drawn);
+    expect(b.drawn).toBeLessThan(1);
+    expect(b.words).toBeGreaterThan(a.words);
+    expect(b.words).toBeLessThan(1);
+    // The dots change only on arrival, and everything arrives together.
+    await expect(story(page).locator('[data-goto="3"]')).not.toHaveAttribute('data-current', '');
+    await scrollToPage(page, 3);
+    await expect.poll(() => fill(page)).toBe(0.5);
+    expect(await drawn(page, 3)).toBe(1);
+    expect(await words(page, 3)).toBe(1);
+    await expect(story(page).locator('[data-goto="3"]')).toHaveAttribute('data-current', '');
+  });
+
+  test('reaching a stop is marked once on its dot, and again after leaving and coming back', async ({ page }) => {
+    await page.goto('/research/');
+    await scrollToPage(page, 3.5);
+    await page.waitForTimeout(900);
+    await page.evaluate(() => {
+      const w = window as unknown as { __rings: string[] };
+      w.__rings = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+        if (this.classList.contains('ring')) w.__rings.push(this.closest<HTMLElement>('[data-goto]')!.dataset.goto!);
+        return animate.apply(this, args);
+      };
+    });
+    const rings = () => page.evaluate(() => (window as unknown as { __rings: string[] }).__rings);
+    await scrollToPage(page, 4);
+    await expect.poll(rings).toEqual(['4']);
+    await scrollToPage(page, 4.1);
+    await page.waitForTimeout(800);
+    expect(await rings()).toEqual(['4']);
+    await scrollToPage(page, 4.55);
+    await page.waitForTimeout(800);
+    await scrollToPage(page, 4);
+    await expect.poll(rings).toEqual(['4', '4']);
   });
 
   test('a stage on the bar scrolls to its page', async ({ page }) => {
@@ -101,6 +176,9 @@ test.describe('research', () => {
     await page.goto('/research/');
     await scrollToPage(page, 2);
     await expect(activeTitle(page)).toHaveText(TITLES[2]!);
+    // No lift or blur, and the drawing is shown whole.
+    await expect(pane(page, 2).locator('.words')).toHaveCSS('transform', 'none');
+    expect(await drawn(page, 2)).toBe(1);
     await context.close();
   });
 });
