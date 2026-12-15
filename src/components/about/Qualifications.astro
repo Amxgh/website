@@ -97,22 +97,26 @@ const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).redu
       transform var(--dur-2) var(--ease-out);
   }
 
-  .qual:hover {
+  .qual:hover,
+  .qual:focus-visible:not([data-quiet-focus]) {
     background: var(--surface-2);
   }
 
-  .qual:hover .q-name {
+  .qual:hover .q-name,
+  .qual:focus-visible:not([data-quiet-focus]) .q-name {
     color: var(--ink);
     transform: translateX(calc(4px * var(--motion)));
   }
 
   .qual:hover .q-kind,
-  .qual:hover .q-count {
+  .qual:hover .q-count,
+  .qual:focus-visible:not([data-quiet-focus]) .q-kind,
+  .qual:focus-visible:not([data-quiet-focus]) .q-count {
     color: var(--fg-2);
   }
 
   .qual:hover .go,
-  .qual:focus-visible .go {
+  .qual:focus-visible:not([data-quiet-focus]) .go {
     opacity: 1;
     transform: none;
   }
