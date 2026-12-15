@@ -15,15 +15,14 @@ highlights:
   - "Typed content collections; automated tests cover navigation, history, clipboard behaviour and accessibility."
 deeper:
   - title: How it is built
-    rows:
-      - term: Pages
-        text: "Astro renders five static rooms; small scripts add the motion."
-      - term: Motion
-        text: View transitions, the Web Animations API and CSS, with reduced-motion fallbacks throughout.
-      - term: Content
-        text: Projects, research, the timeline and photographs live in validated content files.
-      - term: Checks
-        text: Playwright and axe run against a production build.
+    diagram:
+      kind: flow
+      across: true
+      rows:
+        - [{ text: "Validated content files", note: "projects · research · photographs" }]
+        - [{ text: "Five static rooms", note: "rendered by Astro" }]
+        - [{ text: "Small scripts add the motion", note: "view transitions · Web Animations" }]
+        - [{ text: "Tested on the production build", note: "Playwright · axe", tone: accent }]
 links:
   source: https://github.com/Amxgh/website
 order: 4
