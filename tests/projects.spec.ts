@@ -105,6 +105,28 @@ test.describe('projects', () => {
     await expect(area.locator('.area-go svg')).toBeVisible();
   });
 
+  test('only the latest hand lights a heading: the keys on one, the mouse on another, never both', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.waitForTimeout(1500);
+    const lit = () =>
+      page.locator('button.area').evaluateAll((areas) =>
+        areas.filter((a) => getComputedStyle(a.querySelector('.area-go')!).opacity === '1').map((a) => (a as HTMLElement).dataset.area),
+      );
+    // The keys reach the first area.
+    for (let i = 0; i < 14 && !(await page.evaluate(() => document.activeElement?.classList.contains('area'))); i++) await page.keyboard.press('Tab');
+    const first = await page.evaluate(() => (document.activeElement as HTMLElement).dataset.area);
+    await expect.poll(lit).toEqual([first]);
+    // The mouse on another: that one lights, and the focused one goes quiet but keeps its focus.
+    const other = page.locator('button.area').nth(1);
+    await other.hover();
+    await expect.poll(lit).toEqual([await other.getAttribute('data-area')]);
+    expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.area)).toBe(first);
+    // The keys again, with the mouse still resting there: only where focus goes is lit.
+    await page.keyboard.press('Tab');
+    await expect.poll(lit).toEqual([]);
+    await expect(page.locator('.row:focus .go')).not.toHaveCSS('opacity', '0');
+  });
+
   test('an area opens as its own view, at its own address, and Escape leaves it', async ({ page }) => {
     await page.goto('/projects/');
     const area = page.locator('button.area[data-area="learning"]');
