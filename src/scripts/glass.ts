@@ -65,6 +65,15 @@ export interface GlassMap {
 export function capsuleMap(width: number, height: number, band: number, depth: number): GlassMap {
   const w = Math.max(2, Math.round(width));
   const h = Math.max(2, Math.round(height));
+  // The island is the same size in every room: a map is drawn once per visit and remembered
+  // for the tab, so a new room has its glass at once instead of drawing it while it arrives.
+  const key = `glass-map:${w}x${h}:${band.toFixed(2)}:${depth}`;
+  try {
+    const kept = sessionStorage.getItem(key);
+    if (kept) return { url: kept, depth };
+  } catch {
+    /* storage unavailable: draw it */
+  }
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -101,7 +110,22 @@ export function capsuleMap(width: number, height: number, band: number, depth: n
     }
   }
   context.putImageData(image, 0, 0);
-  return { url: canvas.toDataURL('image/png'), depth };
+  const url = canvas.toDataURL('image/png');
+  try {
+    sessionStorage.setItem(key, url);
+  } catch {
+    /* full or unavailable: it is drawn again next time */
+  }
+  return { url, depth };
+}
+
+/** Whether a capsule's map is already remembered (see capsuleMap), so applying it costs nothing. */
+export function hasCapsuleMap(width: number, height: number, band: number, depth: number): boolean {
+  try {
+    return sessionStorage.getItem(`glass-map:${Math.max(2, Math.round(width))}x${Math.max(2, Math.round(height))}:${band.toFixed(2)}:${depth}`) !== null;
+  } catch {
+    return false;
+  }
 }
 
 /**
