@@ -73,45 +73,102 @@ test.describe('about: the chronology by track', () => {
     await expect(page.locator('.track[data-track="work"] .span-note').first()).toHaveCSS('opacity', '0');
   });
 
-  test('a track opens on its own, oldest first down its thread; Escape, the back control and Back close it', async ({ page }) => {
+  test('a track opens in the lens over the page: the drum starts with it, the page behind recedes out of reach', async ({ page }) => {
     await page.goto('/about/');
-    const name = page.locator('.track-name[data-open-track="study"]');
+    const name = page.locator('.track-name[data-open-track="research"]');
     await name.click();
-    await expect(page).toHaveURL(/\/about\/\?track=study$/);
-    const view = page.locator('[data-track-view="study"]');
-    await expect(view).toBeVisible();
-    await expect(page.locator('.axis')).toBeHidden();
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    await expect(page).toHaveURL(/\/about\/\?track=research$/);
     await expect(name).toHaveAttribute('aria-expanded', 'true');
-    expect(await view.locator('.beat-year').allTextContents()).toEqual(['2022', '2026']);
-    await expect(view.locator('.beat-title').first()).toContainText('The University of Texas at Arlington');
-    await expect(view.locator('[data-coursework="uta-computer-science"]')).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(view).toBeHidden();
-    await expect(page.locator('.axis')).toBeVisible();
-    await expect(page).toHaveURL(/\/about\/$/);
-    await expect(name).toBeFocused();
-
-    await name.click();
-    await expect(view).toBeVisible();
-    await view.locator('[data-close-track]').click();
-    await expect(view).toBeHidden();
-
-    await name.click();
-    await expect(view).toBeVisible();
-    await page.goBack();
-    await expect(view).toBeHidden();
-    await expect(page).toHaveURL(/\/about\/$/);
-    await page.goForward();
-    await expect(view).toBeVisible();
+    // The track pressed first, then the others, then the way back.
+    expect(await lens.locator('[data-drum-slot]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.drumSlot))).toEqual(['research', 'study', 'work', 'about']);
+    await expect(lens.locator('[data-drum-slot="research"]')).toHaveAttribute('data-front', '');
+    await expect(page.locator('[data-about]')).toHaveJSProperty('inert', true);
+    await expect(page.locator('[data-path-state]')).toHaveText('/research');
+    await expect(lens.locator('[data-lens-page="research"]')).toBeVisible();
+    await expect(lens.locator('[data-lens-next-name]')).toHaveText('Study');
   });
 
-  test("arriving at a track's address shows it at once", async ({ page }) => {
-    await page.goto('/about/?track=research');
-    const view = page.locator('[data-track-view="research"]');
-    await expect(view).toBeVisible();
-    await expect(view.locator('.beat')).toHaveCount(1);
-    await expect(view.locator('.entry-link')).toHaveAttribute('href', '/research/');
+  test('scrolling reads through every track in turn, then lets go back to About', async ({ page }) => {
+    await page.goto('/about/');
+    await page.locator('.track-name[data-open-track="study"]').click();
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    await page.mouse.move(700, 450);
+    const seen = new Set<string>([new URL(page.url()).search]);
+    for (let i = 0; i < 60 && (await lens.isVisible()); i++) {
+      await page.mouse.wheel(0, 220);
+      await page.waitForTimeout(220);
+      seen.add(new URL(page.url()).search);
+    }
+    await expect(lens).toBeHidden();
+    expect([...seen]).toEqual(expect.arrayContaining(['?track=study', '?track=work', '?track=research']));
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(page.locator('[data-about]')).toHaveJSProperty('inert', false);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('lens-open'))).toBe(false);
+  });
+
+  test("each entry's bar is its progress: an end mark and the end date when it has ended, now on what is under way", async ({ page }) => {
+    await page.goto('/about/?track=study');
+    const lens = page.locator('[data-chrono-lens]');
+    const uta = lens.locator('[data-lens-page="study"] [data-beat]').first();
+    const neu = lens.locator('[data-lens-page="study"] [data-beat]').nth(1);
+    await expect(uta).toHaveAttribute('data-ended', '');
+    await expect(uta.locator('.beat-start')).toHaveText('Aug 2022');
+    await expect(uta.locator('.beat-end')).toHaveText('May 2026');
+    await expect(uta.locator('.beat-cap')).toBeVisible();
+    await expect(uta.locator('.beat-now')).toBeHidden();
+    // The cap sits level with the end date.
+    const [cap, end] = await Promise.all([uta.locator('.beat-cap').boundingBox(), uta.locator('.beat-end').boundingBox()]);
+    expect(Math.abs(cap!.y + cap!.height / 2 - (end!.y + end!.height / 2))).toBeLessThan(14);
+    expect(await uta.locator('.beat-fill').evaluate((el) => el.getBoundingClientRect().height / el.parentElement!.getBoundingClientRect().height)).toBeGreaterThan(0.98);
+    await expect(neu).not.toHaveAttribute('data-ended', '');
+    await expect(neu.locator('.beat-now')).toBeVisible();
+    await expect(neu.locator('.beat-now')).toContainText('now');
+    await expect(neu.locator('.beat-end')).toContainText('May 2028');
+  });
+
+  test('the close ring, the dark around the frame, Escape and Back each close it; focus returns to the name', async ({ page }) => {
+    await page.goto('/about/');
+    const name = page.locator('.track-name[data-open-track="work"]');
+    const lens = page.locator('[data-chrono-lens]');
+    await name.click();
+    await expect(lens).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(lens).toBeHidden();
+    await expect(name).toBeFocused();
+    await expect(page).toHaveURL(/\/about\/$/);
+
+    await name.click();
+    await expect(lens).toBeVisible();
+    await lens.locator('[data-lens-close]').click();
+    await expect(lens).toBeHidden();
+
+    await name.click();
+    await expect(lens).toBeVisible();
+    await page.mouse.click(12, 450); // the dark at the edge, outside the frame
+    await expect(lens).toBeHidden();
+
+    await name.click();
+    await expect(lens).toBeVisible();
+    await page.goBack();
+    await expect(lens).toBeHidden();
+    await expect(page).toHaveURL(/\/about\/$/);
+  });
+
+  test('a name on the drum goes to that track; the way back closes the lens', async ({ page }) => {
+    await page.goto('/about/?track=study');
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    await lens.locator('[data-lens-go="work"]').click();
+    await expect(lens.locator('[data-drum-slot="work"]')).toHaveAttribute('data-front', '', { timeout: 4000 });
+    await expect(page).toHaveURL(/\?track=work$/);
+    // From the last track, the way back is the next name on the drum.
+    await lens.locator('[data-lens-go="research"]').click();
+    await expect(page).toHaveURL(/\?track=research$/, { timeout: 6000 });
+    await lens.locator('[data-lens-go="about"]').click();
+    await expect(lens).toBeHidden({ timeout: 6000 });
   });
 });
 
@@ -353,7 +410,7 @@ test.describe('about: coursework on a phone @mobile', () => {
   test('a sheet fills the screen, its courses open, and it closes', async ({ page }) => {
     await page.goto('/about/');
     await page.locator('.track-row[data-open-track="study"]').click();
-    const study = page.locator('[data-track-view="study"]');
+    const study = page.locator('[data-lens-page="study"]');
     await expect(study).toBeVisible();
     await study.locator('[data-coursework="uta-physics"]').click();
     const physics = page.locator('[data-cw-sheet="uta-physics"]');
@@ -389,17 +446,26 @@ test.describe('about on a phone @mobile', () => {
     expect((await rows.locator('.tr-name').allTextContents()).map((t) => t.trim())).toEqual(['Study', 'Work', 'Research']);
   });
 
-  test('a track row opens its view at the top of the screen; the back control closes it', async ({ page }) => {
+  test('a track row opens the lens; a swipe reads on to the next track, and the last lets go', async ({ page }) => {
     await page.goto('/about/');
     await page.locator('.track-row[data-open-track="work"]').click();
-    await expect(page).toHaveURL(/\/about\/\?track=work$/);
-    const view = page.locator('[data-track-view="work"]');
-    await expect(view).toBeVisible();
-    await expect(view.locator('.track-title')).toBeInViewport();
-    expect(await view.locator('.beat-year').allTextContents()).toEqual(['2023', '2024']);
-    await view.locator('[data-close-track]').click();
-    await expect(view).toBeHidden();
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    await expect(page).toHaveURL(/\?track=work$/);
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = async () => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 650 }] });
+      for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 650 - i * 40 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(900);
+    };
+    const seen = new Set<string>([new URL(page.url()).search]);
+    for (let i = 0; i < 20 && (await lens.isVisible()); i++) {
+      await swipe();
+      seen.add(new URL(page.url()).search);
+    }
+    await expect(lens).toBeHidden();
+    expect([...seen]).toEqual(expect.arrayContaining(['?track=work', '?track=research', '?track=study']));
     await expect(page.locator('.track-row[data-open-track="work"]')).toBeVisible();
-    await expect(page).toHaveURL(/\/about\/$/);
   });
 });
