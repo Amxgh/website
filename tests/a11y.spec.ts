@@ -47,7 +47,7 @@ test.describe('accessibility (axe)', () => {
 
   test('no violations with a track of the chronology open', async ({ page }) => {
     await page.goto('/about/?track=study');
-    await expect(page.locator('[data-track-view="study"]')).toBeVisible();
+    await expect(page.locator('[data-lens-page="study"]')).toBeVisible();
     expect(await scan(page)).toEqual([]);
   });
 
