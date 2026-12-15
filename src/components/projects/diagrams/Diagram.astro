@@ -1,0 +1,73 @@
+---
+/**
+ * A drawing in a project's "Look closer" section, in place of a paragraph: a flow, a memory
+ * layout, a search tree or a row of pictograms. Content lives in the project's file
+ * (src/content/projects/<id>.md, `deeper[].diagram`); docs/CONTENT.md describes each kind.
+ *
+ * Rules (docs/DESIGN.md): few words, thin lines, at most one accent, for the moment that
+ * matters; one drawing per section; the section stays closed until the reader opens it.
+ */
+import type { CollectionEntry } from 'astro:content';
+import Flow from './Flow.astro';
+import Glyphs from './Glyphs.astro';
+import Minimax from './Minimax.astro';
+import Stack from './Stack.astro';
+
+type Diagram = NonNullable<CollectionEntry<'projects'>['data']['deeper'][number]['diagram']>;
+
+interface Props {
+  diagram: Diagram;
+  /** What it shows, for assistive technology (the section's title). */
+  label: string;
+  caption?: string;
+}
+
+const { diagram, label, caption } = Astro.props;
+const wide = (diagram.kind === 'flow' && diagram.across) || diagram.kind === 'glyphs';
+---
+
+<figure class:list={['dia', diagram.kind, { wide }]}>
+  <div class="dia-inner">
+    <div class="drawing">
+      {diagram.kind === 'flow' && <Flow diagram={diagram} label={label} />}
+      {diagram.kind === 'stack' && <Stack diagram={diagram} label={label} />}
+      {diagram.kind === 'minimax' && <Minimax diagram={diagram} label={label} />}
+      {diagram.kind === 'glyphs' && <Glyphs diagram={diagram} label={label} />}
+    </div>
+    {caption && <figcaption>{caption}</figcaption>}
+  </div>
+</figure>
+
+<style>
+  .dia {
+    container-type: inline-size;
+    margin: 0;
+    padding-block: var(--s-2);
+  }
+
+  .dia-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+
+  .drawing {
+    min-width: 0;
+  }
+
+  figcaption {
+    max-width: 44ch;
+    font-size: var(--text-sm);
+    line-height: var(--leading);
+    color: var(--fg-3);
+  }
+
+  /* Where there is room, the caption stands beside the drawing, like a label on a wall. */
+  @container (min-width: 52rem) {
+    .dia:not(.wide) .dia-inner {
+      grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+      column-gap: var(--s-7);
+      align-items: center;
+    }
+  }
+</style>
