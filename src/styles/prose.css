@@ -216,7 +216,7 @@
   opacity: 1;
 }
 
-.prose .anchor-copy:hover {
+.prose .anchor-copy:is(:hover, :focus-visible) {
   color: var(--fg-1);
 }
 
