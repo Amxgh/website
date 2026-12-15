@@ -4,7 +4,9 @@
 
 <script>
   import { decode } from '~/scripts/decode';
-  decode();
+  // A room prepared out of sight decodes when it is shown, not while it waits.
+  if (document.prerendering) document.addEventListener('prerenderingchange', decode, { once: true });
+  else decode();
 </script>
 
 <style is:global>
