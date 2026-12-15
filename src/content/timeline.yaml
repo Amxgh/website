@@ -10,8 +10,6 @@
   start: 2026-09
   end: 2028-05
   summary: Master of Science in Computer Science, expected May 2028.
-  details:
-    - First-semester systems work includes a transparent checkpoint-restart for Linux, a Unix shell in C and recursive programs in RISC-V assembly.
 - id: uta
   track: study
   title: Honors BS Computer Science and Physics
