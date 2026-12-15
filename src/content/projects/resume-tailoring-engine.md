@@ -19,16 +19,18 @@ metrics:
   - { value: "9", label: "output artifacts" }
 deeper:
   - title: The pipeline
-    diagram:
-      kind: flow
-      across: true
-      rows:
-        - [{ text: "Parse the job description" }]
-        - [{ text: "Rank the real evidence", note: "skills · technologies · recency · results" }]
-        - [{ text: "Rewrite the strongest bullets", note: "each tied to its source" }]
-        - [{ text: "Check every claim", note: "repairs what the sources don't support", tone: accent }]
-        - out: ["JSON", "Markdown", "LaTeX", "One-page PDF"]
-    caption: "A deterministic pipeline with an optional language model in the middle."
+    intro: "Deterministic throughout, with an optional language model in the middle."
+    rows:
+      - term: Parse
+        text: The job description, into requirements.
+      - term: Rank
+        text: The real evidence, against them.
+      - term: Write
+        text: The strongest bullets, each tied to its source.
+      - term: Validate
+        text: Anything the sources do not support, repaired.
+      - term: Render
+        text: JSON, Markdown, LaTeX and a one-page PDF.
 note: The repository is private.
 order: 2
 ---
