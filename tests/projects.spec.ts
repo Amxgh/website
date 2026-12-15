@@ -133,6 +133,57 @@ test.describe('projects', () => {
     await expect(table.locator('.keys')).toBeVisible();
   });
 
+  test('"Look closer" draws more than it tells, and keeps it closed until asked', async ({ page }) => {
+    await page.goto('/projects/');
+    const sheets = await page.locator('[data-sheet]').evaluateAll((els) =>
+      els.map((el) => ({
+        id: el.id,
+        drawings: el.querySelectorAll('details.more .dia').length,
+        loose: el.querySelectorAll('.dia:not(details.more .dia)').length,
+        open: el.querySelectorAll('details.more[open]').length,
+      })),
+    );
+    for (const s of sheets) {
+      expect(s.loose, s.id).toBe(0);
+      expect(s.open, s.id).toBe(0);
+    }
+    expect(sheets.filter((s) => s.drawings === 0).map((s) => s.id)).toEqual([]);
+  });
+
+  test('the life of a checkpoint is two lanes, with the signal crossing from the other one', async ({ page }) => {
+    await page.goto('/projects/#linux-checkpoint-restart');
+    const more = page.locator('#linux-checkpoint-restart details.more').filter({ hasText: 'The life of a checkpoint' });
+    await more.locator('> summary').click();
+    const flow = more.locator('.flow.lanes');
+    await expect(flow).toBeVisible();
+    await expect(flow.locator('.head')).toHaveText(['The program', 'Another shell']);
+    await expect(flow.locator('.send.to-left.accent')).toHaveCount(1);
+    await expect(flow.locator('.step.accent')).toContainText('kill -12 <PID>');
+    // The words are real text, in reading order.
+    await expect(flow).toHaveAttribute('role', 'group');
+    await expect(flow).toContainText('setcontext');
+    // The signal's arrow reaches the step it interrupts, beside it on the same row.
+    const [send, target] = await Promise.all([flow.locator('.send').boundingBox(), flow.locator('.step').filter({ hasText: 'Saves the registers' }).boundingBox()]);
+    expect(Math.abs(send!.y + send!.height / 2 - (target!.y + target!.height / 2))).toBeLessThan(2);
+  });
+
+  test('a drawing draws itself in when its section opens, again when reopened, then stands still', async ({ page }) => {
+    await page.goto('/projects/#linux-checkpoint-restart');
+    const more = page.locator('#linux-checkpoint-restart details.more').first();
+    await expect(page.locator('#linux-checkpoint-restart')).toBeVisible();
+    const running = () =>
+      more.evaluate((d) => document.getAnimations().filter((a) => d.contains((a.effect as KeyframeEffect | null)?.target ?? null) && a.playState === 'running').length);
+    await more.locator('> summary').click();
+    expect(await running()).toBeGreaterThan(5);
+    await expect.poll(running, { timeout: 4000 }).toBe(0);
+    await more.locator('> summary').click();
+    await expect(more).not.toHaveAttribute('open', '');
+    await page.waitForTimeout(500);
+    await more.locator('> summary').click();
+    expect(await running()).toBeGreaterThan(5);
+    await expect.poll(running, { timeout: 4000 }).toBe(0);
+  });
+
   test('the scrim closes too', async ({ page }) => {
     await page.goto('/projects/');
     await page.locator(row('unix-shell')).click();
@@ -174,6 +225,26 @@ test.describe('projects', () => {
 });
 
 test.describe('projects on a phone @mobile', () => {
+  test('every drawing fits the screen', async ({ page }) => {
+    for (const id of ['linux-checkpoint-restart', 'riscv-collatz', 'red-blue-nim', 'resume-tailoring-engine', 'baseball-prediction', 'image-transformations']) {
+      await page.goto('about:blank');
+      await page.goto(`/projects/#${id}`);
+      const sheet = page.locator(`#${id}`);
+      await expect(sheet).toBeVisible();
+      for (const d of await sheet.locator('details.more').all()) await d.evaluate((el) => ((el as HTMLDetailsElement).open = true));
+      // Measured once the drawings have drawn themselves in.
+      await expect.poll(() => sheet.evaluate((el) => document.getAnimations().filter((a) => el.contains((a.effect as KeyframeEffect | null)?.target ?? null)).length)).toBe(0);
+      const spill = await sheet.evaluate((el) => {
+        const c = el.querySelector('.closer')!.getBoundingClientRect();
+        return [...el.querySelectorAll('.dia *')].filter((n) => {
+          const r = n.getBoundingClientRect();
+          return r.width > 0 && (r.left < c.left - 1 || r.right > c.right + 1);
+        }).length;
+      });
+      expect(spill, id).toBe(0);
+    }
+  });
+
   test('a project opens as a full sheet and closes', async ({ page }) => {
     await page.goto('/projects/');
     await page.locator(row('unix-shell')).click();
