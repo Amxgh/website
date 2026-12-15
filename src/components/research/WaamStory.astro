@@ -502,11 +502,11 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     transition: color var(--dur-2) var(--ease-out);
   }
 
-  .node:is(:hover, :focus-visible) .name {
+  .node:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) .name {
     color: var(--fg-1);
   }
 
-  .node:focus-visible .marker {
+  .node:focus-visible:where(:not([data-pointer] *)) .marker {
     border-color: var(--fg-1);
   }
 
@@ -649,6 +649,19 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
       line-height: 1.6;
     }
 
+    /* The bar spans the screen evenly: each stage sits in the middle of its fifth, and the line
+       runs from the first stage to the last, so the bar is centred under the title. */
+    .node {
+      width: 100%;
+      justify-items: center;
+      padding-right: 0;
+    }
+
+    .rail-line {
+      left: 10%;
+      right: 10%;
+    }
+
     .name {
       display: none;
     }
@@ -657,6 +670,8 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
       display: block;
       position: absolute;
       top: 100%;
+      left: 50%;
+      translate: -50% 0;
       white-space: nowrap;
     }
   }
