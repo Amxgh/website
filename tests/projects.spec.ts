@@ -127,6 +127,20 @@ test.describe('projects', () => {
     await expect(page.locator('.row:focus .go')).not.toHaveCSS('opacity', '0');
   });
 
+  test('a project pointed at goes quiet when the pointer moves on to a heading', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.waitForTimeout(1500);
+    const row = page.locator('.row').first();
+    await row.hover();
+    await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await page.locator('button.area').nth(1).hover();
+    // The heading lights; the row the loupe still shows does not.
+    await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(row.locator('.n')).not.toHaveCSS('color', 'rgb(131, 105, 255)');
+    const lit = await page.locator('.row').evaluateAll((rows) => rows.filter((r) => getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)').length);
+    expect(lit).toBe(0);
+  });
+
   test('an area opens as its own view, at its own address, and Escape leaves it', async ({ page }) => {
     await page.goto('/projects/');
     const area = page.locator('button.area[data-area="learning"]');
@@ -218,7 +232,11 @@ test.describe('projects', () => {
     // The words are real text, in reading order.
     await expect(flow).toHaveAttribute('role', 'group');
     await expect(flow).toContainText('setcontext');
-    // The signal's arrow reaches the step it interrupts, beside it on the same row.
+    // The signal's arrow reaches the step it interrupts, beside it on the same row (once the
+    // drawing has drawn itself in).
+    await expect
+      .poll(() => flow.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length), { timeout: 4000 })
+      .toBe(0);
     const [send, target] = await Promise.all([flow.locator('.send').boundingBox(), flow.locator('.step').filter({ hasText: 'Saves the registers' }).boundingBox()]);
     expect(Math.abs(send!.y + send!.height / 2 - (target!.y + target!.height / 2))).toBeLessThan(2);
   });
