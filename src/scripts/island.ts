@@ -16,7 +16,7 @@
  * - A glint on the drop's rim faces the pointer.
  * - `held` (the hover size carried across a page change) is dropped once the pointer moves.
  */
-import { Spring, aimFilter, capsuleMap, setRefraction, type GlassMap } from './glass';
+import { Spring, aimFilter, capsuleMap, hasCapsuleMap, setRefraction, type GlassMap } from './glass';
 import { hrefOf } from './quiet-links';
 
 let ready = false;
@@ -121,11 +121,14 @@ export function initIsland() {
     window.clearTimeout(mapTimer);
     mapTimer = window.setTimeout(drawMaps, 120);
   };
-  /** Drawing the maps is a few milliseconds of arithmetic: do it when the page is idle, not
-      while it is arriving (until then the glass is simply frosted). */
+  /** Drawing the maps is real work on a slow phone (a few hundred milliseconds): the first time
+      in a visit it waits for the page to be idle, not arriving (until then the glass is simply
+      frosted); after that the maps are remembered (glass.ts) and a new room applies them at
+      once. */
   const drawWhenIdle = () => {
     const draw = () => {
-      if (typeof requestIdleCallback === 'function') requestIdleCallback(() => drawMaps(), { timeout: 800 });
+      if (hasCapsuleMap(island.offsetWidth, island.offsetHeight, Math.min(island.offsetHeight * 0.32, 12), 8)) drawMaps();
+      else if (typeof requestIdleCallback === 'function') requestIdleCallback(() => drawMaps(), { timeout: 2500 });
       else setTimeout(drawMaps, 300); // Safari
     };
     // Not while the island rises into place on a first visit: refraction is re-rendered on every
