@@ -23,9 +23,11 @@ Minimal presentation is intended; minimal craftsmanship is not.
 - **Cues, not instructions.** Never add text telling visitors how to use something ("Esc or
   click outside", "Scroll to…", "Select a … to open it"). Cue actions visually: the pointer, an
   arrow or chevron, a hover response, a close button, a drawn mark. See `docs/DESIGN.md` §13.
-- **No focus rings.** Focus is shown by each element's own designed cue, usually its hover cue
-  (`:is(:hover, :focus-visible)`), never an outline; `tests/a11y.spec.ts` checks every room.
-  Hand focus back after a close with `returnFocus()` from `scripts/focus.ts`.
+- **No focus rings, and one cue at a time.** Focus is shown by each element's own designed cue,
+  usually its hover cue, never an outline; `tests/a11y.spec.ts` checks every room. Only the hand
+  used last shows its cues: write hover cues as `:hover:where(:not([data-keys] *))` and focus
+  cues as `:focus-visible:where(:not([data-pointer] *))` (`scripts/focus.ts` sets the
+  attributes). Hand focus back after a close with `returnFocus()`.
 - **Never invent content.** No biographical details, employers, degrees, dates, results,
   metrics, publications, photographs or links that the owner has not provided or that cannot be
   verified from a public source they control. Leave optional fields out instead.
