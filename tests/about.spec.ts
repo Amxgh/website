@@ -25,7 +25,9 @@ test.describe('about', () => {
   test('the chronology is professional and educational: study, research and work, and the UTA honours', async ({ page }) => {
     await page.goto('/about/');
     expect((await page.locator('.track-name').allTextContents()).map((t) => t.trim()).sort()).toEqual(['Research', 'Study', 'Work']);
-    await expect(page.locator('.chronology')).not.toContainText(/community|guild/i);
+    // No community or hobby track (a course description may mention a community; the tracks may not).
+    await expect(page.locator('.tracks')).not.toContainText(/community|guild/i);
+    await expect(page.locator('.track-index')).not.toContainText(/community|guild/i);
     await page.locator('.span[data-entry="uta"]').click();
     const details = page.locator('[data-entry-panel="uta"] .entry-details');
     await expect(details).toContainText("On the Dean's List for six semesters in a row, from fall 2023 to spring 2026.");
@@ -50,7 +52,7 @@ test.describe('about', () => {
     await page.goto('/about/');
     await expect(page.locator('.axis')).toBeHidden();
     const entries = page.locator('[data-entry-panel]');
-    for (const entry of await entries.all()) await expect(entry.locator('summary')).toBeVisible();
+    for (const entry of await entries.all()) await expect(entry.locator('.entry-mobile > summary')).toBeVisible();
     await context.close();
   });
 });
@@ -170,6 +172,97 @@ test.describe('about: the chronology by track', () => {
     await lens.locator('[data-lens-go="about"]').click();
     await expect(lens).toBeHidden({ timeout: 6000 });
   });
+
+  test("the chronology's heading opens the lens at its first track; closing hands focus back to it", async ({ page }) => {
+    await page.goto('/about/');
+    const heading = page.locator('h2#chronology .chrono-open');
+    await expect(heading).toHaveText(/Chronology/);
+    await heading.click();
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    await expect(page).toHaveURL(/\?track=study$/);
+    await expect(heading).toHaveAttribute('aria-expanded', 'true');
+    await expect(lens.locator('[data-drum-slot="study"]')).toHaveAttribute('data-front', '');
+    await page.keyboard.press('Escape');
+    await expect(lens).toBeHidden();
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('the dot runs the length of the bracket as a track is read, docks at its end, and only then does the track turn', async ({ page }) => {
+    // Research is one short entry: it still takes some reading (its give) before it turns.
+    await page.goto('/about/?track=research');
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    const read = () =>
+      page.evaluate(() => {
+        const css = (sel: string, v: string) => parseFloat((document.querySelector(sel) as HTMLElement).style.getPropertyValue(v));
+        return {
+          m: css('[data-ruler-mark]', '--m'),
+          b0: css('[data-ruler-bracket]', '--b0'),
+          b1: css('[data-ruler-bracket]', '--b1'),
+          docked: document.querySelector('[data-ruler]')!.hasAttribute('data-docked'),
+          front: (document.querySelector('[data-drum-slot][data-front]') as HTMLElement | null)?.dataset.drumSlot,
+          top: document.querySelector('[data-chrono-lens]')!.scrollTop,
+        };
+      });
+    const start = await read();
+    expect(Math.abs(start.m - start.b0)).toBeLessThan(0.5);
+    expect(start.docked).toBe(false);
+    await page.mouse.move(700, 450);
+    let last = start.m;
+    let notches = 0;
+    let state = start;
+    while (!state.docked && notches < 20) {
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(260);
+      state = await read();
+      notches++;
+      // The dot only ever moves on down the bracket, and the track has not turned.
+      expect(state.m).toBeGreaterThanOrEqual(last - 0.01);
+      expect(state.front).toBe('research');
+      last = state.m;
+    }
+    expect(state.docked).toBe(true);
+    expect(Math.abs(state.m - state.b1)).toBeLessThan(0.5);
+    expect(notches, 'a short track still takes a few notches to read').toBeGreaterThanOrEqual(4);
+    await expect(page).toHaveURL(/\?track=research$/);
+    // Docked, the way on is lit and its ring has filled.
+    await expect(lens.locator('[data-lens-next]')).toHaveAttribute('data-docked', '');
+    expect(await lens.locator('[data-lens-next]').evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue('--u')))).toBeGreaterThan(0.99);
+    // Scrolling on, it turns to the next track.
+    for (let i = 0; i < 12 && !page.url().includes('track=study'); i++) {
+      await page.mouse.wheel(0, 200);
+      await page.waitForTimeout(260);
+    }
+    await expect(page).toHaveURL(/\?track=study$/, { timeout: 4000 });
+    await expect(lens.locator('[data-drum-slot="study"]')).toHaveAttribute('data-front', '');
+  });
+
+  test('backing out of the lean settles back onto the dot; a pause while leaning on stays', async ({ page }) => {
+    await page.goto('/about/?track=research');
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    const docked = () => page.evaluate(() => document.querySelector('[data-ruler]')!.hasAttribute('data-docked'));
+    const ready = () => lens.locator('[data-lens-next]').evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue('--ready') || '0'));
+    await page.mouse.move(700, 450);
+    for (let i = 0; i < 20 && !(await docked()); i++) {
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(260);
+    }
+    // Lean on a little and pause: it stays leaning, ready to turn.
+    await page.mouse.wheel(0, 80);
+    await page.waitForTimeout(700);
+    const leaning = await ready();
+    expect(leaning).toBeGreaterThan(0.1);
+    await page.waitForTimeout(500);
+    expect(await ready()).toBeCloseTo(leaning, 2);
+    // Back a little: it settles back onto the dot.
+    await page.mouse.wheel(0, -30);
+    await expect.poll(ready, { timeout: 3000 }).toBe(0);
+    expect(await docked()).toBe(true);
+    await expect(page).toHaveURL(/\?track=research$/);
+  });
 });
 
 test.describe('about: the colophon', () => {
@@ -187,15 +280,16 @@ test.describe('about: the colophon', () => {
 });
 
 test.describe('about: coursework', () => {
-  const sheet = (page: Page, id: string) => page.locator(`[data-cw-sheet="${id}"]`);
-  const course = (page: Page, id: string, c: string) => sheet(page, id).locator(`details.course[data-course="${c}"]`);
+  const panel = (page: Page, id: string) => page.locator(`[data-about] [data-q-panel="${id}"]`);
+  const row = (page: Page, id: string) => page.locator(`[data-about] [data-coursework="${id}"]`);
+  const course = (page: Page, id: string, c: string) => panel(page, id).locator(`details.course[data-course="${c}"]`);
   const openUta = async (page: Page) => {
     await page.goto('/about/');
     await page.locator('.span[data-entry="uta"]').click();
     await expect(page.locator('[data-entry-panel="uta"]')).toBeVisible();
   };
 
-  test('the UTA entry lists its qualifications, each with its number of courses', async ({ page }) => {
+  test('the UTA entry lists its qualifications beside its story, each with its number of courses', async ({ page }) => {
     await openUta(page);
     const rows = page.locator('[data-entry-panel="uta"] [data-coursework]');
     await expect(rows).toHaveCount(4);
@@ -209,35 +303,74 @@ test.describe('about: coursework', () => {
       'Undergraduate certificate / Fundamentals of Artificial Intelligence / 4 courses',
     ]);
     // The count is what a visitor sees: the folded university core is not part of it.
-    for (const row of await rows.all()) {
-      const id = (await row.getAttribute('data-coursework'))!;
-      const shown = await sheet(page, id).evaluate((el) => [...el.querySelectorAll('details.course')].filter((c) => !c.closest('details.fold')).length);
-      expect(shown, id).toBe(Number((await row.textContent())!.match(/(\d+) courses/)![1]));
+    for (const r of await rows.all()) {
+      const id = (await r.getAttribute('data-coursework'))!;
+      const shown = await panel(page, id).evaluate((el) => [...el.querySelectorAll('details.course')].filter((c) => !c.closest('details.fold')).length);
+      expect(shown, id).toBe(Number((await r.textContent())!.match(/(\d+) courses/)![1]));
     }
+    // The particulars sit on the right of the story, not under it.
+    const [story, side] = await Promise.all([
+      page.locator('[data-entry-panel="uta"] .entry-story').boundingBox(),
+      page.locator('[data-entry-panel="uta"] .entry-side').boundingBox(),
+    ]);
+    expect(side!.x).toBeGreaterThan(story!.x + story!.width);
   });
 
-  test('the university core waits, closed, at the end of the sheet', async ({ page }) => {
+  test('a qualification lays its courses out beneath the rows; another swaps them, and the open one puts them away', async ({ page }) => {
+    await openUta(page);
+    const cs = row(page, 'uta-computer-science');
+    const physics = row(page, 'uta-physics');
+    // Where a row sits within its entry's particulars (the page may scroll the list into view, and
+    // the chronology's row drawers above may open or close under the pointer).
+    const at = () => physics.evaluate((el) => el.getBoundingClientRect().top - el.closest('.entry-side')!.getBoundingClientRect().top);
+    const before = await at();
+    await cs.click();
+    await expect(panel(page, 'uta-computer-science')).toBeVisible();
+    await expect(cs).toHaveAttribute('aria-expanded', 'true');
+    await expect(page).toHaveURL(/\/about\/#uta-computer-science$/);
+    await expect(page.locator('[data-path-state]')).toHaveText('/uta/computer-science');
+    // The rows stay where they are, and the list comes after all of them.
+    expect(Math.abs((await at()) - before)).toBeLessThan(2);
+    const [rows, list] = await Promise.all([page.locator('[data-entry-panel="uta"] .q-rows').boundingBox(), panel(page, 'uta-computer-science').boundingBox()]);
+    expect(list!.y).toBeGreaterThanOrEqual(rows!.y + rows!.height - 1);
+
+    await physics.click();
+    await expect(panel(page, 'uta-physics')).toBeVisible();
+    await expect(panel(page, 'uta-computer-science')).toBeHidden();
+    await expect(cs).toHaveAttribute('aria-expanded', 'false');
+    await expect(page).toHaveURL(/#uta-physics$/);
+
+    await physics.click();
+    await expect(panel(page, 'uta-physics')).toBeHidden();
+    await expect(physics).toHaveAttribute('aria-expanded', 'false');
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(page.locator('[data-path-state]')).toHaveText('');
+    // No pop-out: the page itself never left reach.
+    await expect(page.locator('[data-about]')).toHaveJSProperty('inert', false);
+  });
+
+  test('the university core waits, closed, at the end of the list', async ({ page }) => {
     await page.goto('/about/#uta-computer-science');
-    const cs = sheet(page, 'uta-computer-science');
+    const cs = panel(page, 'uta-computer-science');
+    await expect(cs).toBeVisible();
     const fold = cs.locator('details.fold');
     await expect(fold).toHaveCount(1);
     await expect(fold).not.toHaveAttribute('open', '');
     await expect(fold.locator('> summary')).toHaveText(/University core · 10/);
-    expect(await fold.evaluate((el) => el === el.closest('.column')!.lastElementChild && el.closest('.column') === el.closest('.columns')!.lastElementChild)).toBe(true);
-    await expect(cs.locator('.sheet-summary')).toHaveCount(0);
+    expect(await fold.evaluate((el) => el.nextElementSibling?.matches('.q-foot'))).toBe(true);
     const music = course(page, 'uta-computer-science', 'music-appreciation');
     await expect(music).toBeHidden();
     await fold.locator('> summary').click();
     await expect(music).toBeVisible();
 
-    // A course opened at the bottom of the sheet, and then its grade, come fully into view.
+    // A course opened low down, and then its grade, come fully into view.
     await music.locator('> summary').click();
     await music.locator('details.grade > summary').click();
     await expect(music.locator('[data-grade-value]')).toHaveText(/A\s*Fall 2023/);
     await expect
       .poll(async () => {
-        const [c, s] = await Promise.all([music.boundingBox(), cs.boundingBox()]);
-        return c!.y >= s!.y && c!.y + c!.height <= s!.y + s!.height;
+        const c = (await music.boundingBox())!;
+        return c.y >= 0 && c.y + c.height <= page.viewportSize()!.height;
       })
       .toBe(true);
   });
@@ -245,13 +378,13 @@ test.describe('about: coursework', () => {
   test('Northeastern: courses under way and ahead show their state, never a grade', async ({ page }) => {
     await page.goto('/about/');
     await page.locator('.span[data-entry="northeastern"]').click();
-    const row = page.locator('[data-entry-panel="northeastern"] [data-coursework]');
-    await expect(row).toHaveCount(1);
-    expect(await row.evaluate((el) => ['.q-kind', '.q-name', '.q-count'].map((s) => el.querySelector(s)!.textContent!.trim()).join(' / '))).toBe(
+    const r = page.locator('[data-entry-panel="northeastern"] [data-coursework]');
+    await expect(r).toHaveCount(1);
+    expect(await r.evaluate((el) => ['.q-kind', '.q-name', '.q-count'].map((s) => el.querySelector(s)!.textContent!.trim()).join(' / '))).toBe(
       'Master of Science / Computer Science / 4 courses',
     );
-    await row.click();
-    const neu = sheet(page, 'northeastern-computer-science');
+    await r.click();
+    const neu = panel(page, 'northeastern-computer-science');
     await expect(neu).toBeVisible();
     await expect(neu.locator('.group-name')).toHaveText([/Core · 2/, /Breadth · 2/]);
     await expect(neu.locator('details.grade')).toHaveCount(0);
@@ -276,34 +409,6 @@ test.describe('about: coursework', () => {
     expect(html).not.toMatch(/\bGPA\b|grade point/i);
   });
 
-  test('a qualification opens its sheet; Escape, outside, the close button and Back close it', async ({ page }) => {
-    await openUta(page);
-    const row = page.locator('[data-entry-panel="uta"] [data-coursework="uta-computer-science"]');
-    const cs = sheet(page, 'uta-computer-science');
-    const closers: Array<[string, () => Promise<unknown>]> = [
-      ['Escape', () => page.keyboard.press('Escape')],
-      ['outside', () => page.mouse.click(8, 450)],
-      ['the close button', () => cs.locator('.close').click()],
-      ['Back', () => page.goBack()],
-    ];
-    for (const [how, closeIt] of closers) {
-      await row.click();
-      await expect(cs, how).toBeVisible();
-      await expect(page).toHaveURL(/\/about\/#uta-computer-science$/);
-      await expect(page.locator('[data-path-state]')).toHaveText('/uta/computer-science');
-      expect(await page.title()).toMatch(/^Computer Science · About/);
-      await expect(cs.locator('.close')).toBeVisible();
-      expect(await page.locator('[data-about]').evaluate((el) => (el as HTMLElement).inert), how).toBe(true);
-      await page.waitForTimeout(800);
-      await closeIt();
-      await expect(cs, how).toBeHidden();
-      expect(await page.locator('[data-about]').evaluate((el) => (el as HTMLElement).inert), how).toBe(false);
-      await expect(page).toHaveURL(/\/about\/$/);
-      await expect(page.locator('[data-path-state]')).toHaveText('');
-      await expect(row, how).toBeFocused();
-    }
-  });
-
   test('a course opens to its catalog description, and then to its grade', async ({ page }) => {
     await page.goto('/about/#uta-computer-science');
     const os = course(page, 'uta-computer-science', 'operating-systems');
@@ -324,23 +429,25 @@ test.describe('about: coursework', () => {
     await expect(os).not.toHaveAttribute('open', '');
     await expect(page.locator('[data-path-state]')).toHaveText('/uta/computer-science/database-systems-and-file-structures');
 
-    // A sheet opens fresh.
-    await page.keyboard.press('Escape');
-    await page.locator('[data-entry-panel="uta"] [data-coursework="uta-computer-science"]').click();
-    await expect(sheet(page, 'uta-computer-science').locator('details.course[open]')).toHaveCount(0);
+    // A list put away opens fresh.
+    await row(page, 'uta-computer-science').click();
+    await expect(panel(page, 'uta-computer-science')).toBeHidden();
+    await row(page, 'uta-computer-science').click();
+    await expect(panel(page, 'uta-computer-science')).toBeVisible();
+    await expect(panel(page, 'uta-computer-science').locator('details.course[open]')).toHaveCount(0);
   });
 
   test('a course counted by two qualifications is simply listed in both', async ({ page }) => {
     await page.goto('/about/#uta-computer-science');
-    for (const [c, sheets] of [
+    for (const [c, lists] of [
       ['calculus-i', ['uta-computer-science', 'uta-mathematics']],
       ['general-technical-physics-i', ['uta-computer-science', 'uta-physics']],
       ['fundamentals-of-machine-learning', ['uta-computer-science', 'uta-artificial-intelligence']],
     ] as const) {
-      for (const id of sheets) await expect(course(page, id, c), `${c} in ${id}`).toHaveCount(1);
+      for (const id of lists) await expect(course(page, id, c), `${c} in ${id}`).toHaveCount(1);
     }
     // No note says so: a course row is its point, its name and its chevron.
-    for (const summary of await sheet(page, 'uta-computer-science').locator('details.course > summary').all()) {
+    for (const summary of await panel(page, 'uta-computer-science').locator('details.course > summary').all()) {
       expect(await summary.evaluate((el) => [...el.children].map((c) => c.className.split(' ')[0]))).toEqual(['dot', 'c-name', 'c-icon']);
     }
   });
@@ -357,33 +464,31 @@ test.describe('about: coursework', () => {
       await c.locator('details.grade > summary').click();
       await expect(c.locator('[data-grade-value]')).toHaveText(`Transfer credit · ${term}`);
     }
-    await page.keyboard.press('Escape');
 
-    await page.locator('[data-entry-panel="uta"] [data-coursework="uta-computer-science"]').click();
-    const cs = sheet(page, 'uta-computer-science');
+    await row(page, 'uta-computer-science').click();
+    const cs = panel(page, 'uta-computer-science');
+    await expect(cs).toBeVisible();
     await cs.locator('details.fold > summary').click();
     const history = course(page, 'uta-computer-science', 'history-of-the-united-states-1865-to-present');
     await expect(history.locator('.c-name')).toHaveText('History of the United States, 1865 to Present');
     await history.locator('> summary').click();
     await history.locator('details.grade > summary').click();
     await expect(history.locator('[data-grade-value]')).toHaveText('Transfer credit · Summer 2025');
-    await page.keyboard.press('Escape');
 
-    await page.locator('[data-entry-panel="uta"] [data-coursework="uta-artificial-intelligence"]').click();
+    await row(page, 'uta-artificial-intelligence').click();
     const ai = course(page, 'uta-artificial-intelligence', 'artificial-intelligence');
     await ai.locator('> summary').click();
     await ai.locator('details.grade > summary').click();
     await expect(ai.locator('[data-grade-value]')).toHaveText(/B\s*Fall 2025 · Honors credit/);
   });
 
-  test("arriving at a sheet's address opens it over its entry; Back stays on About", async ({ page }) => {
+  test("arriving at a list's address lays it out in its entry", async ({ page }) => {
     await page.goto('/about/#uta-physics');
-    await expect(sheet(page, 'uta-physics')).toBeVisible();
+    await expect(panel(page, 'uta-physics')).toBeVisible();
     await expect(page.locator('.span[data-entry="uta"]')).toHaveAttribute('aria-pressed', 'true');
-    await page.goBack();
-    await expect(sheet(page, 'uta-physics')).toBeHidden();
-    await expect(page).toHaveURL(/\/about\/$/);
-    await expect(page.locator('[data-entry-panel="uta"] [data-coursework="uta-physics"]')).toBeVisible();
+    await expect(row(page, 'uta-physics')).toHaveAttribute('aria-expanded', 'true');
+    await expect(row(page, 'uta-physics')).toBeInViewport();
+    await expect(page.locator('[data-path-state]')).toHaveText('/uta/physics');
   });
 
   test('no course codes anywhere in the page', async ({ request }) => {
@@ -391,12 +496,13 @@ test.describe('about: coursework', () => {
     expect(html.match(/\b(CSE|MATH|PHYS|IE|ENGL|COMS|HIST|POLS|MUSI|UNIV|HONR|CHEM|MAE|GOVT|BIOL)[ -]?\d{4}\b/g)).toBeNull();
   });
 
-  test('without JavaScript a sheet opens by its address and its courses still open', async ({ browser }) => {
+  test('without JavaScript a list shows by its address and its courses still open', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto('/about/#uta-physics');
-    const physics = sheet(page, 'uta-physics');
+    const physics = panel(page, 'uta-physics');
     await expect(physics).toBeVisible();
+    await expect(panel(page, 'uta-computer-science')).toBeHidden();
     const qm = physics.locator('details.course[data-course="introduction-to-quantum-mechanics"]');
     await qm.locator('> summary').click();
     await expect(qm.locator('.c-desc')).toContainText('Schrodinger equation');
@@ -406,24 +512,73 @@ test.describe('about: coursework', () => {
   });
 });
 
+test.describe('about: coursework in the lens', () => {
+  test('a list laid out in the lens: the address and the path name it, and the page grows to read it', async ({ page }) => {
+    await page.goto('/about/?track=study');
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    const height = () => lens.locator('[data-lens-track]').evaluate((el) => (el as HTMLElement).offsetHeight);
+    const before = await height();
+    const cs = lens.locator('[data-coursework="uta-computer-science"]');
+    await cs.click();
+    await expect(lens.locator('[data-q-panel="uta-computer-science"]')).toBeVisible();
+    await expect(page).toHaveURL(/\/about\/\?track=study#uta-computer-science$/);
+    await expect(page.locator('[data-path-state]')).toHaveText('/study/computer-science');
+    await expect.poll(height).toBeGreaterThan(before + 400);
+    // The page's own copy of the list is untouched.
+    await expect(page.locator('[data-about] [data-q-panel="uta-computer-science"]')).not.toHaveAttribute('data-open', '');
+    // Once the lens has brought the list into view, it holds still.
+    const top = () => lens.evaluate((el) => el.scrollTop);
+    let was = -1;
+    await expect.poll(async () => { const now = await top(); const still = now === was; was = now; return still; }, { intervals: [250] }).toBe(true);
+
+    const os = lens.locator('[data-q-panel="uta-computer-science"] details.course[data-course="operating-systems"]');
+    await os.locator('> summary').click();
+    await expect(os.locator('.c-desc')).toBeVisible();
+    await expect(page.locator('[data-path-state]')).toHaveText('/study/computer-science/operating-systems');
+
+    await lens.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+    await cs.click();
+    await expect(lens.locator('[data-q-panel="uta-computer-science"]')).toBeHidden();
+    await expect(page).toHaveURL(/\/about\/\?track=study$/);
+    await expect.poll(height).toBe(before);
+  });
+
+  test("arriving at a list's address in the lens opens the lens with the list laid out", async ({ page }) => {
+    await page.goto('/about/?track=study#uta-mathematics');
+    const lens = page.locator('[data-chrono-lens]');
+    await expect(lens).toBeVisible();
+    await expect(lens.locator('[data-q-panel="uta-mathematics"]')).toBeVisible();
+    await expect(lens.locator('[data-coursework="uta-mathematics"]')).toBeInViewport();
+    await expect(page).toHaveURL(/\?track=study#uta-mathematics$/);
+    await page.keyboard.press('Escape');
+    await expect(lens).toBeHidden();
+    await expect(page).toHaveURL(/\/about\/$/);
+  });
+});
+
 test.describe('about: coursework on a phone @mobile', () => {
-  test('a sheet fills the screen, its courses open, and it closes', async ({ page }) => {
+  test('in the lens a list lays out beneath its rows, its courses open, and it is put away', async ({ page }) => {
     await page.goto('/about/');
     await page.locator('.track-row[data-open-track="study"]').click();
     const study = page.locator('[data-lens-page="study"]');
     await expect(study).toBeVisible();
-    await study.locator('[data-coursework="uta-physics"]').click();
-    const physics = page.locator('[data-cw-sheet="uta-physics"]');
+    const physicsRow = study.locator('[data-coursework="uta-physics"]');
+    await physicsRow.click();
+    const physics = study.locator('[data-q-panel="uta-physics"]');
     await expect(physics).toBeVisible();
     const box = (await physics.boundingBox())!;
     const width = page.viewportSize()!.width;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
-    expect(await physics.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    expect(await study.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    // Stacked on a phone, the story scrolls on with the page rather than staying over the list.
+    await expect(study.locator('[data-beat-story]').first()).not.toHaveAttribute('style', /translate/);
     const em = physics.locator('details.course[data-course="intermediate-electricity-and-magnetism"]');
     await em.locator('> summary').click();
     await expect(em.locator('.c-desc')).toBeVisible();
-    await physics.locator('.close').click();
+    await page.locator('[data-chrono-lens]').evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+    await physicsRow.click();
     await expect(physics).toBeHidden();
   });
 });
