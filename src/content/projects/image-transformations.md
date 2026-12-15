@@ -15,17 +15,14 @@ highlights:
   - Multi-scale pyramids, rescaling by coordinate mapping, random crops and colour jitter.
 deeper:
   - title: The operations
-    rows:
-      - term: Colour
-        text: "RGB ↔ HSV, and hue, saturation and value adjustments."
-      - term: Patches
-        text: N-dimensional patch extraction without copying memory.
-      - term: Geometry
-        text: "Rescaling by coordinate mapping; random crops."
-      - term: Pyramids
-        text: The same image at a series of scales.
-      - term: Augmentation
-        text: Parameterised colour jitter for training data.
+    diagram:
+      kind: glyphs
+      items:
+        - { glyph: hsv, text: "RGB ↔ HSV", note: "survives a round trip" }
+        - { glyph: patches, text: "Patches", note: "views, not copies" }
+        - { glyph: crop, text: "Crops and rescaling", note: "by coordinate mapping" }
+        - { glyph: pyramid, text: "Pyramids", note: "one image, many scales" }
+        - { glyph: jitter, text: "Colour jitter", note: "for training data" }
 links:
   source: https://github.com/Amxgh/ImageTransformations
 order: 6
