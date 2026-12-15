@@ -68,7 +68,7 @@ test.describe('cues, not instructions', () => {
     // Phrases that tell a visitor what to do with their hands. Descriptions of what a project
     // does ("research told as you scroll") are content and may stay.
     const instruction = /\b(click|tap|press)\b|\besc\b|\bscroll (or|to|down|back)\b|\b(swipe|drag) to\b|\bselect an? \w+ to\b|\bto (open|close|return|step back)\b|\bopen (in projects|project)\b/i;
-    for (const path of [...ROOMS.map((r) => r.path), ...STATES, '/about/#uta-computer-science', '/missing-page/']) {
+    for (const path of [...ROOMS.map((r) => r.path), ...STATES, '/about/#uta-computer-science', '/about/?track=study', '/missing-page/']) {
       await page.goto(path);
       await page.waitForTimeout(300);
       const text = await page.evaluate(() => document.body.innerText);
