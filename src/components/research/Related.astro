@@ -1,0 +1,99 @@
+---
+/**
+ * The projects related to a research thread. The story shows them at the end of its last page;
+ * on phones, where a page is no taller than the screen and the last one cannot hold them, they
+ * follow the story in the page instead (WaamStory.astro renders both, and CSS shows one).
+ */
+import type { CollectionEntry } from 'astro:content';
+import Icon from '~/components/Icon.astro';
+import { formatYears } from '~/lib/format';
+
+interface Props {
+  projects: CollectionEntry<'projects'>[];
+  class: 'in-story' | 'after-story';
+}
+
+const { projects, class: where } = Astro.props;
+---
+
+<ul role="list" class:list={['related', where]}>
+  {
+    projects.map((p) => (
+      <li>
+        <a href={`/projects/#${p.id}`} class="related-link">
+          <span class="related-meta label">
+            Related project · {formatYears(p.data.start, p.data.end)}
+          </span>
+          <span class="related-title">{p.data.title}</span>
+          <span class="related-summary">{p.data.summary}</span>
+          <span class="related-go" aria-hidden="true">
+            <Icon name="arrow-right" size="1.1em" />
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  /* The related projects follow the story on phones (and nowhere else): there the last page
+     is no taller than the screen and cannot hold them. */
+  .after-story {
+    display: none;
+  }
+
+  @media (max-width: 56rem) {
+    :global(html.js) .in-story {
+      display: none;
+    }
+
+    /* It rises over the foot of the story's frame (scripts/story.ts), so it is drawn above it. */
+    :global(html.js) .after-story {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      padding: var(--s-4) var(--edge) calc(var(--island-clear) + var(--s-5));
+    }
+  }
+
+  .related {
+    margin-top: var(--s-6);
+  }
+
+  .related-link {
+    display: grid;
+    gap: var(--s-2);
+    max-width: 34rem;
+    padding: var(--s-5);
+    border: 1px solid var(--line-2);
+    border-radius: 16px;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+
+  .related-link:is(:hover, :focus-visible) {
+    border-color: var(--fg-4);
+    background: var(--surface-1);
+  }
+
+  .related-title {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--display-s);
+    color: var(--ink);
+  }
+
+  .related-summary {
+    color: var(--fg-2);
+    font-size: var(--text-md);
+  }
+
+  .related-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--fg-1);
+  }
+
+</style>
