@@ -30,9 +30,12 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
 
-  // Fetch the next page's HTML when a link is hovered or focused, so cross-document
-  // view transitions start from an already-downloaded document.
+  // Prepare the next room when a link to it is pointed at or focused. Where the browser can
+  // (Chromium's speculation rules) the room is prerendered: loaded, laid out and drawn out of
+  // sight, so moving to it skips its whole load and only the page transition is left.
+  // Elsewhere its HTML is fetched. scripts/swipe.ts prepares the rooms a swipe away too.
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+  experimental: { clientPrerender: true },
 
   fonts: [
     {
