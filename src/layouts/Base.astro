@@ -243,8 +243,10 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
 </html>
 
 <script>
+  import { initInput } from '~/scripts/focus';
   import { initQuietLinks } from '~/scripts/quiet-links';
   import { initSwipe } from '~/scripts/swipe';
+  initInput();
   initSwipe();
   initQuietLinks();
 </script>
