@@ -12,6 +12,7 @@
  * - A native modal <dialog>: focus stays inside while it is open and returns to the
  *   photograph's place on the wall afterwards.
  */
+import { returnFocus, usingKeyboard } from './focus';
 import type { Wall } from './wall';
 import { EASE_IN_OUT, EASE_OUT, SOFT_SPRING, SPRING, finishAll, flip, reducedMotion } from './motion';
 
@@ -45,6 +46,8 @@ export function initViewer(wall: Wall): Viewer | undefined {
   const preloads = new Map<number, HTMLImageElement>();
 
   let current = -1;
+  // Opened with the keyboard? Then focus comes back to the wall with its ring (focus.ts).
+  let openedWithKeyboard = usingKeyboard();
   let photo: HTMLImageElement | null = null;
   let running: Animation[] = [];
   let closing = false;
@@ -161,6 +164,7 @@ export function initViewer(wall: Wall): Viewer | undefined {
     // The tile's frame, not its image (which may be scaled up under the pointer).
     const from = fromHero ? hero.img.getBoundingClientRect() : wall.rectOf(i);
     current = i;
+    openedWithKeyboard = usingKeyboard();
     photo = makePhoto(i, source);
     stage.prepend(photo);
     fill(i);
@@ -243,7 +247,7 @@ export function initViewer(wall: Wall): Viewer | undefined {
       current = -1;
       closing = false;
       if (location.hash) history.replaceState({ ...history.state, viewer: null }, '', address(null));
-      tiles[i]?.link.focus({ preventScroll: true });
+      returnFocus(tiles[i]?.link, openedWithKeyboard);
     };
     settleClose = done;
     if (reducedMotion()) {
