@@ -138,13 +138,16 @@ qualifications:
     groups:                           # as the catalog arranges the requirements
       - name: Foundations             # optional: a short list needs no group name
         courses: [algorithms-and-data-structures, …]
+      - name: University core
+        folded: true                  # optional: kept, but closed at the end of the sheet
+        courses: [music-appreciation, …]
 courses:
   - id: algorithms-and-data-structures
     name: Algorithms and Data Structures      # the catalog title, written out in full
     term: Fall 2023
     grade: A                          # A | B | C | D | P
     honors: true                      # optional: taken for Honors credit
-    transfer: true                    # optional: transferred in (then no grade)
+    transfer: true                    # optional: transferred in (no grade; the term it came in)
     description: >-
       Design and analysis of algorithms with an emphasis on data structures. …
 ```
@@ -163,8 +166,12 @@ Rules (the build enforces the first and the last):
 - **A course counted by several qualifications is defined once** and named in each
   qualification's groups. Each listing then says "Also · …" with the others.
 - **Grades come from the transcript only.** The transcript itself (with its student number,
-  date of birth and Social Security number) never enters this repository. Leave out courses
-  that count toward no listed qualification.
+  date of birth and Social Security number) never enters this repository. A transferred course
+  shows "Transfer credit" and its term, never the other school's grade. Leave out courses that
+  count toward no listed qualification. Never show a GPA, Latin honours or zero-credit honors
+  research: the owner chose to leave them out.
+- **The university core is folded away** (`folded: true`): it is listed, but closed at the end
+  of its sheet, and the course counts leave it out.
 - Every course must belong to a qualification, and every course a qualification names must
   exist.
 
