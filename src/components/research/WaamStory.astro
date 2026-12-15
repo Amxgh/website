@@ -229,7 +229,7 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     {/* At a stop, the viewfinder locks onto the page: corners close in around it. */}
     <span class="lock" data-lock aria-hidden="true"><i></i><i></i><i></i><i></i></span>
 
-    <p class="hint label" data-story-hint aria-hidden="true">Scroll</p>
+    <span class="hint" data-story-hint aria-hidden="true"><Icon name="chevron-down" size="1.15em" /></span>
   </div>
 </div>
 
@@ -638,11 +638,18 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     }
   }
 
+  /* The way on: a chevron at the foot of the first page, gone once the story moves. */
   :global(html.js) .hint {
-    display: block;
+    display: grid;
+    place-items: center;
     position: absolute;
     right: var(--edge);
     bottom: calc(var(--island-clear) - var(--s-4));
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    color: var(--fg-2);
     opacity: clamp(0, 1 - var(--dock, 0) * 4, 1);
   }
 
