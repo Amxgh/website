@@ -113,8 +113,8 @@
     color var(--dur-1) ease-out;
 }
 
-.code-block:hover .code-copy,
-.code-block .code-copy:focus-visible,
+.code-block:hover:where(:not([data-keys] *)) .code-copy,
+.code-block .code-copy:focus-visible:where(:not([data-pointer] *)),
 .code-block .code-copy[data-state='copied'],
 .code-block .code-copy[data-state='failed'] {
   opacity: 1;
@@ -209,14 +209,14 @@
     color var(--dur-1) ease-out;
 }
 
-.prose .heading-anchor:hover .anchor-copy,
-.prose .anchor-copy:focus-visible,
+.prose .heading-anchor:hover:where(:not([data-keys] *)) .anchor-copy,
+.prose .anchor-copy:focus-visible:where(:not([data-pointer] *)),
 .prose .anchor-copy[data-state='copied'],
 .prose .anchor-copy[data-state='failed'] {
   opacity: 1;
 }
 
-.prose .anchor-copy:is(:hover, :focus-visible) {
+.prose .anchor-copy:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
   color: var(--fg-1);
 }
 
