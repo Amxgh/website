@@ -121,6 +121,11 @@ a span after today (a degree that ends in the future) is drawn fainter, and an o
 fades towards "now". The entry selected first is an ongoing research entry if there is one,
 otherwise the most recent.
 
+Each entry also appears in its track's own view (`/about/?track=study`), oldest first, with
+everything it holds (figures, details, links, coursework); there is nothing to add for that.
+An entry's `title` is the role shown beneath its span when its row opens, so keep it short
+(a degree or a role, not a sentence).
+
 The chronology stays professional and educational: study, research and work, nothing else.
 Honours belong in their degree's `details` (the Dean's List, an honor society), each in one
 plain sentence; never a GPA or Latin honours.
