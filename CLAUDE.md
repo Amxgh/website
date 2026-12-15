@@ -20,6 +20,9 @@ Minimal presentation is intended; minimal craftsmanship is not.
 - **Exactly five rooms**: `/`, `/projects/`, `/research/`, `/photos/`, `/about/` (plus the 404
   page). New content becomes a section or a state of a room (a fragment address such as
   `/projects/#id`), never a new page.
+- **Cues, not instructions.** Never add text telling visitors how to use something ("Esc or
+  click outside", "Scroll to…", "Select a … to open it"). Cue actions visually: the pointer, an
+  arrow or chevron, a hover response, a close button, a drawn mark. See `docs/DESIGN.md` §13.
 - **Never invent content.** No biographical details, employers, degrees, dates, results,
   metrics, publications, photographs or links that the owner has not provided or that cannot be
   verified from a public source they control. Leave optional fields out instead.
@@ -30,7 +33,9 @@ Minimal presentation is intended; minimal craftsmanship is not.
   one-off colours, sizes, shadows, gradients or radii. The accent is for state only.
 - **Motion:**
   - It explains a change the user caused, or a room arriving.
-  - Arrivals play once per visit.
+  - Arrivals play once per visit, and when a room is shown: rooms may be prerendered out of
+    sight, so CSS arrivals are held by `html.prerendering` and a script-driven arrival waits for
+    `prerenderingchange` (see `docs/DESIGN.md` §10).
   - Input is never blocked or lost (`scripts/vt-input.ts`).
   - It respects `prefers-reduced-motion` (multiply distances by `var(--motion)`).
   - Nothing animates while idle; a test checks this.
