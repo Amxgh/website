@@ -482,22 +482,21 @@ const sourceLabel = (href: string) => (href.includes('github.com') ? 'Source on 
       transform var(--dur-2) var(--ease-out);
   }
 
+  /* A row lights only while it is pointed at or focused. The loupe keeps showing the last one
+     (it is a preview, not a cue), but the row itself goes quiet: one thing lit at a time. */
   .row:hover:where(:not([data-keys] *)),
-  .row:focus-visible:where(:not([data-pointer] *)),
-  .row[data-active] {
+  .row:focus-visible:where(:not([data-pointer] *)) {
     background: var(--surface-2);
   }
 
   .row:hover:where(:not([data-keys] *)) .t,
-  .row:focus-visible:where(:not([data-pointer] *)) .t,
-  .row[data-active] .t {
+  .row:focus-visible:where(:not([data-pointer] *)) .t {
     color: var(--ink);
     transform: translateX(calc(4px * var(--motion)));
   }
 
   .row:hover:where(:not([data-keys] *)) .n,
-  .row:focus-visible:where(:not([data-pointer] *)) .n,
-  .row[data-active] .n {
+  .row:focus-visible:where(:not([data-pointer] *)) .n {
     color: var(--accent);
   }
 
