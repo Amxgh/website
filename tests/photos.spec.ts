@@ -8,7 +8,9 @@ const viewer = (page: Page) => page.locator('[data-viewer]');
 async function toWall(page: Page) {
   await expect(room(page)).toHaveAttribute('data-staged', '');
   if ((await room(page).getAttribute('data-mode')) === 'focus') {
-    await page.mouse.move(700, 450);
+    // The middle of the screen, whatever its size (a phone's is narrower than 700 px).
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.move(Math.round(width / 2), Math.round(height / 2));
     await page.mouse.wheel(0, 120);
   }
   await expect(page.locator('.hero')).toHaveCount(0, { timeout: 3000 });
@@ -380,7 +382,7 @@ test.describe('photographs on a phone @mobile', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(room(page)).toHaveAttribute('data-mode', 'wall');
     await expect(page.locator('.hero')).toHaveCount(0, { timeout: 3000 });
-    await expect(page.locator('.col')).toHaveCount(2);
+    await expect(room(page)).toHaveAttribute('data-sheet', '');
     // The columns ease after the camera pulls back; a tap aimed while they still move can land
     // between two photographs, as it would for anyone. Aim once they are at rest.
     await expect
@@ -402,44 +404,40 @@ test.describe('photographs on a phone @mobile', () => {
     expect(bar.y).toBeGreaterThanOrEqual(photo.y + photo.height - 1);
   });
 
-  test('two columns of different widths; the scroll lifts the photograph passing the middle, and nothing moves at rest', async ({ page }) => {
+  test('the wall is a contact sheet: three frames to a row, every sixth enlarged, each photograph whole, and only the page moves', async ({ page }) => {
     await page.goto('/photos/');
     await toWall(page);
-    const widths = await page.locator('.col').evaluateAll((cols) => cols.map((c) => c.getBoundingClientRect().width));
-    expect(widths).toHaveLength(2);
-    expect(Math.max(...widths) / Math.min(...widths)).toBeGreaterThan(1.4);
-
-    await page.mouse.wheel(0, 420);
-    const lifts = () =>
-      page.locator('.col').evaluateAll((cols) =>
-        cols.map((col) =>
-          [...col.querySelectorAll<HTMLElement>('.tile-link')].map((a) => {
-            const r = a.getBoundingClientRect();
-            const scale = getComputedStyle(a).scale;
-            return { scale: scale === 'none' ? 1 : Number(scale), d: Math.abs(r.top + r.height / 2 - innerHeight * 0.47) };
-          }),
-        ),
-      );
-    // Once the columns have eased to rest, nothing changes until the next scroll.
-    await expect
-      .poll(async () => {
-        const before = JSON.stringify(await lifts());
-        await page.waitForTimeout(400);
-        return before === JSON.stringify(await lifts());
-      })
-      .toBe(true);
-    const columns = await lifts();
-    const reach = 0.4 * page.viewportSize()!.height;
-    for (const tiles of columns) {
-      const nearest = tiles.reduce((m, t) => (t.d < m.d ? t : m));
-      const highest = tiles.reduce((m, t) => (t.scale > m.scale ? t : m));
-      // In each column the photograph nearest the middle is the one lifted most...
-      expect(highest).toBe(nearest);
-      expect(nearest.scale).toBeGreaterThan(1.005);
-      // ...and those well away from it lie flat.
-      for (const t of tiles) if (t.d > reach) expect(t.scale).toBe(1);
+    await expect(room(page)).toHaveAttribute('data-sheet', '');
+    const frames = await page.locator('.col > .tile').evaluateAll((lis) =>
+      lis.map((li, k) => {
+        const cell = li.getBoundingClientRect();
+        const link = li.querySelector<HTMLElement>('.tile-link')!.getBoundingClientRect();
+        const r = Number(getComputedStyle(li).getPropertyValue('--r'));
+        return { k, cell, link, r };
+      }),
+    );
+    const singles = frames.filter((f) => f.k % 12 !== 0 && f.k % 12 !== 6);
+    const wide = frames.filter((f) => f.k % 12 === 0 || f.k % 12 === 6);
+    const w = singles[0]!.cell.width;
+    // Three frames to a row: three singles fill the width between the margins.
+    for (const f of singles) expect(Math.abs(f.cell.width - w)).toBeLessThan(1);
+    for (const f of wide) expect(f.cell.width).toBeGreaterThan(2 * w);
+    // The enlarged frames take turns on the left and the right.
+    expect(wide[0]!.cell.left).toBeLessThan(wide[1]!.cell.left);
+    for (const f of frames) {
+      // Each photograph whole, inside its frame, in its own proportions.
+      expect(f.link.width).toBeLessThanOrEqual(f.cell.width + 0.5);
+      expect(f.link.height).toBeLessThanOrEqual(f.cell.height + 0.5);
+      expect(Math.abs(f.link.width / f.link.height - f.r)).toBeLessThan(0.02);
     }
-    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
+    // The page scrolls by itself: no column is moved by a script, and nothing runs at rest.
+    await expect(page.locator('.col')).toHaveCSS('transform', 'none');
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(700);
+    await expect(page.locator('.col')).toHaveCSS('transform', 'none');
+    // Photographs that arrive with the scroll develop once (as they load); then all is still.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 6000 }).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
   test('dragging the photograph down puts it back', async ({ page }) => {
