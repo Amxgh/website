@@ -201,7 +201,7 @@ const studied = timeline
 
     <p class="colophon label">
       Entirely my idea and my design, built by directing Claude Code, with some of the prompts drafted
-      in ChatGPT. No cookies, no tracking ·{' '}
+      in ChatGPT ·{' '}
       <a href={site.source} target="_blank" rel="noopener noreferrer"
         >source <Icon name="arrow-up-right" size="0.9em" /><span class="sr-only">(opens in a new tab)</span></a
       >
@@ -285,7 +285,7 @@ const studied = timeline
     transition: color var(--dur-1) ease-out;
   }
 
-  .contact :global(.contact-value:hover) {
+  .contact :global(.contact-value:is(:hover, :focus-visible)) {
     color: var(--ink);
   }
 
@@ -410,7 +410,7 @@ const studied = timeline
     transition: --bar var(--dur-2) var(--ease-out);
   }
 
-  .span:hover {
+  .span:is(:hover, :focus-visible) {
     --bar: var(--fg-4);
   }
 
@@ -442,6 +442,20 @@ const studied = timeline
     bottom: calc(1rem - 1px);
   }
 
+  /* Keyboard focus on a span (selected or not): its bar thickens and its name is underlined in
+     the accent. */
+  .span:focus-visible .bar {
+    height: 9px;
+    bottom: calc(1rem - 2px);
+  }
+
+  .span:focus-visible .span-text {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.3em;
+  }
+
   .span-text {
     position: absolute;
     left: 0;
@@ -459,7 +473,7 @@ const studied = timeline
     transition: color var(--dur-1) ease-out;
   }
 
-  .span:hover .span-text {
+  .span:is(:hover, :focus-visible) .span-text {
     color: var(--fg-1);
   }
 
@@ -592,7 +606,7 @@ const studied = timeline
     transition: color var(--dur-1) ease-out;
   }
 
-  .entry-link:hover {
+  .entry-link:is(:hover, :focus-visible) {
     color: var(--ink);
   }
 
@@ -614,7 +628,7 @@ const studied = timeline
       text-decoration-color var(--dur-1) ease-out;
   }
 
-  .colophon a:hover {
+  .colophon a:is(:hover, :focus-visible) {
     color: var(--fg-1);
     text-decoration-color: currentColor;
   }
