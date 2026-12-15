@@ -157,14 +157,14 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
   /* Pointing at it (or tabbing into it) makes it larger and easier to hit. `held` carries
      that state across a page change, until the pointer moves (scripts/island.ts). */
   @media (hover: hover) and (pointer: fine) {
-    .island:hover,
+    .island:hover:where(:not([data-keys] *)),
     .island:global(.held) {
       scale: 1.08;
     }
   }
 
   /* Keyboard focus in the island is shown the same way: it grows, as under the pointer. */
-  .island:has(:focus-visible) {
+  .island:has(:focus-visible:where(:not([data-pointer] *))) {
     scale: 1.08;
   }
 
@@ -241,7 +241,7 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
     align-items: center;
   }
 
-  .room:is(:hover, :focus-visible) {
+  .room:is(:hover:where(:not([data-keys] *)), :focus-visible:where(:not([data-pointer] *))) {
     color: var(--fg-1);
     background: rgb(255 255 255 / 0.035);
   }
@@ -340,7 +340,7 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
 
   /* Keyboard focus on the current room shows on the drop (the room itself is under it): it
      swells a little, as when it is pressed. No ring: the island has no rim. */
-  .rooms-wrap:has(.room[aria-current]:focus-visible) .lens {
+  .rooms-wrap:has(.room[aria-current]:focus-visible:where(:not([data-pointer] *))) .lens {
     scale: 1.07;
   }
 
