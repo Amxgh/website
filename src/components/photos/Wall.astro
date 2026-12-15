@@ -215,31 +215,86 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     will-change: transform;
   }
 
-  /* Reduced motion: the same wall, scrolling with the page; nothing drifts. */
-  .photos[data-still] {
+  /* Reduced motion, and the phone's contact sheet: the page scrolls with nothing drifting. */
+  .photos:is([data-still], [data-sheet]) {
     height: auto;
   }
 
-  .photos[data-still] .frame {
+  .photos:is([data-still], [data-sheet]) .frame {
     position: relative;
     height: auto;
     overflow: visible;
   }
 
-  .photos[data-still] .head {
+  .photos:is([data-still], [data-sheet]) .head {
     position: relative;
     opacity: 1;
     translate: none;
     pointer-events: auto;
   }
 
-  .photos[data-still] .cols {
+  .photos:is([data-still], [data-sheet]) .cols {
     position: relative;
     inset: auto;
   }
 
-  .photos[data-still] :global(.col) {
+  .photos:is([data-still], [data-sheet]) :global(.col) {
     will-change: auto;
+  }
+
+  /* ── Phones: a contact sheet ──
+     Three frames to a row, each the shape of a phone photograph (9:16), and every sixth frame
+     twice the size, alternately on the left and the right, like the selects marked on a sheet.
+     Each photograph sits whole in its frame (scripts/wall.ts sets the row height). The page
+     scrolls by itself; nothing drifts or lifts. */
+  .photos[data-sheet] .cols {
+    display: block;
+  }
+
+  .photos[data-sheet] :global(.col) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: var(--cell-h, 13rem);
+    grid-auto-flow: dense;
+    gap: var(--s-1);
+    padding-top: var(--s-5);
+  }
+
+  /* Tops aligned along each row; a photograph narrower than its frame sits in the middle. */
+  .photos[data-sheet] :global(.col > .tile) {
+    position: relative;
+    display: grid;
+    align-items: start;
+    justify-items: center;
+    container-type: size;
+  }
+
+  .photos[data-sheet] :global(.col > .tile:nth-child(12n + 1)) {
+    grid-column: 1 / span 2;
+    grid-row: span 2;
+  }
+
+  .photos[data-sheet] :global(.col > .tile:nth-child(12n + 7)) {
+    grid-column: 2 / span 2;
+    grid-row: span 2;
+  }
+
+  .photos[data-sheet] .tile-link {
+    width: min(100cqw, 100cqh * var(--r));
+  }
+
+  /* The sheet scrolls with the page, but photographs pushed aside (by the close-up, or by the
+     viewer opening) never widen it. */
+  .photos[data-sheet] .frame {
+    overflow-x: clip;
+  }
+
+  /* The first swipe on the close-up pulls the camera back rather than scrolling the page. Until
+     then the sheet is only one screen tall: nothing below can be seen, so nothing below is
+     fetched while the close-up's photograph is loading. */
+  .photos[data-sheet][data-mode='focus'] .frame {
+    height: 100svh;
+    overflow: clip;
+    touch-action: none;
   }
 
   /* Until the script has dealt the wall it stays dark; then it develops. */
@@ -277,10 +332,15 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
       scale 380ms var(--ease-out);
   }
 
-  /* In the arrival close-up a click beside the photograph steps back (scripts/wall.ts). */
-  .photos[data-mode='focus'] .frame,
-  .photos[data-mode='focus'] .tile-link {
+  /* In the arrival close-up a click beside the photograph steps back (scripts/wall.ts): the
+     photographs pushed into the dark around it are not targets of their own until then (the
+     keyboard still reaches them, and reaching one steps back). */
+  .photos[data-mode='focus'] .frame {
     cursor: zoom-out;
+  }
+
+  .photos[data-mode='focus'] .tile-link {
+    pointer-events: none;
   }
 
   .tile-img {
@@ -306,7 +366,7 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
      darkened. Only a transform moves, so the columns keep drifting undisturbed. Not in the
      arrival close-up, where the wall around the photograph is only a frame. */
   @media (hover: hover) and (pointer: fine) {
-    .photos:not([data-mode='focus']) .tile-link:hover {
+    .photos:not([data-mode='focus']) .tile-link:hover:where(:not([data-keys] *)) {
       z-index: 1;
       scale: var(--lift, 1.015);
       transition:
@@ -316,33 +376,19 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
   }
 
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-    .photos:not([data-mode='focus']) .tile-link:hover {
+    .photos:not([data-mode='focus']) .tile-link:hover:where(:not([data-keys] *)) {
       transition: opacity 420ms var(--ease-out);
     }
   }
 
-  /* A touch screen has no pointer to hover with, so the scroll stands in for it: the photograph
-     passing through the middle of the screen lifts toward you by the same amount, and sets down
-     as it moves on (--near, 0 to 1 along a soft bell, set by scripts/wall.ts only while the
-     wall moves). The short transition only smooths the moment the wall first settles. */
-  @media (hover: none) {
-    .photos[data-mode='wall'] .tile-link {
-      z-index: calc(var(--near, 0) * 2);
-      scale: calc(1 + (var(--lift, 1.04) - 1) * var(--near, 0));
-      transition:
-        opacity 420ms var(--ease-out),
-        scale 180ms var(--ease-out);
-    }
-  }
-
   /* Keyboard focus is shown by the same lift, not a ring: tabbing or arrowing across the wall
-     brings each photograph forward in turn. Focus handed back after a photograph opened with a
-     pointer is closed (scripts/focus.ts) keeps its place without lifting. */
-  .tile-link:focus-visible {
+     brings each photograph forward in turn. Only while the keys are in use (scripts/focus.ts):
+     a photograph closed after a click keeps its focus without lifting. */
+  .tile-link:focus-visible:where(:not([data-pointer] *)) {
     outline: none;
   }
 
-  .tile-link:focus-visible:not([data-quiet-focus]) {
+  .tile-link:focus-visible:where(:not([data-pointer] *)) {
     z-index: 1;
     scale: var(--lift, 1.04);
     transition:
@@ -351,7 +397,7 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tile-link:focus-visible:not([data-quiet-focus]) {
+    .tile-link:focus-visible:where(:not([data-pointer] *)) {
       transition: opacity 420ms var(--ease-out);
     }
   }
