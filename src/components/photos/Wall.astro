@@ -272,25 +272,9 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     border-radius: 2px;
     background: var(--c);
     cursor: zoom-in;
-    outline-offset: 3px;
     transition:
       opacity 420ms var(--ease-out),
       scale 380ms var(--ease-out);
-  }
-
-  /* The dark that dims a photograph: laid over it rather than making it see-through, so the
-     title behind the wall stays covered. */
-  .tile-link::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--bg);
-    opacity: 0;
-    pointer-events: none;
-    /* Lifting the dark waits, then takes its time: a pointer sweeping across the wall, over
-       gaps and the empty space above the columns, is on a photograph again before it starts,
-       so the wall never flashes. Resting off the photographs, it lifts gently. */
-    transition: opacity 700ms var(--ease-out) 450ms;
   }
 
   /* In the arrival close-up a click beside the photograph steps back (scripts/wall.ts). */
@@ -316,10 +300,11 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     filter: blur(12px) brightness(1.6);
   }
 
-  /* Under the pointer a photograph comes forward, whole: the print grows a few pixels into its
-     own gutter (--lift, measured by scripts/wall.ts so every photograph grows by the same few
-     pixels and never reaches a neighbour), nothing is cropped, and the rest of the wall
-     recedes. Only a transform moves, so the columns keep drifting undisturbed. */
+  /* Under the pointer a photograph lifts off the wall, whole: the print grows across its own
+     gutter (--lift, measured by scripts/wall.ts so every photograph grows by the same distance,
+     a little more than the gap), springing as it comes forward, and nothing is cropped or
+     darkened. Only a transform moves, so the columns keep drifting undisturbed. Not in the
+     arrival close-up, where the wall around the photograph is only a frame. */
   @media (hover: hover) and (pointer: fine) {
     .photos:not([data-mode='focus']) .tile-link:hover {
       z-index: 1;
@@ -328,20 +313,45 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
         opacity 420ms var(--ease-out),
         scale 520ms var(--ease-spring);
     }
-
-    .photos :global(.cols:has(.tile-link:hover) .tile-link:not(:hover)::after) {
-      opacity: 0.28;
-      transition: opacity 260ms var(--ease-out);
-    }
-
-    /* The photograph under the pointer clears at once. */
-    .tile-link:hover::after {
-      transition: opacity 200ms var(--ease-out);
-    }
   }
 
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
     .photos:not([data-mode='focus']) .tile-link:hover {
+      transition: opacity 420ms var(--ease-out);
+    }
+  }
+
+  /* A touch screen has no pointer to hover with, so the scroll stands in for it: the photograph
+     passing through the middle of the screen lifts toward you by the same amount, and sets down
+     as it moves on (--near, 0 to 1 along a soft bell, set by scripts/wall.ts only while the
+     wall moves). The short transition only smooths the moment the wall first settles. */
+  @media (hover: none) {
+    .photos[data-mode='wall'] .tile-link {
+      z-index: calc(var(--near, 0) * 2);
+      scale: calc(1 + (var(--lift, 1.04) - 1) * var(--near, 0));
+      transition:
+        opacity 420ms var(--ease-out),
+        scale 180ms var(--ease-out);
+    }
+  }
+
+  /* Keyboard focus is shown by the same lift, not a ring: tabbing or arrowing across the wall
+     brings each photograph forward in turn. Focus handed back after a photograph opened with a
+     pointer is closed (scripts/focus.ts) keeps its place without lifting. */
+  .tile-link:focus-visible {
+    outline: none;
+  }
+
+  .tile-link:focus-visible:not([data-quiet-focus]) {
+    z-index: 1;
+    scale: var(--lift, 1.04);
+    transition:
+      opacity 420ms var(--ease-out),
+      scale 520ms var(--ease-spring);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile-link:focus-visible:not([data-quiet-focus]) {
       transition: opacity 420ms var(--ease-out);
     }
   }
