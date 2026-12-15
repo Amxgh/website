@@ -1,23 +1,19 @@
 /**
- * Coursework sheets on the About page (components/about/Coursework.astro).
- * - A qualification's row opens its sheet the way a project opens on Projects: the surface
- *   grows out of the row and the row's name flies into the title, while the page behind
- *   recedes. Back, Escape, the close button and the scrim close it; focus returns to the row.
+ * Coursework, laid out in place (components/about/Qualifications.astro).
+ * - A qualification's row lays its courses out beneath the rows: the space opens to fit, the
+ *   name flies from the row into the list's caption and the groups develop in, top to bottom.
+ *   Another row swaps the list; the open row puts it away. The rows never move.
  * - A course opens to its description, which develops like a print; "Grade" develops the grade.
- *   One course is open at a time in a sheet, and a sheet opens fresh each time. The university
- *   core opens from its fold the same way.
+ *   One course is open at a time in a list. The university core opens from its fold the same way.
+ * - The same rows live in two places: the entry on the About page, and its beat in the lens
+ *   (scripts/lens.ts reads what is open here for its path, and keeps what opens in view).
+ * - Address: /about/#<entry>-<qualification> (the entry on the page), and
+ *   /about/?track=<key>#<entry>-<qualification> (the lens). Arriving at one opens that list.
  * - The corner path follows what is open: ~/about/uta/computer-science/operating-systems.
- * - Address: /about/#<entry>-<qualification>, such as #uta-computer-science. Arriving at one
- *   selects that entry in the chronology behind the sheet.
  */
-import { returnFocus, usingKeyboard } from './focus';
+import { EASE_OUT, EASE_IN_OUT, SOFT_SPRING, reducedMotion } from './motion';
 import { setPathState } from './path';
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SOFT_SPRING =
-  'linear(0, 0.006, 0.025 1.6%, 0.2 6.4%, 0.56 13.6%, 0.8 19.4%, 0.93 25%, 1.004 31%, 1.026 37%, 1.022 44%, 1.007 55%, 0.999 70%, 1)';
-const OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)';
 /** The site's develop (global.css): out of a soft, over-exposed blur, through a brief brightness, to sharp. */
 const develop = (lift = 6): Keyframe[] => [
   { opacity: 0, filter: 'blur(14px) brightness(1.9)', transform: `translateY(${lift}px) scale(1.012)` },
@@ -25,193 +21,168 @@ const develop = (lift = 6): Keyframe[] => [
   { opacity: 1, filter: 'none', transform: 'none' },
 ];
 
-export function initCoursework() {
-  const root = document.querySelector<HTMLElement>('[data-cw-sheets]');
-  if (!root) return;
-  const sheets = new Map([...root.querySelectorAll<HTMLElement>('[data-cw-sheet]')].map((el) => [el.dataset.cwSheet!, el]));
-  const page = document.querySelector<HTMLElement>('[data-about]');
-  const baseTitle = document.title;
+/** What is open in `root`: the qualification and the course being read in its list. */
+export function openIn(root: ParentNode | null | undefined): { entry: string; q: string; course?: string } | null {
+  if (!root) return null;
+  const panel = [...root.querySelectorAll<HTMLElement>('.q-panel[data-open]')].find((p) => p.getClientRects().length > 0);
+  if (!panel) return null;
+  const course = panel.querySelector<HTMLElement>('details.course[open]')?.dataset.course;
+  return { entry: panel.dataset.qEntry!, q: panel.dataset.q!, course };
+}
 
-  let current: string | null = null;
-  // Where the latest request is heading (null: closed), so a close asked for mid-opening is kept.
-  let target: string | null = null;
-  let queue: Promise<unknown> = Promise.resolve();
-  const exclusive = (task: () => Promise<void>) => {
-    const run = queue.then(task, task);
-    queue = run.catch(() => {});
-    return run;
-  };
+export function initCoursework() {
+  const all = [...document.querySelectorAll<HTMLElement>('[data-quals]')];
+  if (all.length === 0) return;
+  const page = document.querySelector<HTMLElement>('[data-about]');
+  const lens = document.querySelector<HTMLElement>('[data-chrono-lens]');
+  const inLens = (el: Element) => !!lens?.contains(el);
+  for (const row of document.querySelectorAll<HTMLElement>('[data-coursework]')) row.setAttribute('aria-expanded', 'false');
+
   const running = new Set<Animation>();
   const track = (a: Animation) => {
     running.add(a);
     a.finished.catch(() => {}).finally(() => running.delete(a));
     return a;
   };
-  // A new action never waits for an old animation: whatever is still moving jumps to its end.
-  const settleAll = () => {
-    for (const a of [...running]) a.finish();
+  /** A new choice never waits for an old animation: whatever is still moving jumps to its end. */
+  const settleIn = (quals: HTMLElement) => {
+    for (const a of [...running]) {
+      const target = (a.effect as KeyframeEffect | null)?.target;
+      if (target && quals.contains(target)) a.finish();
+    }
   };
 
-  // A qualification's row can appear twice (in its entry and in its track's view): the one
-  // that is on the page now.
-  const rowOf = (id: string) => {
-    const rows = [...document.querySelectorAll<HTMLElement>(`[data-coursework="${id}"]`)];
-    return rows.find((r) => r.getClientRects().length > 0) ?? rows[0] ?? null;
-  };
-  const titleOf = (id: string) => sheets.get(id)?.querySelector<HTMLElement>('[data-cw-title]') ?? null;
-  const partsOf = (sheet: HTMLElement) => [...sheet.querySelectorAll<HTMLElement>('.sheet-head, .sheet-title em, .sheet-summary, .group, .sheet-foot')];
-  const visible = (r: DOMRect) => r.bottom > 0 && r.top < innerHeight && r.width > 0;
-  /** The surface as a clip of the sheet: from a source rectangle to the whole sheet. */
-  const clipFrom = (sheet: DOMRect, r: DOMRect, radius: number) =>
-    `inset(${r.top - sheet.top}px ${sheet.right - r.right}px ${sheet.bottom - r.bottom}px ${r.left - sheet.left}px round ${radius}px)`;
-  /** Move `el` (by transform) from where `from` is to where it is now. */
-  const flight = (el: HTMLElement, from: DOMRect) => {
-    const to = el.getBoundingClientRect();
-    return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.height / (to.height || 1)})`;
-  };
+  const rowsOf = (quals: HTMLElement) => [...quals.querySelectorAll<HTMLElement>('[data-coursework]')];
+  const panelOf = (quals: HTMLElement, key: string) => quals.querySelector<HTMLElement>(`[data-q-panel="${key}"]`);
+  const openPanel = (quals: HTMLElement) => quals.querySelector<HTMLElement>('.q-panel[data-open]');
+  const partsOf = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLElement>(':scope > .group, :scope > .q-foot')];
 
-  /* ── The path in the corner: the sheet, then the course being read ── */
-  const updatePath = () => {
-    const sheet = current ? sheets.get(current) : null;
-    if (!sheet) {
-      setPathState(null);
+  /* ── The path in the corner, and the address ── */
+  // The lens names its own track first and reads what is open here itself (scripts/lens.ts).
+  const updatePath = (from: Element) => {
+    if (inLens(from)) {
+      lens!.dispatchEvent(new CustomEvent('coursework:change'));
       return;
     }
-    const course = sheet.querySelector<HTMLElement>('details.course[open]')?.dataset.course;
-    setPathState([...sheet.dataset.path!.split('/'), ...(course ? [course] : [])]);
+    if (lens && !lens.hidden) return;
+    const open = openIn(page);
+    setPathState(open ? [open.entry, open.q, ...(open.course ? [open.course] : [])] : null);
+  };
+  const setAddress = (key: string | null) => {
+    const url = `${location.pathname}${location.search}${key ? `#${key}` : ''}`;
+    if (url !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, '', url);
   };
 
-  const show = (id: string | null) => {
-    for (const [key, sheet] of sheets) sheet.toggleAttribute('data-open', key === id);
-    // While a sheet is open the page behind it is out of reach (the island is not part of it).
-    if (page) page.inert = id !== null;
-    current = id;
-    document.title = id ? `${titleOf(id)?.textContent?.trim()} · ${baseTitle}` : baseTitle;
-    updatePath();
+  /* ── Laying a list out, swapping it, putting it away ── */
+  const show = (quals: HTMLElement, key: string | null) => {
+    for (const row of rowsOf(quals)) row.setAttribute('aria-expanded', String(row.dataset.coursework === key));
+    for (const panel of quals.querySelectorAll<HTMLElement>('.q-panel')) {
+      const on = panel.dataset.qPanel === key;
+      panel.toggleAttribute('data-open', on);
+      // A list put away opens fresh next time.
+      if (!on) for (const d of panel.querySelectorAll<HTMLDetailsElement>('details[open]')) d.open = false;
+    }
   };
 
-  /** A sheet opens fresh: every course closed, scrolled to the top. */
-  const reset = (sheet: HTMLElement) => {
-    for (const d of sheet.querySelectorAll<HTMLDetailsElement>('details[open]')) d.open = false;
-    sheet.scrollTop = 0;
-  };
-
-  const animateOpen = (id: string) => {
-    const sheet = sheets.get(id)!;
-    const title = titleOf(id)!;
-    const row = rowOf(id);
-    // The page behind recedes around the middle of the screen.
-    if (page) page.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`;
-    document.documentElement.classList.add('sheet-open');
-    reset(sheet);
-    show(id);
-    const r0 = row?.getBoundingClientRect();
-    if (reduced() || !r0 || !visible(r0)) return Promise.resolve();
-    const r1 = sheet.getBoundingClientRect();
-    // 1. The surface grows out of the row, like a drop spreading.
-    const surface = track(
-      sheet.animate([{ clipPath: clipFrom(r1, r0, 10), opacity: 0.6 }, { opacity: 1, offset: 0.35 }, { clipPath: 'inset(0px 0px 0px 0px round 22px)', opacity: 1 }], {
-        duration: 760,
-        easing: SOFT_SPRING,
+  /** The stage grows or shrinks from the height it had to the height it has now. */
+  const resize = (stage: HTMLElement, from: number, duration: number) => {
+    const to = stage.offsetHeight;
+    if (Math.abs(to - from) < 1) return null;
+    return track(
+      stage.animate([{ height: `${from}px`, overflow: 'clip' }, { height: `${to}px`, overflow: 'clip' }], {
+        duration,
+        easing: EASE_OUT,
       }),
     );
-    // 2. The qualification's name flies from the row into the title.
-    const t0 = row?.querySelector<HTMLElement>('[data-q-name]')?.getBoundingClientRect();
-    if (t0 && visible(t0)) {
-      track(
-        title.animate([{ transform: flight(title, t0), transformOrigin: '0 0', opacity: 0.85 }, { transform: 'none', transformOrigin: '0 0', opacity: 1 }], {
-          duration: 760,
-          easing: SOFT_SPRING,
-        }),
-      );
-    }
-    // 3. Everything else develops once the surface has mostly opened.
-    partsOf(sheet).forEach((part, i) =>
-      track(
-        part.animate(
-          [
-            { opacity: 0, transform: 'translateY(16px)', filter: 'blur(6px)' },
-            { opacity: 1, transform: 'none', filter: 'none' },
-          ],
-          { duration: 560, delay: 200 + i * 55, easing: OUT, fill: 'backwards' },
-        ),
-      ),
-    );
-    return surface.finished.catch(() => {});
   };
 
-  const animateClose = (id: string) => {
-    const sheet = sheets.get(id)!;
-    const title = titleOf(id)!;
-    const row = rowOf(id);
-    document.documentElement.classList.remove('sheet-open');
-    if (page) page.inert = false;
-    const done = () => {
-      show(null);
-      reset(sheet);
-      // Clear the held end states so the sheet is whole the next time it opens.
-      for (const el of [sheet, title, ...partsOf(sheet)]) for (const a of el.getAnimations()) a.cancel();
-    };
-    const r0 = row?.getBoundingClientRect();
-    if (reduced() || !r0 || !visible(r0)) {
-      done();
-      return Promise.resolve();
-    }
-    const r1 = sheet.getBoundingClientRect();
-    partsOf(sheet).forEach((part) => track(part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' })));
-    const t0 = row?.querySelector<HTMLElement>('[data-q-name]')?.getBoundingClientRect();
-    if (t0 && visible(t0) && sheet.scrollTop < 40) {
-      // It lands as the row's own name: it fades out over the last stretch of the flight.
-      track(
-        title.animate(
-          [{ transform: 'none', transformOrigin: '0 0', opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: flight(title, t0), transformOrigin: '0 0', opacity: 0 }],
-          { duration: 520, easing: IN_OUT, fill: 'forwards' },
-        ),
-      );
-    } else {
-      track(title.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' }));
-    }
-    const surface = track(
-      sheet.animate([{ clipPath: 'inset(0px 0px 0px 0px round 22px)', opacity: 1 }, { clipPath: clipFrom(r1, r0, 10), opacity: 0.4 }], {
-        duration: 520,
-        easing: IN_OUT,
-        fill: 'forwards',
-      }),
-    );
-    return surface.finished.catch(() => {}).then(done);
+  // A list being put away holds its last frame until it has gone; a new choice ends that at once.
+  const putting = new Map<HTMLElement, Animation[]>();
+  const finishPutting = (quals: HTMLElement) => {
+    const anims = putting.get(quals);
+    if (!anims) return;
+    putting.delete(quals);
+    for (const a of anims) a.cancel();
+    show(quals, null);
   };
+  // The page's address names a list on the page while the lens is shut, and the lens's own.
+  const owns = (quals: HTMLElement) => (inLens(quals) ? !lens!.hidden : !lens || lens.hidden);
 
-  // Opened with the keyboard? Then focus comes back to the row with its ring (focus.ts).
-  let openedWithKeyboard = usingKeyboard();
-  const open = (id: string, { push = true } = {}) => {
-    target = id;
-    openedWithKeyboard = usingKeyboard();
-    settleAll();
-    return exclusive(async () => {
-      if (!sheets.has(id) || current === id || target !== id) return;
-      if (current) show(null);
-      if (push) history.pushState({ ...history.state, coursework: id }, '', `#${id}`);
-      const opened = animateOpen(id);
-      sheets.get(id)!.focus({ preventScroll: true });
-      await opened;
-    });
-  };
+  const choose = (row: HTMLElement, { animate = true, reveal = true } = {}) => {
+    const quals = row.closest<HTMLElement>('[data-quals]')!;
+    const stage = quals.querySelector<HTMLElement>('[data-q-stage]')!;
+    const key = row.dataset.coursework!;
+    finishPutting(quals);
+    const before = openPanel(quals);
+    const closing = before?.dataset.qPanel === key;
+    settleIn(quals);
+    const from = stage.offsetHeight;
+    const r0 = row.querySelector<HTMLElement>('[data-q-name]')?.getBoundingClientRect();
 
-  const close = ({ fromHistory = false } = {}) => {
-    target = null;
-    settleAll();
-    return exclusive(async () => {
-      const id = current;
-      if (!id || target !== null) return;
-      // An opened sheet added a history entry: leaving it is "Back" (popstate closes).
-      if (!fromHistory && history.state?.coursework) {
-        history.back();
-        return;
+    if (closing) {
+      for (const r of rowsOf(quals)) r.setAttribute('aria-expanded', 'false');
+      if (owns(quals)) setAddress(null);
+      // Putting the list away: it fades as the space closes under it.
+      if (!animate || reducedMotion()) {
+        show(quals, null);
+      } else {
+        const anims = [
+          track(before!.animate([{ opacity: 1 }, { opacity: 0, filter: 'blur(4px)' }], { duration: 220, easing: 'ease-out', fill: 'forwards' })),
+          track(stage.animate([{ height: `${from}px`, overflow: 'clip' }, { height: '0px', overflow: 'clip' }], { duration: 460, easing: EASE_IN_OUT, fill: 'forwards' })),
+        ];
+        putting.set(quals, anims);
+        void Promise.all(anims.map((a) => a.finished)).then(
+          () => {
+            if (putting.get(quals) !== anims) return;
+            finishPutting(quals);
+            updatePath(quals);
+          },
+          () => {},
+        );
       }
-      if (location.hash) history.replaceState({ ...history.state, coursework: null }, '', location.pathname + location.search);
-      await animateClose(id);
-      returnFocus(rowOf(id), openedWithKeyboard);
-    });
+      updatePath(quals);
+      return;
+    }
+
+    show(quals, key);
+    const panel = panelOf(quals, key)!;
+    if (owns(quals)) setAddress(key);
+    updatePath(quals);
+    // Once the list has its room, its head comes into view if it opened low down.
+    const ask = () => reveal && row.dispatchEvent(new CustomEvent('coursework:reveal', { bubbles: true, detail: { el: row, instant: !animate } }));
+    if (!animate || reducedMotion()) {
+      ask();
+      return;
+    }
+
+    // The space opens (or changes) to fit the new list.
+    const grew = resize(stage, from, before ? 520 : 620);
+    if (grew) grew.finished.then(ask, () => {});
+    else ask();
+    // The name flies from its row into the caption.
+    const caption = panel.querySelector<HTMLElement>('[data-q-caption]');
+    const r1 = caption?.getBoundingClientRect();
+    if (caption && r0 && r1 && r1.height > 0) {
+      track(
+        caption.animate(
+          [
+            {
+              transform: `translate(${r0.left - r1.left}px, ${r0.top - r1.top}px) scale(${(r0.height / r1.height).toFixed(3)})`,
+              transformOrigin: '0 0',
+              opacity: 0.7,
+            },
+            { transform: 'none', transformOrigin: '0 0', opacity: 1 },
+          ],
+          { duration: 720, easing: SOFT_SPRING },
+        ),
+      );
+    }
+    const em = panel.querySelector<HTMLElement>('.q-caption em');
+    if (em) track(em.animate(develop(4), { duration: 560, delay: 160, easing: EASE_OUT, fill: 'backwards' }));
+    // The groups develop in, top to bottom: the first few one after another, the rest together.
+    partsOf(panel).forEach((part, i) =>
+      track(part.animate(develop(10), { duration: 620, delay: 200 + Math.min(i, 4) * 70, easing: EASE_OUT, fill: 'backwards' })),
+    );
   };
 
   /* ── Courses: the description develops, then the grade ── */
@@ -227,100 +198,105 @@ export function initCoursework() {
         if (event.target === el && event.propertyName === 'block-size') done();
       };
       el.addEventListener('transitionend', onEnd);
-      const timer = setTimeout(done, reduced() ? 0 : 900);
+      const timer = setTimeout(done, reducedMotion() ? 0 : 900);
     });
-  /** Once what just opened has grown, bring all of it into view, keeping its head on screen. */
-  const revealInSheet = async (el: HTMLElement, grow: HTMLElement = el) => {
-    const sheet = el.closest<HTMLElement>('[data-cw-sheet]');
-    if (!sheet) return;
+
+  /** Once what just opened has grown, ask for all of it to be in view (the page, or the lens). */
+  const revealOnceGrown = async (el: HTMLElement, grow: HTMLElement = el) => {
     await grown(grow);
     if (!(el as HTMLDetailsElement).open) return;
-    const s = sheet.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    const over = r.bottom - (s.bottom - 24);
-    const room = r.top - s.top - 24;
-    if (over > 0 && room > 0) sheet.scrollBy({ top: Math.min(over, room), behavior: reduced() ? 'instant' : 'smooth' });
+    el.dispatchEvent(new CustomEvent('coursework:reveal', { bubbles: true, detail: { el } }));
   };
 
-  root.addEventListener(
-    'toggle',
-    (event) => {
-      const el = event.target as HTMLDetailsElement;
-      if (el.matches('details.course')) {
-        updatePath();
-        if (!el.open) {
-          // A course closed with its grade showing hides the grade again.
-          const grade = el.querySelector<HTMLDetailsElement>('details.grade');
-          if (grade) grade.open = false;
-          return;
+  for (const quals of all) {
+    quals.addEventListener(
+      'toggle',
+      (event) => {
+        const el = event.target as HTMLDetailsElement;
+        if (el.matches('details.course')) {
+          updatePath(quals);
+          if (!el.open) {
+            // A course closed with its grade showing hides the grade again.
+            const grade = el.querySelector<HTMLDetailsElement>('details.grade');
+            if (grade) grade.open = false;
+            return;
+          }
+          if (!reducedMotion()) track(el.querySelector<HTMLElement>('.c-body')!.animate(develop(), { duration: 620, easing: EASE_OUT }));
+          void revealOnceGrown(el);
+        } else if (el.matches('details.fold') && el.open) {
+          const list = el.querySelector<HTMLElement>('.courses');
+          if (list && !reducedMotion()) track(list.animate(develop(), { duration: 620, easing: EASE_OUT }));
+          void revealOnceGrown(el);
+        } else if (el.matches('details.grade') && el.open) {
+          const value = el.querySelector<HTMLElement>('[data-grade-value]');
+          if (value && !reducedMotion()) track(value.animate(develop(4), { duration: 900, easing: EASE_OUT }));
+          const course = el.closest<HTMLElement>('details.course');
+          if (course) void revealOnceGrown(course, el);
         }
-        if (!reduced()) track(el.querySelector<HTMLElement>('.c-body')!.animate(develop(), { duration: 620, easing: OUT }));
-        revealInSheet(el);
-      } else if (el.matches('details.fold') && el.open) {
-        const list = el.querySelector<HTMLElement>('.courses');
-        if (list && !reduced()) track(list.animate(develop(), { duration: 620, easing: OUT }));
-        revealInSheet(el);
-      } else if (el.matches('details.grade') && el.open) {
-        const value = el.querySelector<HTMLElement>('[data-grade-value]');
-        if (value && !reduced()) track(value.animate(develop(4), { duration: 900, easing: OUT }));
-        const course = el.closest<HTMLElement>('details.course');
-        if (course) revealInSheet(course, el);
-      }
-    },
-    true,
-  );
+      },
+      true,
+    );
 
-  /* ── Input ── */
-  document.addEventListener('click', (event) => {
-    const el = event.target as Element;
-    if (el.closest('[data-cw-close]')) {
+    quals.addEventListener('click', (event) => {
+      const row = (event.target as Element).closest<HTMLElement>('[data-coursework]');
+      if (!row) return;
+      const mouse = event as MouseEvent;
+      if (mouse.button !== 0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return;
       event.preventDefault();
-      close();
+      choose(row);
+    });
+  }
+
+  /* ── On the page: keep what opens in view, and follow the entry shown ── */
+  page?.addEventListener('coursework:reveal', (event) => {
+    const { el, instant } = (event as CustomEvent<{ el: HTMLElement; instant?: boolean }>).detail;
+    if (!el || inLens(el)) return;
+    const r = el.getBoundingClientRect();
+    const behavior = instant || reducedMotion() ? 'instant' : 'smooth';
+    // A list just laid out: its head comes up if it opened low on the screen.
+    if (el.matches('[data-coursework]')) {
+      if (r.top > innerHeight * 0.55) scrollBy({ top: r.top - innerHeight * 0.18, behavior });
       return;
     }
-    const row = el.closest<HTMLElement>('[data-coursework]');
-    if (!row) return;
-    const mouse = event as MouseEvent;
-    if (mouse.button !== 0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return;
-    event.preventDefault();
-    open(row.dataset.coursework!);
+    // A course (or its grade) opened low down: all of it comes into view, its head kept on screen.
+    const over = r.bottom - (innerHeight - 140);
+    const room = r.top - 96;
+    if (over > 0 && room > 0) scrollBy({ top: Math.min(over, room), behavior });
   });
+  // The entry shown changes, or the lens closes over the page: the path and the address follow
+  // whatever is laid out on the page now.
+  const followPage = () => {
+    if (lens && !lens.hidden) return;
+    const open = openIn(page);
+    setAddress(open ? `${open.entry}-${open.q}` : null);
+    setPathState(open ? [open.entry, open.q, ...(open.course ? [open.course] : [])] : null);
+  };
+  document.querySelector('[data-chronology]')?.addEventListener('chronology:changed', followPage);
+  lens?.addEventListener('lens:closed', followPage);
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !(current || target)) return;
-    event.preventDefault();
-    close();
-  });
+  /** Open a list from an address: in the lens (when it shows that track), or on the page. */
+  const arrive = (key: string, { animate = false } = {}) => {
+    const lensRow = lens && !lens.hidden ? [...lens.querySelectorAll<HTMLElement>(`[data-coursework="${key}"]`)].find((r) => !r.closest('[hidden]')) : null;
+    if (lensRow) {
+      if (lensRow.getAttribute('aria-expanded') !== 'true') choose(lensRow, { animate });
+      else lensRow.dispatchEvent(new CustomEvent('coursework:reveal', { bubbles: true, detail: { el: lensRow, instant: !animate } }));
+      return;
+    }
+    const pageRow = page?.querySelector<HTMLElement>(`[data-coursework="${key}"]`);
+    if (!pageRow) return;
+    const entry = pageRow.closest<HTMLElement>('[data-entry-panel]')?.dataset.entryPanel;
+    if (entry) document.querySelector('[data-chronology]')?.dispatchEvent(new CustomEvent('chronology:select', { detail: entry }));
+    if (pageRow.getAttribute('aria-expanded') !== 'true') choose(pageRow, { animate, reveal: false });
+    requestAnimationFrame(() => pageRow.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  };
 
-  addEventListener('popstate', (event) => {
-    const want = (event.state as { coursework?: string | null } | null)?.coursework ?? null;
-    const id = want && sheets.has(want) ? want : null;
-    if (!id && (current || target)) close({ fromHistory: true });
-    else if (id && id !== current) open(id, { push: false });
-  });
-
-  // A sheet's address typed or followed while on the page.
+  // An address typed or followed while on the page.
   addEventListener('hashchange', () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    if (!sheets.has(id) || id === current || id === target) return;
-    history.replaceState({ ...history.state, coursework: id }, '');
-    open(id, { push: false });
+    const key = decodeURIComponent(location.hash.slice(1));
+    if (key) arrive(key, { animate: true });
   });
 
-  /* ── Start: honour #<entry>-<qualification> ── */
+  /* ── Start: honour #<entry>-<qualification>, once the lens has opened for ?track= ── */
   const initial = decodeURIComponent(location.hash.slice(1));
-  if (sheets.has(initial)) {
-    // Back from the sheet stays on About, with the sheet closed.
-    history.replaceState({ ...history.state, coursework: null }, '', location.pathname + location.search);
-    history.pushState({ ...history.state, coursework: initial }, '', `#${initial}`);
-    const entry = sheets.get(initial)!.dataset.path!.split('/')[0];
-    document.querySelector('[data-chronology]')?.dispatchEvent(new CustomEvent('chronology:select', { detail: entry }));
-    target = initial;
-    if (page) page.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`;
-    document.documentElement.classList.add('sheet-open');
-    show(initial);
-    sheets.get(initial)!.focus({ preventScroll: true });
-  } else {
-    history.replaceState({ ...history.state, coursework: null }, '');
-  }
+  if (initial) requestAnimationFrame(() => arrive(initial));
 }
