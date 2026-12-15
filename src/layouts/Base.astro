@@ -49,6 +49,13 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
     <Font cssVariable="--font-sans" preload />
     <Font cssVariable="--font-mono" />
 
+    {/* The island's script runs before every room's own (modules run in document order), so
+        the drop is ready however busy the room's start is. */}
+    <script>
+      import { initIsland } from '~/scripts/island';
+      initIsland();
+    </script>
+
     {/* Hold the first paint until the island exists, so the lens can start gliding before it. */}
     <link rel="expect" href="#island" blocking="render" />
 
@@ -61,8 +68,8 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
       Between rooms:
       - the transition is typed `forward` or `backward` by the rooms' order, so the pages slide
         the way the island reads;
-      - in the new page, the island's drop carries on from where it was in the page you left
-        (scripts/island.ts moves it; this only places it before first paint).
+      - in the new page, the island's drop carries on from where it was in the page you left:
+        the view transition glides it (where there is one), or scripts/island.ts does.
     */}
     <script is:inline>
       (() => {
@@ -101,6 +108,16 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
           try {
             sessionStorage.setItem('lens-from', String(from));
           } catch {}
+          // The drop leaves as plain glass, and says where it was on screen: the next page's drop
+          // is carried from exactly there.
+          const leaving = vt && document.querySelector('#island [data-lens]');
+          if (leaving) {
+            const b = leaving.getBoundingClientRect();
+            try {
+              sessionStorage.setItem('lens-box', JSON.stringify({ x: b.left, y: b.top, w: b.width, h: b.height, t: Date.now() }));
+            } catch {}
+            leaving.setAttribute('data-carried', '');
+          }
           if (!vt || scrollY < 64) return;
           for (const el of document.querySelectorAll('[data-vt-pinned]')) el.style.viewTransitionName = 'none';
         });
@@ -144,6 +161,43 @@ const fixtureBuild = process.env.SITE_FIXTURES === '1';
           try {
             sessionStorage.removeItem('lens-state');
           } catch {}
+          // With a view transition the browser carries the drop: it rests where it belongs here,
+          // and the transition glides it from where it was on the page just left, on the
+          // compositor, so nothing this page does while it starts can hold it up. The labels
+          // under it stay whole until it lands; then it shows them through itself again.
+          if (start && vt && !reduce) {
+            lens.style.setProperty('--ll', l1 + 'px');
+            lens.style.setProperty('--lr', r1 + 'px');
+            lens.setAttribute('data-carried', '');
+            lens.setAttribute('data-ready', '');
+            // (The island's script may already have run and cut the labels away under the drop.)
+            rooms.style.setProperty('--cl', '-1px');
+            rooms.style.setProperty('--cr', '-1px');
+            // The glide itself only moves and scales the drop, so the compositor runs it alone,
+            // however busy this page is while it starts.
+            let box = null;
+            try {
+              box = JSON.parse(sessionStorage.getItem('lens-box') || 'null');
+              sessionStorage.removeItem('lens-box');
+            } catch {}
+            if (box && Date.now() - box.t < 4000) {
+              const now = lens.getBoundingClientRect();
+              const glide = document.createElement('style');
+              glide.textContent =
+                '::view-transition-group(island-lens){animation:lens-glide 660ms var(--ease-glide) both;transform-origin:0 0}' +
+                '@keyframes lens-glide{from{transform:translate(' + box.x + 'px,' + box.y + 'px) scale(' + box.w / now.width + ',' + box.h / now.height + ')}' +
+                'to{transform:translate(' + now.left + 'px,' + now.top + 'px)}}';
+              document.head.append(glide);
+              vt.finished.finally(() => glide.remove());
+            }
+            const land = () => {
+              lens.removeAttribute('data-carried');
+              rooms.style.setProperty('--cl', l1 - 1 + 'px');
+              rooms.style.setProperty('--cr', r1 + 1 + 'px');
+            };
+            vt.finished.then(land, land);
+            return;
+          }
           const at = start || { l: l1, r: r1 };
           lens.style.setProperty('--ll', at.l + 'px');
           lens.style.setProperty('--lr', at.r + 'px');
