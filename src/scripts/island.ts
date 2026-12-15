@@ -17,6 +17,7 @@
  * - `held` (the hover size carried across a page change) is dropped once the pointer moves.
  */
 import { Spring, aimFilter, capsuleMap, setRefraction, type GlassMap } from './glass';
+import { hrefOf } from './quiet-links';
 
 let ready = false;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -390,7 +391,7 @@ export function initIsland() {
     }
     pressed = i;
     goTo(edgesOf(i));
-    location.assign(links[i]!.href);
+    location.assign(hrefOf(links[i]!));
   };
   // (After a drag the pointer was captured by the island, so the click it leaves behind lands
   // on the island, not on a link: the drag's own navigation is the only one.)
