@@ -36,6 +36,15 @@ test.describe('accessibility (axe)', () => {
     });
   }
 
+  test('no violations with a coursework sheet open, a course and its grade showing', async ({ page }) => {
+    await page.goto('/about/#uta-computer-science');
+    const os = page.locator('[data-cw-sheet="uta-computer-science"] details.course[data-course="operating-systems"]');
+    await os.locator('> summary').click();
+    await os.locator('details.grade > summary').click();
+    await expect(os.locator('[data-grade-value]')).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+
   test('no violations with an area in focus', async ({ page }) => {
     await page.goto('/projects/?area=learning');
     await expect(page.locator('[data-area-view="learning"]')).toBeVisible();
