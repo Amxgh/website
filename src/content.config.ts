@@ -29,11 +29,93 @@ const links = z
 
 const metric = z.object({ value: z.string(), label: z.string() }).strict();
 
+/* ── Diagrams for "Look closer" (src/components/projects/diagrams/) ──
+   Few words, thin lines, and the accent on the one moment that matters. */
+
+/** A step in a flow: its words, an optional quieter second line, and what kind of step it is. */
+const step = z.union([
+  z.string(),
+  z
+    .object({
+      text: z.string(),
+      /** A second, quieter line (often the call or the detail). */
+      note: z.string().optional(),
+      /** accent: the moment that matters (at most one per diagram); file: a file or artifact. */
+      tone: z.enum(['accent', 'file']).optional(),
+      /** An arrow to the step in the neighbouring lane on the same row. */
+      send: z.enum(['left', 'right']).optional(),
+      /** The step loops: drawn as a return mark with these words ("next batch"). */
+      again: z.string().optional(),
+      /** In lanes: this lane's thread ends here (no line on to what follows). */
+      end: z.boolean().optional(),
+    })
+    .strict(),
+]);
+/** A row of a flow: one step per lane (null leaves a lane empty); one step across every lane; a
+    pause in time; the step above ending in one of several outcomes; or several inputs feeding
+    the step below. */
+const flowRow = z.union([
+  z.array(step.nullable()).min(1),
+  z.object({ span: step }).strict(),
+  z.object({ phase: z.string() }).strict(),
+  z.object({ out: z.array(step).min(2) }).strict(),
+  z.object({ in: z.array(step).min(2) }).strict(),
+]);
+const diagram = z.discriminatedUnion('kind', [
+  /** Steps joined by arrows. One lane runs left to right where there is room (across); several
+      lanes run side by side down the page, like threads of execution. */
+  z
+    .object({
+      kind: z.literal('flow'),
+      lanes: z.array(z.string()).optional(),
+      across: z.boolean().default(false),
+      rows: z.array(flowRow).min(2),
+    })
+    .strict(),
+  /** Memory or a file, laid out block by block in order: stack frames, an image on disk. */
+  z
+    .object({
+      kind: z.literal('stack'),
+      /** The direction it grows or is written in, e.g. "grows down". */
+      axis: z.string().optional(),
+      blocks: z
+        .array(
+          z
+            .object({
+              name: z.string(),
+              size: z.string().optional(),
+              note: z.string().optional(),
+              slots: z.array(z.string()).optional(),
+              /** Repeated: drawn as a faint copy with these words ("× 25"). */
+              repeat: z.string().optional(),
+            })
+            .strict(),
+        )
+        .min(1),
+      /** What is deliberately not in it. */
+      omitted: z.object({ label: z.string(), items: z.array(z.string()).min(1) }).strict().optional(),
+    })
+    .strict(),
+  /** A game tree searched with minimax: the levels named, a pruned branch, the move chosen. */
+  z.object({ kind: z.literal('minimax'), levels: z.array(z.string()).length(3), pruned: z.string(), chosen: z.string() }).strict(),
+  /** A row of small pictograms, each with a few words. */
+  z
+    .object({
+      kind: z.literal('glyphs'),
+      items: z.array(z.object({ glyph: z.enum(['hsv', 'patches', 'crop', 'pyramid', 'jitter']), text: z.string(), note: z.string().optional() }).strict()).min(2),
+    })
+    .strict(),
+]);
+
 /** "Look closer": optional detail a reader reaches by choice, never shown on first open. */
 const deeper = z
   .object({
     title: z.string(),
     intro: z.string().optional(),
+    /** A drawing that replaces words: a flow, a memory layout, a search tree, pictograms. */
+    diagram: diagram.optional(),
+    /** One short line under the diagram. */
+    caption: z.string().optional(),
     /** A sequence, drawn as a chain of steps. */
     steps: z.array(z.string()).optional(),
     /** Two columns: a term and what it means. */
