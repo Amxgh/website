@@ -56,13 +56,13 @@ test.describe('about', () => {
 });
 
 test.describe('about: the colophon', () => {
-  test('credits the idea and how it was built; no tracking; the source', async ({ page }) => {
+  test('credits the idea and how it was built, and links the source', async ({ page }) => {
     await page.goto('/about/');
     const colophon = page.locator('.colophon');
     await expect(colophon).toContainText('Entirely my idea and my design');
     await expect(colophon).toContainText('Claude Code');
     await expect(colophon).toContainText('ChatGPT');
-    await expect(colophon).toContainText('No cookies, no tracking');
+    await expect(colophon).not.toContainText('cookies');
     await expect(colophon).not.toContainText('Astro');
     await expect(colophon).not.toContainText('Newsreader');
     for (const link of await colophon.locator('a').all()) await expect(link).toHaveAttribute('target', '_blank');
