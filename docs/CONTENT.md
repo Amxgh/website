@@ -144,6 +144,15 @@ links:
 note: Optional line, e.g. why there is no source link.
 deeper:                          # optional: "Look closer" sections, each opened on request
   - title: How it works
+    diagram:                      # a drawing instead of a paragraph (kinds below)
+      kind: flow
+      across: true                # one lane, left to right where there is room
+      rows:
+        - [{ text: Parse the line, note: "`strtok`" }]   # `code` in words is set as code
+        - [{ text: Fork and exec, tone: accent }]         # at most one accent per drawing
+        - out: [Done, Error]      # ends in one of several outcomes
+    caption: One short line, beside the drawing.
+  - title: Steps as a list
     intro: One sentence.          # optional
     steps: [Parse, Expand, Fork and exec]          # a sequence, drawn as a chain
   - title: Data model
@@ -156,6 +165,24 @@ order: 2                         # lower sorts first within its area
 draft: false
 ---
 ```
+
+**Drawings** (`diagram`, in `src/components/projects/diagrams/`). Prefer one to a paragraph
+whenever the thing has a shape: a sequence, threads that run at the same time, a layout in
+memory. Keep the words in each step to a line or two; facts follow the same rules as everywhere
+else (nothing the rest of the file cannot support).
+
+- `kind: flow`: `rows` of steps. A row is a list with one step per lane (`null` leaves a lane
+  empty); `span: step` is one step across every lane; `phase: words` is a pause in time;
+  `in: [...]` feeds the next step, `out: [...]` ends the previous one. Give several lanes
+  names with `lanes: [...]`. A step is words, or `{ text, note, tone: accent | file, send:
+  left | right, again: words, end: true }`: `send` is an arrow to the neighbouring lane (a
+  signal), `again` marks a loop, `end` stops a lane's line (its thread is done), `file` draws an
+  artifact, dashed.
+- `kind: stack`: `blocks` of `{ name, size, note, slots: [...], repeat: words }` in order, with
+  an `axis` ("grows down") and `omitted: { label, items }` for what is deliberately left out.
+- `kind: minimax`: `levels` (three names), and the words for the `pruned` and `chosen` marks.
+- `kind: glyphs`: `items` of `{ glyph: hsv | patches | crop | pyramid | jitter, text, note }`;
+  a new pictogram is a new key in the schema and a drawing in `Glyphs.astro`.
 
 Projects are numbered in display order, across areas. A project has no body: the sheet is built
 from these fields, so every sheet keeps the same rhythm. Keep the sheet itself to the story
@@ -194,7 +221,11 @@ order: 1
 The room lists every entry as a **thread** (by `order`), and each thread is a chapter of the
 page. Threads are meant to be composed one by one: a thread with `story` is told by its own
 component in `src/components/research/` (the WAAM thread is `WaamStory.astro`, a scroll story:
-the problem, one page per stage, then the closing page, each with its own drawing). To give a
+the problem, one page per stage, then the closing page, each with its own drawing). In a scroll
+story each stroke of a drawing carries a beat (`style="--k: 2"`) that orders the drawing;
+`scripts/story.ts` stretches the beats so the last stroke lands as the page arrives at its stop,
+and the story's `--travel` and `--dwell` set how far the scroll goes between stops and how long
+each stop holds. To give a
 new thread a story, write a component for it, add its key to the `story` enum in
 `src/content.config.ts`, and render it in `src/pages/research/index.astro`. A thread without a
 story uses the standard chapter layout. With no entries, the room stays in the navigation and
