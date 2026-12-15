@@ -238,6 +238,14 @@ pre {
   animation: develop var(--dur-develop) var(--ease-out) var(--d, 0ms) both;
 }
 
+/* A room prepared out of sight (prerendered, so that moving to it is instant) holds every
+   arrival on its first frame until it is shown; then they play as on any arrival. */
+html.prerendering *,
+html.prerendering *::before,
+html.prerendering *::after {
+  animation-play-state: paused !important;
+}
+
 .rise {
   animation: rise var(--dur-4) var(--ease-out) var(--d, 120ms) both;
 }
