@@ -9,7 +9,7 @@ the words, add a project or publish photographs.
 | The greeting and the room hints | `src/content/pages/home.md` | Home |
 | Statement, narrative, "Drawn to" | `src/content/pages/about.md` | About |
 | Study, research and work | `src/content/timeline.yaml` | About → chronology |
-| Coursework (courses, descriptions, grades) | `src/content/coursework/<entry>.yaml` | About → an entry's qualifications → sheets |
+| Coursework (courses, descriptions, grades) | `src/content/coursework/<entry>.yaml` | About → an entry's qualifications → their lists (on the page and in the lens) |
 | Projects | `src/content/projects/<id>.md` | Projects (index, loupe, sheet) |
 | Project areas | `src/lib/taxonomy.ts` | Projects → headings |
 | Research | `src/content/research/<id>.md` | Research |
@@ -122,10 +122,12 @@ fades towards "now". The entry selected first is an ongoing research entry if th
 otherwise the most recent.
 
 Each entry also appears in the chronology's lens (`/about/?track=study`), oldest first in its
-track, with everything it holds (figures, details, links, coursework) beside its progress bar:
-its start date at the top, and its end date by an end mark once it has ended (an entry whose
-`end` is still to come shows "now" on the bar and its expected end, faint). There is nothing to
-add for that.
+track, beside its progress bar: its start date at the top, and its end date by an end mark once
+it has ended (an entry whose `end` is still to come shows "now" on the bar and its expected
+end, faint). On the page and in the lens an entry is two columns on a wide screen: its **story**
+(`place`, `title`, `org`, `summary`) on the left, and its **particulars** (`metrics`, `details`,
+its links and its coursework) on the right. Keep the summary to a sentence or two so the story
+stays short beside them. There is nothing to add for the lens.
 An entry's `title` is the role shown beneath its span when its row opens, so keep it short
 (a degree or a role, not a sentence).
 
@@ -136,15 +138,16 @@ plain sentence; never a GPA or Latin honours.
 ### Coursework (`src/content/coursework/<entry>.yaml`)
 
 A chronology entry with a coursework file lists its qualifications (a degree, a second
-major, a minor, a certificate); each opens a sheet of its courses. The file is named after the
-entry's `id`: `coursework/uta.yaml` belongs to `uta`. Adding Northeastern means adding
-`coursework/northeastern.yaml`; nothing else changes.
+major, a minor, a certificate) among its particulars; choosing one lays its courses out beneath
+the rows, in place (on the page and in the lens alike). The file is named after the entry's
+`id`: `coursework/uta.yaml` belongs to `uta`, `coursework/northeastern.yaml` to `northeastern`.
+A new one needs nothing else.
 
 ```yaml
 school: The University of Texas at Arlington
 catalog: { name: The University of Texas at Arlington catalog, 2026–2027, url: https://catalog.uta.edu/ }
 qualifications:
-  - id: computer-science              # the sheet's address: /about/#uta-computer-science
+  - id: computer-science              # the list's address: /about/#uta-computer-science
     kind: Honors Bachelor of Science  # "Second major", "Minor", "Undergraduate certificate"
     name: Computer Science
     requirements: https://catalog.uta.edu/…   # the catalog's requirements page
@@ -152,7 +155,7 @@ qualifications:
       - name: Foundations             # optional: a short list needs no group name
         courses: [algorithms-and-data-structures, …]
       - name: University core
-        folded: true                  # optional: kept, but closed at the end of the sheet
+        folded: true                  # optional: kept, but closed at the end of the list
         courses: [music-appreciation, …]
 courses:
   - id: algorithms-and-data-structures
@@ -187,7 +190,7 @@ Rules (the build enforces the first and the last):
   count toward no listed qualification. Never show a GPA, Latin honours or zero-credit honors
   research: the owner chose to leave them out.
 - **The university core is folded away** (`folded: true`): it is listed, but closed at the end
-  of its sheet, and the course counts leave it out.
+  of its list, and the course counts leave it out.
 - Every course must belong to a qualification, and every course a qualification names must
   exist.
 
