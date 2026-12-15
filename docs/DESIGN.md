@@ -76,7 +76,9 @@ Rules:
 - **Photographs are never recoloured.** Around the arrival close-up the rest of the wall is
   dimmed by opacity, and it comes back to full strength when the camera pulls back. Under the
   pointer the rest of the wall dims with a veil of the page's black laid over each photograph,
-  never by making it see-through, so the title behind the wall stays covered.
+  never by making it see-through, so the title behind the wall stays covered. The dark goes
+  down at once and comes up slowly, after a pause: a pointer sweeping across the wall, over gaps
+  and empty space, is on a photograph again before it starts, so the wall never flashes.
 - **Dark by design, and it says so.** `<meta name="color-scheme" content="dark">`, and
   `<meta name="darkreader-lock">` (Dark Reader's documented opt-out), so extensions that darken
   pages leave this one as designed.
@@ -110,7 +112,7 @@ not one template with different text.
 | --- | --- | --- |
 | **Home** | A title card. The name is set very large and low on the page (the surname in italic, offset); one line beneath it; profiles at the bottom right; nothing else. | The name develops in reading order on arrival. Pointing at or focusing a room in the island rewrites the line to say what that room holds. With a mouse, a **focus pull** keeps letters near the pointer sharp while the rest soften slightly. |
 | **Projects** | A two-column index. On the left, projects grouped by area (serif italic headings with mono counts) and numbered 01–15; each row shows an arrow when pointed at. On the right, a sticky **loupe** framed by crop marks that previews the project under the pointer or focus, with "Open project →". | On arrival, the titles **decode**: mono glyphs in the accent resolve into the real type. Opening a project (a row, a tile or the loupe) grows a wide **sheet** out of where you clicked while its title flies into the heading and the rest of the sheet rises in behind it; the index defocuses and recedes. The sheet tells the story at one level; **Look closer** holds more for those who ask, mostly as **drawings** rather than paragraphs (see "Drawings" below), and the data model as tables whose keys open on a further click. "Esc or click outside" is written on the sheet, and the dark around it says "zoom out" under the pointer. An **area heading** focuses that area: its rows travel into a grid of tiles while the others step aside. Addresses: `/projects/#id`, `/projects/?area=key`. |
-| **Research** | An index of **threads** (one today; each future thread is added and composed by hand), then one chapter per thread. | The WAAM thread is a **scroll story**: the frame stays put while the scroll tells it. First the problem and the field, then the pipeline's five stages, then a closing page that says the implementation is confidential and points to a related project. The scroll is laid out as **stops and journeys**: at each page's stop everything holds, fully shown, with the bar on the page's dot, for a few turns of the wheel. On a journey the bar, the drawing and the words move with the scroll, together: the page just read lifts away, the next page's drawing draws itself as far as you have scrolled, its words develop, and the bar travels on; all three arrive at once, so the words are fully legible exactly when the bar reaches the dot. A journey leaves quickly and arrives quickly, and a spring follows the scroll, so the bar snaps off one dot and onto the next; the dots change only on arrival, and reaching one is marked by a ring closing on it, like a focus point locking on. The bar starts low on the first page and docks at the top as the stages begin; its stages are buttons that scroll to their stop. The corner path follows the page being read. Without JavaScript the pages are simply listed. |
+| **Research** | An index of **threads** (one today; each future thread is added and composed by hand), then one chapter per thread. | The WAAM thread is a **scroll story**: the frame stays put while the scroll tells it. First the problem and the field, then the pipeline's five stages, then a closing page that says the implementation is confidential and points to a related project. The scroll is laid out as **stops and journeys**: at each page's stop everything holds, fully shown, with the bar on the page's dot, for a few turns of the wheel. On a journey the bar, the drawing and the words move with the scroll, together: the page just read lifts away, the next page's drawing draws itself as far as you have scrolled, its words develop, and the bar travels on; all three arrive at once, so the words are fully legible exactly when the bar reaches the dot. A journey leaves quickly and arrives quickly, and a spring follows the scroll, so the bar snaps off one dot and onto the next; the dots change only on arrival, and reaching one is marked by a ring closing on it, like a focus point locking on. At a stop the **viewfinder locks onto the page**: corner marks close in around its words and drawing, lit in the accent for a moment, and stay while you are held there; they let go as soon as the story moves on. The bar starts low on the first page and is docked at the top for the stages; it never travels up through the page that is arriving: it fades where it waits and reappears docked. Its stages are buttons that scroll to their stop. The corner path follows the page being read. Without JavaScript the pages are simply listed. |
 | **Photos** | The immersive room: a **wall** of photographs in columns of different widths that wrap around the title. The order is shuffled on every visit. | Arrival: the **camera is in close** on one photograph near the middle, large beside the title, with its neighbours pushed out and dimmed at the edges. The first scroll, swipe or key **pulls the camera back** and the wall slides in around it; so do Escape and a click beside the photograph (a click on it opens it). Then each column **drifts on its own**: the page scrolls natively, and each column travels its whole length over the same distance, so longer columns move faster; each eases after the scroll with its own lag. The title stays **behind the wall**, drifting up more slowly, so the photographs scroll over it. They start at staggered heights and land level at the bottom. Opening a photograph **pushes the wall away** as it grows to fill the screen (uncropped), then crop marks settle on it; scrolling, dragging it away, Escape or a click in the dark put it back, and the wall gathers around it. Arrows and sideways swipes step. Address: `/photos/#id`. |
 | **About** | A statement in display type, then two columns: the narrative on the left; contact and "Drawn to" on the right. Then a **chronology**: study, work, research and community as spans on one axis, with "now" in the accent. | The email address is the label itself: pointed at, it offers "copy"; clicked, its letters tip away and "Copied" bounces in with a small burst, then the address rolls back. The colophon says the site is the owner's idea and design, built by directing Claude Code with some prompts drafted in ChatGPT. Selecting a span develops its story below: summary, figures and details. Planned time (a degree ending in 2028) is drawn fainter than time that has happened. On phones and without JavaScript, the chronology is a list of expandable entries. |
 
@@ -119,15 +121,16 @@ room. The island is there, as everywhere.
 
 ### Drawings (Projects, "Look closer")
 
-A section that would otherwise be a paragraph or a list of steps is drawn instead, with very few
-words. Four kinds, in `src/components/projects/diagrams/`, all built from the project's content
-file:
+**Draw only what has a shape words cannot give.** A complicated flow of execution (threads
+running at once, a signal arriving from outside), a layout in memory, a search tree, operations
+on an image. A simple sequence or a list stays as a few words: a flowchart of a straight line is
+decoration. Today: the checkpoint (its life, and its file), the shell (fork and exec), Collatz
+(its stack frames), Red-Blue Nim (its search tree) and the image transformations (pictograms).
+Four kinds, in `src/components/projects/diagrams/`, all built from the project's content file:
 
-- **Flow:** steps joined by arrows. One lane runs left to right where there is room, and down the
-  page on phones; it can start from several inputs and end in one of several outcomes, joined by a
-  bar. Several lanes run side by side like threads of execution, time going down: a signal or a
-  fork crosses from one lane to the next (the checkpoint's `kill`, the shell's `fork`), lanes
-  meet at a step that spans them, and a dashed rule marks a pause in time.
+- **Flow:** threads of execution side by side, time going down: a signal or a fork crosses from
+  one lane to the next (the checkpoint's `kill`, the shell's `fork`), lanes meet at a step that
+  spans them (or something handed over, such as a file), and a dashed rule marks a pause in time.
 - **Stack:** memory or a file, block by block in the order it grows or is written; slots in mono;
   a repeated block as a faint dashed copy; what is left out struck through beside it.
 - **Minimax:** a game tree with its levels named, a branch cut off, the chosen line in the accent.
@@ -141,6 +144,11 @@ develop row by row, lines reach out to them, arrowheads land last; on reopening 
 and once drawn nothing moves. With reduced motion it is simply there. The caption stands beside
 the drawing where there is room, like a label on a wall, and below it on phones, where groups of
 three or more steps become a framed grid of two.
+
+**What something is built with** is not drawn either: it is set as a framed sheet (the tools
+field, `src/components/projects/Tools.astro`): each tool's name in the display face over what it
+does in a mono label, two columns of hairline rows, crop marks at the corners like the site's
+viewfinders. On opening, the corners close in and the rows develop.
 
 ### Narrow screens
 
@@ -200,6 +208,7 @@ page is idle (this is tested).
 | `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Most things |
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Things that travel (camera, layout) |
 | `--ease-spring` | a `linear()` spring with about 6 % overshoot | Things that arrive (markers, "Copied") |
+| `--ease-glide` | a soft `linear()` spring, about 1 % overshoot | The island's drop gliding between rooms |
 
 Scripted motion uses the same curves from `scripts/motion.ts` (plus a softer, longer spring
 for large things that travel far, such as a sheet or a photograph opening). The island's drop
@@ -214,6 +223,13 @@ Principles:
   there: row or loupe → sheet, title → heading, rows → area tiles, close-up → its place on the
   wall, tile → full-screen photograph. The lens flows between rooms; the room you leave and the
   one you arrive at slide in the direction of travel.
+- **The drop is carried between rooms by the browser.** On a room change the old page says where
+  its drop was on screen and leaves it as plain glass; the new page puts its drop where it belongs
+  and the view transition glides it there from the old spot (`--ease-glide`), by transform and
+  scale alone, so the compositor runs it and nothing the arriving room does while it starts can
+  hold it up. The labels stay whole under it until it lands; then it shows them through itself
+  again. The island's script runs before every room's own. (The one pause left is the browser's:
+  between the old page's last frame and the new page's first, nothing can move.)
 - **Input is never lost or delayed.** A new action finishes whatever animation is still
   running and starts at once. While a same-document view transition animates, the browser
   hit-tests its overlay rather than the page; `scripts/vt-input.ts` finishes the animation and
