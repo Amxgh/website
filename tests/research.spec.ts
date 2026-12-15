@@ -135,6 +135,37 @@ test.describe('research', () => {
     await expect.poll(rings).toEqual(['4', '4']);
   });
 
+  test('the bar never travels through the page arriving: it fades where it is and reappears docked', async ({ page }) => {
+    await page.goto('/research/');
+    const read = () => story(page).evaluate((s) => ({ y: s.style.getPropertyValue('--rail-y'), o: Number(getComputedStyle(s.querySelector('.rail-wrap')!).opacity) }));
+    await scrollToPage(page, 0);
+    await expect.poll(read).toEqual({ y: '1', o: 1 });
+    for (const k of [0.3, 0.45, 0.6]) {
+      await scrollToPage(page, k);
+      await page.waitForTimeout(800);
+      expect(['0', '1']).toContain((await read()).y); // low or docked, never on the way
+    }
+    await scrollToPage(page, 0.45);
+    await page.waitForTimeout(800);
+    expect((await read()).o).toBeLessThan(0.1); // between the two it is out of sight
+    await scrollToPage(page, 1);
+    await expect.poll(read).toEqual({ y: '0', o: 1 });
+  });
+
+  test('at a stop the viewfinder locks onto the page, and lets go as the story moves on', async ({ page }) => {
+    await page.goto('/research/');
+    await scrollToPage(page, 2);
+    await expect(story(page)).toHaveAttribute('data-held', '');
+    const lock = story(page).locator('.lock');
+    await expect(lock).toHaveCSS('opacity', '1');
+    const [frame, words] = await Promise.all([lock.boundingBox(), pane(page, 2).locator('.words').boundingBox()]);
+    expect(frame!.x).toBeLessThan(words!.x);
+    expect(frame!.y).toBeLessThan(words!.y);
+    expect(frame!.x + frame!.width).toBeGreaterThan(words!.x + words!.width);
+    await scrollToPage(page, 2.5);
+    await expect(story(page)).not.toHaveAttribute('data-held', '');
+  });
+
   test('a stage on the bar scrolls to its page', async ({ page }) => {
     await page.goto('/research/');
     await scrollToPage(page, 1);

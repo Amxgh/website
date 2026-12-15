@@ -17,14 +17,7 @@ metrics:
   - { value: "7", label: "search algorithms" }
 deeper:
   - title: Seven searches, one loop
-    diagram:
-      kind: flow
-      rows:
-        - [{ text: "The frontier" }]
-        - [{ text: "Take the next state", note: "each search's own rule", tone: accent }]
-        - out:
-            - { text: "The goal", note: "the path, and what it cost" }
-            - { text: "Not yet", note: "add its moves; each costs the tile's value", again: "back to the frontier" }
+    intro: "Each is one rule for taking the next state from the frontier; the loop around it is shared."
     rows:
       - term: Breadth-first
         text: Shallowest first.

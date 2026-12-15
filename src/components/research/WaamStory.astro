@@ -167,10 +167,10 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
                     <rect class="draw" pathLength="1" x="40" y="54" width="250" height="200" rx="12" style="--k: 0" />
                     {[0, 1, 2].map((k) => (
                       <g style={`--k: ${1 + k * 0.6}`}>
-                        <path class="draw soft" pathLength="1" d={`M64 ${100 + k * 56} h200`} />
+                        <path class="draw soft" pathLength="1" d={`M64 ${100 + k * 56} h170`} />
                         <circle class="draw dashed" pathLength="1" cx={[110, 190, 150][k]} cy={100 + k * 56} r="8" />
                         <circle class="draw accent" pathLength="1" cx={[150, 140, 196][k]} cy={100 + k * 56} r="8" />
-                        <text class="tag" x="272" y={104 + k * 56}>[{k + 1}]</text>
+                        <text class="tag" x="274" y={104 + k * 56} text-anchor="end">[{k + 1}]</text>
                       </g>
                     ))}
                     <path class="draw" pathLength="1" d="M318 150 h70 a14 14 0 0 1 14 14 v36 a14 14 0 0 1 -14 14 h-40 l-14 14 v-14 h-16 a14 14 0 0 1 -14 -14 v-36 a14 14 0 0 1 14 -14z" style="--k: 3" />
@@ -225,6 +225,9 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
         )
       }
     </div>
+
+    {/* At a stop, the viewfinder locks onto the page: corners close in around it. */}
+    <span class="lock" data-lock aria-hidden="true"><i></i><i></i><i></i><i></i></span>
 
     <p class="hint label" data-story-hint aria-hidden="true">Scroll</p>
   </div>
@@ -451,8 +454,9 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     opacity: calc(0.22 * clamp(0, (var(--drawn, 0) - 0.8) * 5, 1));
   }
 
-  /* The pipeline bar: low beneath the first page, docked at the top once the stages begin
-     (--dock, 0 to 1, follows the scroll). */
+  /* The pipeline bar: low beneath the first page, docked at the top once the stages begin. It
+     does not travel between the two through the page that is arriving: it fades where it is and
+     reappears docked (--rail-y, --rail-o, set from the scroll by scripts/story.ts). */
   :global(html.js) .rail-wrap {
     display: block;
     position: absolute;
@@ -460,7 +464,8 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
     left: var(--edge);
     right: var(--edge);
     top: 3.6rem;
-    translate: 0 calc((1 - var(--dock, 0)) * (100svh - 3.6rem - var(--island-clear) - 7rem));
+    translate: 0 calc(var(--rail-y, 1) * (100svh - 3.6rem - var(--island-clear) - 7rem));
+    opacity: var(--rail-o, 1);
   }
 
   .rail-cap {
@@ -468,7 +473,7 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
   }
 
   :global(html.js) .rail-cap {
-    opacity: clamp(0, 1 - var(--dock, 0) * 2.5, 1);
+    opacity: var(--rail-y, 1);
   }
 
   .rail-box {
@@ -534,8 +539,8 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
      (animated once per arrival by scripts/story.ts). */
   .ring {
     position: absolute;
-    inset: -1px;
-    border: 1.5px solid var(--accent);
+    inset: -2px;
+    border: 2px solid var(--accent);
     border-radius: 50%;
     opacity: 0;
     pointer-events: none;
@@ -562,6 +567,75 @@ const steps = 1 + stages.length + 1; // problem, stages, closing
 
   .node[data-current] .name {
     color: var(--ink);
+  }
+
+  /* The viewfinder lock: corner marks around the page being read, closing in when the story
+     comes to a stop on it (data-held) and opening out as it leaves. Placed by scripts/story.ts. */
+  .lock {
+    display: none;
+  }
+
+  :global(html.js) .lock {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    left: var(--lx, 0);
+    top: var(--ly, 0);
+    width: var(--lw, 0);
+    height: var(--lh, 0);
+    pointer-events: none;
+    opacity: 0;
+    scale: 1.035;
+    transition:
+      opacity 260ms var(--ease-out),
+      scale 360ms var(--ease-out);
+  }
+
+  :global(html.js) .story[data-held] .lock {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .lock i {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 0 solid var(--fg-2);
+  }
+
+  .lock i:nth-child(1) {
+    left: 0;
+    top: 0;
+    border-left-width: 1.5px;
+    border-top-width: 1.5px;
+  }
+
+  .lock i:nth-child(2) {
+    right: 0;
+    top: 0;
+    border-right-width: 1.5px;
+    border-top-width: 1.5px;
+  }
+
+  .lock i:nth-child(3) {
+    left: 0;
+    bottom: 0;
+    border-left-width: 1.5px;
+    border-bottom-width: 1.5px;
+  }
+
+  .lock i:nth-child(4) {
+    right: 0;
+    bottom: 0;
+    border-right-width: 1.5px;
+    border-bottom-width: 1.5px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .lock {
+      scale: none;
+      transition: opacity 120ms linear;
+    }
   }
 
   :global(html.js) .hint {

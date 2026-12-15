@@ -18,15 +18,13 @@ metrics:
   - { value: "42.6%", label: "month of the year, 12 classes" }
 deeper:
   - title: Two tasks
-    diagram:
-      kind: flow
-      lanes: [Images, Weather]
-      rows:
-        - [{ text: "Hidden layers learned on CIFAR-10" }, { text: "Jena Climate readings" }]
-        - [{ text: "MNIST digits, resized to three channels" }, { text: "Two-week sliding windows", note: "normalised on the training split" }]
-        - [{ text: "Only a new output layer learns", note: "the borrowed layers stay frozen", tone: accent }, { text: "A dense network" }]
-        - [{ text: "93.51%", note: "on the test digits" }, { text: "42.6%", note: "the month, of 12" }]
-        - span: { text: "Checkpoints and a confusion matrix for each" }
+    rows:
+      - term: Images
+        text: "CIFAR-10 to MNIST: what a network learned about natural images, reused to read digits."
+      - term: Weather
+        text: "Jena Climate to the month: a dense network classifies two-week windows of weather."
+      - term: Evaluation
+        text: Checkpointed training and a confusion matrix for each task.
 links:
   source: https://github.com/Amxgh/TransferLearning
 order: 3

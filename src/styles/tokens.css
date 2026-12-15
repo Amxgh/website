@@ -70,6 +70,9 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   /* A spring with a 6% overshoot, for things that arrive (the island, panels). */
   --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.051 22%, 1.06 24.5%, 1.056 27%, 1.017 34.4%, 1.001 40.4%, 0.996 48%, 1);
+  /* A soft spring that barely overshoots (about 1 %): the island's drop gliding between rooms,
+     carried by the browser's view transition (Base.astro). */
+  --ease-glide: linear(0, 0.029 4.2%, 0.102 8.3%, 0.198 12.5%, 0.304 16.7%, 0.410 20.8%, 0.511 25%, 0.603 29.2%, 0.684 33.3%, 0.754 37.5%, 0.813 41.7%, 0.860 45.8%, 0.899 50%, 0.929 54.2%, 0.953 58.3%, 0.971 62.5%, 0.984 66.7%, 0.993 70.8%, 0.999 75%, 1.004 79.2%, 1.006 83.3%, 1.007 87.5%, 1.008 91.7%, 1.008 95.8%, 1);
   --dur-1: 140ms; /* feedback */
   --dur-2: 240ms; /* state */
   --dur-3: 420ms; /* spatial */

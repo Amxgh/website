@@ -15,14 +15,15 @@ highlights:
   - "Typed content collections; automated tests cover navigation, history, clipboard behaviour and accessibility."
 deeper:
   - title: How it is built
-    diagram:
-      kind: flow
-      across: true
-      rows:
-        - [{ text: "Validated content files", note: "projects · research · photographs" }]
-        - [{ text: "Five static rooms", note: "rendered by Astro" }]
-        - [{ text: "Small scripts add the motion", note: "view transitions · Web Animations" }]
-        - [{ text: "Tested on the production build", note: "Playwright · axe", tone: accent }]
+    tools:
+      - { name: Astro, for: "five static rooms" }
+      - { name: TypeScript, for: "every script" }
+      - { name: View Transitions, for: "moving between rooms" }
+      - { name: Web Animations, for: "motion that answers input" }
+      - { name: SVG filters, for: "the island's liquid glass" }
+      - { name: sharp, for: "photographs resized, metadata stripped" }
+      - { name: "Playwright · axe", for: "every room, tested" }
+      - { name: GitHub Pages, for: "published from main" }
 links:
   source: https://github.com/Amxgh/website
 order: 4

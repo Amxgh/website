@@ -143,6 +143,11 @@ function initStory(story: HTMLElement) {
     const dock = clamp(u - (first - 1), 0, 1);
     story.style.setProperty('--dock', dock.toFixed(4));
     story.toggleAttribute('data-docked', dock > 0.02);
+    // The bar fades where it waits under the first page and reappears docked at the top, so it
+    // never travels up through the page arriving between the two.
+    const low = dock < 0.4;
+    story.style.setProperty('--rail-y', low ? '1' : '0');
+    story.style.setProperty('--rail-o', (low ? 1 - smooth(0, 0.35, dock) : smooth(0.45, 0.85, dock)).toFixed(4));
     fill?.style.setProperty('--fill', clamp((u - first) / Math.max(1, last - first), 0, 1).toFixed(4));
     const near = Math.round(u);
     if (near !== reached && Math.abs(u - near) < 0.004) reach(near);
@@ -154,19 +159,65 @@ function initStory(story: HTMLElement) {
     }
   };
 
-  /* ── Reaching a stop ── */
+  /* ── Reaching a stop: the viewfinder locks onto the page ── */
+  const lock = story.querySelector<HTMLElement>('[data-lock]');
+  const frameEl = story.querySelector<HTMLElement>('.frame');
+  const aim = (k: number) => {
+    const part = parts[k];
+    if (!lock || !frameEl || !part) return;
+    const boxes = [part.words, part.art].filter((el): el is HTMLElement => !!el).map((el) => el.getBoundingClientRect());
+    if (!boxes.length) return;
+    const f = frameEl.getBoundingClientRect();
+    const pad = 18;
+    const left = Math.min(...boxes.map((b) => b.left)) - f.left - pad;
+    const top = Math.min(...boxes.map((b) => b.top)) - f.top - pad;
+    const right = Math.max(...boxes.map((b) => b.right)) - f.left + pad;
+    const bottom = Math.max(...boxes.map((b) => b.bottom)) - f.top + pad;
+    lock.style.setProperty('--lx', `${left.toFixed(1)}px`);
+    lock.style.setProperty('--ly', `${top.toFixed(1)}px`);
+    lock.style.setProperty('--lw', `${(right - left).toFixed(1)}px`);
+    lock.style.setProperty('--lh', `${(bottom - top).toFixed(1)}px`);
+  };
+  let held = Number.NaN; // the stop the viewfinder is locked on
+  const hold = (k: number, pulse: boolean) => {
+    held = k;
+    aim(k);
+    story.setAttribute('data-held', '');
+    if (!pulse || reduced() || !lock) return;
+    // The corners come in from outside, lit, and settle: the stop is felt as much as seen.
+    const accent = getComputedStyle(story).getPropertyValue('--accent').trim() || '#8369ff';
+    const settled = getComputedStyle(story).getPropertyValue('--fg-2').trim();
+    [...lock.children].forEach((corner, i) => {
+      const dx = i % 2 ? 10 : -10;
+      const dy = i < 2 ? -10 : 10;
+      (corner as HTMLElement).animate(
+        [
+          { translate: `${dx}px ${dy}px`, borderColor: accent, opacity: 0 },
+          { translate: '0 0', borderColor: accent, opacity: 1, offset: 0.45 },
+          { translate: '0 0', borderColor: settled, opacity: 1 },
+        ],
+        { duration: 900, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+    });
+  };
+  const release = () => {
+    held = Number.NaN;
+    story.removeAttribute('data-held');
+  };
+
   let marked = Number.NaN; // the stop last marked; marked again only after leaving it
   const mark = (k: number) => {
     marked = k;
+    hold(k, true);
     const node = nodes.find((n) => pageOf(n) === k);
     if (!node || reduced()) return;
     node.querySelector('.ring')?.animate(
       [
-        { opacity: 0, transform: 'scale(2.6)' },
+        { opacity: 0, transform: 'scale(3)' },
         { opacity: 1, transform: 'scale(1)', offset: 0.45 },
-        { opacity: 0, transform: 'scale(1.06)' },
+        { opacity: 0, transform: 'scale(1.08)' },
       ],
-      { duration: 760, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      { duration: 820, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
     );
     node.querySelector('.marker')?.animate(
       [
@@ -200,12 +251,14 @@ function initStory(story: HTMLElement) {
     const done = Math.abs(spring.value - goal) < 5e-4 && Math.abs(spring.velocity) < 5e-3;
     if (done) spring.snap(goal);
     render(spring.value);
-    // A stop is marked when the bar gets there, not while it races past on a long scroll.
+    // A stop is marked when the bar gets there, not while it races past on a long scroll; the
+    // viewfinder lets go as soon as the story moves off it.
     if (Number.isInteger(goal)) {
       if (goal !== marked && Math.abs(spring.value - goal) < 0.015) mark(goal);
     } else if (Math.abs(goal - marked) > 0.25) {
       marked = Number.NaN;
     }
+    if (!Number.isNaN(held) && Math.abs(spring.value - held) > 0.02) release();
     follow(raw);
     if (done) {
       loop = 0;
@@ -220,6 +273,7 @@ function initStory(story: HTMLElement) {
     'resize',
     () => {
       measure();
+      if (!Number.isNaN(held)) aim(held);
       wake();
     },
     { passive: true },
@@ -231,7 +285,10 @@ function initStory(story: HTMLElement) {
   spring.snap(start.goal);
   reach(Math.floor(start.goal));
   render(start.goal);
-  if (Number.isInteger(start.goal)) marked = start.goal;
+  if (Number.isInteger(start.goal)) {
+    marked = start.goal;
+    hold(start.goal, false);
+  }
   follow(start.raw);
 
   /* ── Going to a page: its stop ── */

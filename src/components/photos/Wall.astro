@@ -305,7 +305,10 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
     background: var(--bg);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 420ms var(--ease-out);
+    /* Lifting the dark waits, then takes its time: a pointer sweeping across the wall, over
+       gaps and the empty space above the columns, is on a photograph again before it starts,
+       so the wall never flashes. Resting off the photographs, it lifts gently. */
+    transition: opacity 700ms var(--ease-out) 450ms;
   }
 
   /* In the arrival close-up a click beside the photograph steps back (scripts/wall.ts). */
@@ -340,6 +343,12 @@ const sizes = '(max-width: 37.5rem) 50vw, (max-width: 65rem) 34vw, 22vw';
 
     .photos :global(.cols:has(.tile-link:hover) .tile-link:not(:hover)::after) {
       opacity: 0.28;
+      transition: opacity 260ms var(--ease-out);
+    }
+
+    /* The photograph under the pointer clears at once. */
+    .tile-link:hover::after {
+      transition: opacity 200ms var(--ease-out);
     }
   }
 

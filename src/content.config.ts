@@ -51,24 +51,16 @@ const step = z.union([
     })
     .strict(),
 ]);
-/** A row of a flow: one step per lane (null leaves a lane empty); one step across every lane; a
-    pause in time; the step above ending in one of several outcomes; or several inputs feeding
-    the step below. */
-const flowRow = z.union([
-  z.array(step.nullable()).min(1),
-  z.object({ span: step }).strict(),
-  z.object({ phase: z.string() }).strict(),
-  z.object({ out: z.array(step).min(2) }).strict(),
-  z.object({ in: z.array(step).min(2) }).strict(),
-]);
+/** A row of a flow: one step per lane (null leaves a lane empty); one step across every lane;
+    or a pause in time. */
+const flowRow = z.union([z.array(step.nullable()).min(1), z.object({ span: step }).strict(), z.object({ phase: z.string() }).strict()]);
 const diagram = z.discriminatedUnion('kind', [
-  /** Steps joined by arrows. One lane runs left to right where there is room (across); several
-      lanes run side by side down the page, like threads of execution. */
+  /** A flow of execution worth drawing: threads side by side, time running down, with what
+      crosses between them. A simple sequence stays as words (`rows`), never a flow. */
   z
     .object({
       kind: z.literal('flow'),
       lanes: z.array(z.string()).optional(),
-      across: z.boolean().default(false),
       rows: z.array(flowRow).min(2),
     })
     .strict(),
@@ -114,8 +106,10 @@ const deeper = z
     intro: z.string().optional(),
     /** A drawing that replaces words: a flow, a memory layout, a search tree, pictograms. */
     diagram: diagram.optional(),
-    /** One short line under the diagram. */
+    /** One short line beside the diagram. */
     caption: z.string().optional(),
+    /** What something is built with: each tool and what it does, set as a framed sheet. */
+    tools: z.array(z.object({ name: z.string(), for: z.string() }).strict()).optional(),
     /** A sequence, drawn as a chain of steps. */
     steps: z.array(z.string()).optional(),
     /** Two columns: a term and what it means. */

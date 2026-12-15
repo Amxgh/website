@@ -18,17 +18,13 @@ metrics:
   - { value: "27.22%", label: "SIFT accuracy" }
 deeper:
   - title: Two descriptors
-    diagram:
-      kind: flow
-      lanes: [HOG, SIFT]
-      rows:
-        - span: { text: "An image", note: "CIFAR-10" }
-        - [{ text: "Edge directions, cell by cell" }, { text: "Keypoints only" }]
-        - [{ text: "One vector for the whole image" }, { text: "Words from a k-means vocabulary" }]
-        - [null, { text: "A histogram of visual words" }]
-        - span: { text: "The same linear SVM" }
-        - [{ text: "40.85%", note: "accurate" }, { text: "27.22%", note: "accurate" }]
-    caption: "Keypoints are also matched between images: Lowe's ratio test first, then RANSAC keeps the matches one transformation explains."
+    rows:
+      - term: HOG
+        text: "Edge directions in small cells across the whole image; one vector per image."
+      - term: SIFT
+        text: "Distinctive keypoints, turned into a histogram of visual words."
+      - term: Classifier
+        text: The same linear SVM for both, on CIFAR-10.
 links:
   source: https://github.com/Amxgh/sift-hog-computer-vision
 order: 4

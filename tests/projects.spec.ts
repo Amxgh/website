@@ -133,13 +133,14 @@ test.describe('projects', () => {
     await expect(table.locator('.keys')).toBeVisible();
   });
 
-  test('"Look closer" draws more than it tells, and keeps it closed until asked', async ({ page }) => {
+  test('"Look closer" draws only what has a shape worth drawing, and keeps it closed until asked', async ({ page }) => {
     await page.goto('/projects/');
     const sheets = await page.locator('[data-sheet]').evaluateAll((els) =>
       els.map((el) => ({
         id: el.id,
         drawings: el.querySelectorAll('details.more .dia').length,
-        loose: el.querySelectorAll('.dia:not(details.more .dia)').length,
+        tools: el.querySelectorAll('details.more .tools').length,
+        loose: el.querySelectorAll('.dia:not(details.more .dia), .tools:not(details.more .tools)').length,
         open: el.querySelectorAll('details.more[open]').length,
       })),
     );
@@ -147,14 +148,33 @@ test.describe('projects', () => {
       expect(s.loose, s.id).toBe(0);
       expect(s.open, s.id).toBe(0);
     }
-    expect(sheets.filter((s) => s.drawings === 0).map((s) => s.id)).toEqual([]);
+    // Concurrent execution (the checkpoint's signal, the shell's fork), a layout in memory, a
+    // search tree and image operations; everything simpler stays as words.
+    expect(sheets.filter((s) => s.drawings > 0).map((s) => s.id).sort()).toEqual(
+      ['image-transformations', 'linux-checkpoint-restart', 'red-blue-nim', 'riscv-collatz', 'unix-shell'],
+    );
+    expect(sheets.find((s) => s.id === 'riscv-collatz')!.drawings).toBe(1);
+    // This website's tools are a framed sheet, not a flowchart.
+    expect(sheets.filter((s) => s.tools > 0).map((s) => s.id)).toEqual(['amxgh-com']);
+  });
+
+  test('"How it is built" sets each tool beside what it does', async ({ page }) => {
+    await page.goto('/projects/#amxgh-com');
+    const more = page.locator('#amxgh-com details.more').filter({ hasText: 'How it is built' });
+    await more.locator('> summary').click();
+    const sheet = more.locator('.tools');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('dt').first()).toHaveText('Astro');
+    expect(await sheet.locator('dt').count()).toBe(await sheet.locator('dd').count());
+    await expect(sheet.locator('.corner')).toHaveCount(4);
+    await expect(more.locator('.flow, .step')).toHaveCount(0);
   });
 
   test('the life of a checkpoint is two lanes, with the signal crossing from the other one', async ({ page }) => {
     await page.goto('/projects/#linux-checkpoint-restart');
     const more = page.locator('#linux-checkpoint-restart details.more').filter({ hasText: 'The life of a checkpoint' });
     await more.locator('> summary').click();
-    const flow = more.locator('.flow.lanes');
+    const flow = more.getByRole('group', { name: 'The life of a checkpoint' });
     await expect(flow).toBeVisible();
     await expect(flow.locator('.head')).toHaveText(['The program', 'Another shell']);
     await expect(flow.locator('.send.to-left.accent')).toHaveCount(1);
@@ -226,7 +246,7 @@ test.describe('projects', () => {
 
 test.describe('projects on a phone @mobile', () => {
   test('every drawing fits the screen', async ({ page }) => {
-    for (const id of ['linux-checkpoint-restart', 'riscv-collatz', 'red-blue-nim', 'resume-tailoring-engine', 'baseball-prediction', 'image-transformations']) {
+    for (const id of ['linux-checkpoint-restart', 'unix-shell', 'riscv-collatz', 'red-blue-nim', 'image-transformations', 'amxgh-com']) {
       await page.goto('about:blank');
       await page.goto(`/projects/#${id}`);
       const sheet = page.locator(`#${id}`);
@@ -236,7 +256,7 @@ test.describe('projects on a phone @mobile', () => {
       await expect.poll(() => sheet.evaluate((el) => document.getAnimations().filter((a) => el.contains((a.effect as KeyframeEffect | null)?.target ?? null)).length)).toBe(0);
       const spill = await sheet.evaluate((el) => {
         const c = el.querySelector('.closer')!.getBoundingClientRect();
-        return [...el.querySelectorAll('.dia *')].filter((n) => {
+        return [...el.querySelectorAll('.dia *, .tools *')].filter((n) => {
           const r = n.getBoundingClientRect();
           return r.width > 0 && (r.left < c.left - 1 || r.right > c.right + 1);
         }).length;

@@ -147,6 +147,53 @@ test.describe('photographs', () => {
     expect(await other.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
   });
 
+  test('moving between photographs never lifts the dark; resting off them does, gently', async ({ page }) => {
+    await page.goto('/photos/');
+    await toWall(page);
+    await expect
+      .poll(async () => {
+        const before = await columnOffsets(page);
+        await page.waitForTimeout(250);
+        return JSON.stringify(before) === JSON.stringify(await columnOffsets(page));
+      })
+      .toBe(true);
+    // Two photographs side by side in neighbouring columns, the gap between them, and a third
+    // photograph to watch.
+    const spot = await page.evaluate(() => {
+      const cols = [...document.querySelectorAll<HTMLElement>('.col')];
+      for (let y = 200; y <= innerHeight - 160; y += 10) {
+        const hit = cols.map((c) =>
+          [...c.querySelectorAll<HTMLElement>('.tile-link')].find((t) => {
+            const r = t.getBoundingClientRect();
+            return r.top < y - 20 && r.bottom > y + 20;
+          }),
+        );
+        for (let i = 0; i + 1 < cols.length; i++) {
+          const [a, b] = [hit[i], hit[i + 1]];
+          if (!a || !b) continue;
+          const [ra, rb] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+          const far = [...document.querySelectorAll<HTMLElement>('.col .tile-link')].find((t) => {
+            const r = t.getBoundingClientRect();
+            return t !== a && t !== b && r.bottom > 0 && r.top < innerHeight;
+          })!;
+          return { y, a: ra.left + ra.width / 2, gap: (ra.right + rb.left) / 2, b: rb.left + rb.width / 2, far: far.dataset.id! };
+        }
+      }
+      throw new Error('no two photographs side by side');
+    });
+    const veil = () => page.locator(`.tile-link[data-id="${spot.far}"]`).evaluate((el) => Number(getComputedStyle(el, '::after').opacity));
+    await page.mouse.move(spot.a, spot.y);
+    await expect.poll(veil).toBeGreaterThan(0.27);
+    // Through the gap and on to the next photograph: the rest of the wall stays as it is.
+    await page.mouse.move(spot.gap, spot.y);
+    await page.mouse.move(spot.b, spot.y);
+    await page.waitForTimeout(200);
+    expect(await veil()).toBeGreaterThan(0.27);
+    // Resting off the photographs, the dark lifts.
+    await page.mouse.move(spot.gap, spot.y);
+    await expect.poll(veil, { timeout: 4000 }).toBeLessThan(0.05);
+  });
+
   test('the title stays put behind the wall: the photographs scroll over it', async ({ page }) => {
     await page.goto('/photos/');
     await toWall(page);

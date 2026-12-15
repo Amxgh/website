@@ -46,18 +46,17 @@ deeper:
         holds: Special statuses and when they end.
         keys: [category flags, expiry or indefinite]
   - title: What it automates
-    diagram:
-      kind: flow
-      lanes: [Discord, Minecraft]
-      rows:
-        - [{ text: "A member registers" }, { text: "Their Minecraft account" }]
-        - span: { text: "Linked", note: "Discord ID ↔ Minecraft UUID", tone: file }
-        - - { text: "Roles and nickname follow it" }
-          - { text: "Their rank in the guild", tone: accent, send: left }
-        - - { text: "Charts and leaderboards" }
-          - { text: "Guild experience over time", send: left, end: true }
-        - [{ text: "Tickets, giveaways and raffles", note: "transcripts · audit logging" }]
-    caption: "Asynchronous throughout; daily and weekly jobs run on a schedule."
+    rows:
+      - term: Identity
+        text: Registration and account sync between Discord and Minecraft.
+      - term: Roles
+        text: Roles and nicknames from guild status and rank thresholds.
+      - term: Insight
+        text: Guild analytics and leaderboards, rendered as charts.
+      - term: Support
+        text: Tickets with transcripts, sent to the right people.
+      - term: Community
+        text: Giveaways, invite tracking and rank-upgrade raffles.
 links:
   source: https://github.com/MiscGuild/discord
 order: 1

@@ -27,7 +27,7 @@ test.describe('accessibility (axe)', () => {
   });
 
   // One of each kind of drawing: lanes and a stack, a tree, pictograms, a flow and frames.
-  for (const id of ['linux-checkpoint-restart', 'red-blue-nim', 'image-transformations', 'riscv-collatz']) {
+  for (const id of ['linux-checkpoint-restart', 'red-blue-nim', 'image-transformations', 'riscv-collatz', 'amxgh-com']) {
     test(`no violations with the drawings of ${id} open`, async ({ page }) => {
       await page.goto(`/projects/#${id}`);
       await expect(page.locator(`#${id}`)).toBeVisible();

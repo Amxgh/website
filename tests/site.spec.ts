@@ -40,6 +40,39 @@ test.describe('links under the mouse', () => {
   });
 });
 
+test.describe('the drop between rooms', () => {
+  test('the browser carries it: it rests where it belongs at once and glides there by transform alone', async ({ page }) => {
+    await page.addInitScript(() => {
+      addEventListener('pagereveal', (event) => {
+        const vt = (event as Event & { viewTransition?: ViewTransition }).viewTransition;
+        if (!vt) return;
+        // Read once the transition is ready: after the page's own pagereveal handler has run.
+        vt.ready.then(() => {
+          const lens = document.querySelector<HTMLElement>('#island [data-lens]');
+          const here = document.querySelector<HTMLElement>('#island a[aria-current]');
+          const glide = document.getAnimations().find((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === '::view-transition-group(island-lens)');
+          const props = glide ? [...new Set((glide.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k)))].filter((p) => !['offset', 'computedOffset', 'easing', 'composite'].includes(p)) : null;
+          (window as unknown as { __handoff: unknown }).__handoff = {
+            carried: lens?.hasAttribute('data-carried'),
+            ll: parseFloat(lens?.style.getPropertyValue('--ll') ?? ''),
+            rest: here?.offsetLeft,
+            props,
+          };
+        });
+      });
+    });
+    await page.goto('/about/');
+    await page.locator('.island a[data-room="photos"]').click();
+    await page.waitForURL('**/photos/');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __handoff?: { props?: unknown } }).__handoff?.props)).toBeTruthy();
+    const h = await page.evaluate(() => (window as unknown as { __handoff: { carried: boolean; ll: number; rest: number; props: string[] } }).__handoff);
+    expect(h.carried).toBe(true); // plain glass while it is carried
+    expect(Math.abs(h.ll - h.rest)).toBeLessThan(1); // already where it belongs on this page
+    expect(h.props).toEqual(['transform']); // so the compositor can run the glide alone
+    await expect(page.locator('#island [data-lens]')).not.toHaveAttribute('data-carried', '');
+  });
+});
+
 test.describe('five rooms', () => {
   test('the island lists exactly the five rooms and marks the current one', async ({ page }) => {
     for (const room of ROOMS) {

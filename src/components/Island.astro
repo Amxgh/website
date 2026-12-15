@@ -122,11 +122,6 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
   </svg>
 </nav>
 
-<script>
-  import { initIsland } from '~/scripts/island';
-  initIsland();
-</script>
-
 <style>
   .island {
     view-transition-name: island;
@@ -312,6 +307,8 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
     --lift: 1;
     --sy: 1;
     --clear: 0;
+    /* Between rooms the browser carries the drop itself (Base.astro, global.css). */
+    view-transition-name: island-lens;
     position: absolute;
     z-index: 2;
     top: 0;
@@ -340,6 +337,17 @@ const context = Astro.slots.has('context') ? (await Astro.slots.render('context'
   .rooms-wrap:has(.room[aria-current]:focus-visible) .lens {
     outline: 1.5px solid var(--ink);
     outline-offset: 3px;
+  }
+
+  /* While it is carried between rooms, the drop is plain glass: its copy of the labels returns
+     once it has landed, where the copy lines up with the labels again. */
+  .lens:global([data-carried]) .lens-glass {
+    visibility: hidden;
+  }
+
+  /* No fade in: the transition shows it from the first frame, where the old one was. */
+  .lens:global([data-carried]) {
+    transition: none;
   }
 
   .lens-glass {

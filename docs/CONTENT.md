@@ -143,15 +143,18 @@ links:
   source: https://github.com/…   # also: demo, paper, slides, poster, video, doi, arxiv, pdf
 note: Optional line, e.g. why there is no source link.
 deeper:                          # optional: "Look closer" sections, each opened on request
-  - title: How it works
-    diagram:                      # a drawing instead of a paragraph (kinds below)
+  - title: One line, from prompt to prompt
+    diagram:                      # a drawing, only when the thing has a shape (kinds below)
       kind: flow
-      across: true                # one lane, left to right where there is room
+      lanes: [The shell, The child]
       rows:
-        - [{ text: Parse the line, note: "`strtok`" }]   # `code` in words is set as code
-        - [{ text: Fork and exec, tone: accent }]         # at most one accent per drawing
-        - out: [Done, Error]      # ends in one of several outcomes
+        - [Reads and parses a line]
+        - [{ text: "`fork`", tone: accent, send: right }, A copy of the shell]  # `code` is set as code
+        - [{ text: Waits for it }, { text: Becomes the command, end: true }]
     caption: One short line, beside the drawing.
+  - title: How it is built
+    tools:                        # a framed sheet of tools and what each does
+      - { name: Astro, for: five static rooms }
   - title: Steps as a list
     intro: One sentence.          # optional
     steps: [Parse, Expand, Fork and exec]          # a sequence, drawn as a chain
@@ -166,23 +169,26 @@ draft: false
 ---
 ```
 
-**Drawings** (`diagram`, in `src/components/projects/diagrams/`). Prefer one to a paragraph
-whenever the thing has a shape: a sequence, threads that run at the same time, a layout in
-memory. Keep the words in each step to a line or two; facts follow the same rules as everywhere
-else (nothing the rest of the file cannot support).
+**Drawings** (`diagram`, in `src/components/projects/diagrams/`). Only for what has a shape
+that words cannot give: a complicated flow of execution (threads at once, a signal from outside),
+a layout in memory, a search tree, image operations. A plain sequence or a list stays as `rows`
+or `steps`; if the sheet's highlights already say it, leave the section out. Keep the words in each
+step to a line or two; facts follow the same rules as everywhere else.
 
-- `kind: flow`: `rows` of steps. A row is a list with one step per lane (`null` leaves a lane
-  empty); `span: step` is one step across every lane; `phase: words` is a pause in time;
-  `in: [...]` feeds the next step, `out: [...]` ends the previous one. Give several lanes
-  names with `lanes: [...]`. A step is words, or `{ text, note, tone: accent | file, send:
-  left | right, again: words, end: true }`: `send` is an arrow to the neighbouring lane (a
-  signal), `again` marks a loop, `end` stops a lane's line (its thread is done), `file` draws an
-  artifact, dashed.
+- `kind: flow`: `rows` of steps, lanes side by side. A row is a list with one step per lane
+  (`null` leaves a lane empty); `span: step` is one step across every lane; `phase: words` is a
+  pause in time. Name the lanes with `lanes: [...]`. A step is words, or `{ text, note, tone:
+  accent | file, send: left | right, again: words, end: true }`: `send` is an arrow to the
+  neighbouring lane (a signal, a fork), `again` marks a loop, `end` stops a lane's line (its thread
+  is done), `file` draws an artifact, dashed.
 - `kind: stack`: `blocks` of `{ name, size, note, slots: [...], repeat: words }` in order, with
   an `axis` ("grows down") and `omitted: { label, items }` for what is deliberately left out.
 - `kind: minimax`: `levels` (three names), and the words for the `pruned` and `chosen` marks.
 - `kind: glyphs`: `items` of `{ glyph: hsv | patches | crop | pyramid | jitter, text, note }`;
   a new pictogram is a new key in the schema and a drawing in `Glyphs.astro`.
+
+**Tools** (`tools: [{ name, for }]`): what a project is built with, set as a framed sheet (each
+name over what it does). Never a flowchart, never badges.
 
 Projects are numbered in display order, across areas. A project has no body: the sheet is built
 from these fields, so every sheet keeps the same rhythm. Keep the sheet itself to the story
