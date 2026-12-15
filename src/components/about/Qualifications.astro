@@ -97,26 +97,26 @@ const count = (q: Coursework['qualifications'][number]) => coursesOf(cw, q).redu
       transform var(--dur-2) var(--ease-out);
   }
 
-  .qual:hover,
-  .qual:focus-visible:not([data-quiet-focus]) {
+  .qual:hover:where(:not([data-keys] *)),
+  .qual:focus-visible:where(:not([data-pointer] *)) {
     background: var(--surface-2);
   }
 
-  .qual:hover .q-name,
-  .qual:focus-visible:not([data-quiet-focus]) .q-name {
+  .qual:hover:where(:not([data-keys] *)) .q-name,
+  .qual:focus-visible:where(:not([data-pointer] *)) .q-name {
     color: var(--ink);
     transform: translateX(calc(4px * var(--motion)));
   }
 
-  .qual:hover .q-kind,
-  .qual:hover .q-count,
-  .qual:focus-visible:not([data-quiet-focus]) .q-kind,
-  .qual:focus-visible:not([data-quiet-focus]) .q-count {
+  .qual:hover:where(:not([data-keys] *)) .q-kind,
+  .qual:hover:where(:not([data-keys] *)) .q-count,
+  .qual:focus-visible:where(:not([data-pointer] *)) .q-kind,
+  .qual:focus-visible:where(:not([data-pointer] *)) .q-count {
     color: var(--fg-2);
   }
 
-  .qual:hover .go,
-  .qual:focus-visible:not([data-quiet-focus]) .go {
+  .qual:hover:where(:not([data-keys] *)) .go,
+  .qual:focus-visible:where(:not([data-pointer] *)) .go {
     opacity: 1;
     transform: none;
   }
